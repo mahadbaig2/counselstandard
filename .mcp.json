@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "next-devtools": {
+      "command": "node",
+      "args": ["node_modules/next-devtools-mcp/dist/index.js"]
+    },
+    "playwright": {
+      "command": "node",
+      "args": ["node_modules/@playwright/mcp/cli.js", "--headless", "--isolated", "--browser", "chrome"]
+    },
+    "supabase": {
+      "type": "http",
+      "url": "https://mcp.supabase.com/mcp?project_ref=ptfxrfzacltwercpircr&read_only=true"
+    }
+  }
+}

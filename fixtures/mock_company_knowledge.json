@@ -1,0 +1,17 @@
+[
+  {
+    "title": "MOCK - Office hours",
+    "source_path": "mock:company/office-hours",
+    "content": "Fictional pilot office hours: Monday to Friday, 9am to 5pm, Pakistan time. This is mock data for testing, not SAK Law Chamber business information."
+  },
+  {
+    "title": "MOCK - Consultation preparation",
+    "source_path": "mock:company/consultation",
+    "content": "For the fictional pilot consultation, please prepare a short summary of your question and the country and visa type involved. This is mock information for testing only."
+  },
+  {
+    "title": "MOCK - Refusal intake",
+    "source_path": "mock:company/refusals",
+    "content": "The fictional refusal intake collects the country, visa type and whether a decision letter has been received. Case-specific advice is referred to a qualified professional. This is mock information for testing only."
+  }
+]

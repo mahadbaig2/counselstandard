@@ -1,0 +1,53 @@
+{
+  "name": "sak_os",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "env:sync": "node scripts/run.mjs python scripts/sync_env.py",
+    "env:watch": "node scripts/run.mjs python scripts/sync_env.py --apply --watch",
+    "dev": "next dev",
+    "dev:all": "node scripts/run.mjs dev",
+    "dev:api": "node scripts/run.mjs python -m uvicorn apps.api.main:app --host 127.0.0.1 --port 8000 --reload",
+    "prebuild": "node scripts/check-source-encoding.mjs",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test:api": "node scripts/run.mjs python -m pytest tests/ -v",
+    "test:ui": "playwright test"
+  },
+  "overrides": {
+    "next-devtools-mcp": {
+      "@modelcontextprotocol/sdk": "1.32.1"
+    },
+    "@workflow/core": {
+      "nanoid": "5.1.16"
+    }
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.117.3",
+    "next": "16.3.8",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "workflow": "5.2.2"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
+    "@playwright/mcp": "0.0.83",
+    "@playwright/test": "1.64.0",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.3.8",
+    "next-devtools-mcp": "0.4.0",
+    "supabase": "2.120.0",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}

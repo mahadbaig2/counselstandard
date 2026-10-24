@@ -1,0 +1,15 @@
+# Project-scoped development tools. Packages are pinned in package-lock.json.
+[mcp_servers.next-devtools]
+command = "node"
+args = ["node_modules/next-devtools-mcp/dist/index.js"]
+startup_timeout_sec = 30
+
+[mcp_servers.playwright]
+command = "node"
+args = ["node_modules/@playwright/mcp/cli.js", "--headless", "--isolated", "--browser", "chrome"]
+startup_timeout_sec = 30
+
+# Hosted inspection requires the user's Supabase OAuth sign-in.
+[mcp_servers.supabase]
+url = "https://mcp.supabase.com/mcp?project_ref=ptfxrfzacltwercpircr&read_only=true"
+startup_timeout_sec = 30

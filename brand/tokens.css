@@ -1,0 +1,114 @@
+/* SAK OS tokens 1.0 | See DESIGN.md for source and CRM adaptations. */
+/* Font files are not included. Load approved Newsreader and Inter assets. */
+:root {
+  --sak-brand-primary: #2F1926;
+  --sak-brand-container: #462E3C;
+  --sak-brand-secondary: #6D5866;
+  --sak-brand-soft: #F3D8E8;
+  --sak-canvas: #FBF9F4;
+  --sak-surface: #FFFFFF;
+  --sak-surface-low: #F5F3EE;
+  --sak-surface-container: #F0EEE9;
+  --sak-surface-high: #EAE8E3;
+  --sak-surface-subtle: #EAE7E1;
+  --sak-text: #1B1C19;
+  --sak-text-secondary: #4E4449;
+  --sak-border: #D1C3C8;
+  --sak-border-control: #7F7479;
+  --sak-on-primary: #FFFFFF;
+  --sak-success: #2D3922;
+  --sak-success-bg: #D9E8C6;
+  --sak-error: #BA1A1A;
+  --sak-error-text: #93000A;
+  --sak-error-bg: #FFDAD6;
+  --sak-warning: #7A4B00; /* CRM extension */
+  --sak-warning-bg: #FFF1D6; /* CRM extension */
+  --sak-info: #24496C; /* CRM extension */
+  --sak-info-bg: #EAF1F8; /* CRM extension */
+  --sak-focus: #8B5A74;
+  --sak-font-display: Newsreader, Georgia, serif;
+  --sak-font-ui: Inter, Arial, sans-serif;
+  --sak-font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --sak-type-page-title-size: 32px;
+  --sak-type-page-title-line: 40px;
+  --sak-type-page-title-weight: 400;
+  --sak-type-page-title-tracking: -0.01em;
+  --sak-type-page-title-mobile-size: 28px;
+  --sak-type-page-title-mobile-line: 36px;
+  --sak-type-page-title-mobile-weight: 400;
+  --sak-type-page-title-mobile-tracking: -0.01em;
+  --sak-type-section-title-size: 24px;
+  --sak-type-section-title-line: 32px;
+  --sak-type-section-title-weight: 400;
+  --sak-type-section-title-tracking: 0;
+  --sak-type-panel-title-size: 18px;
+  --sak-type-panel-title-line: 26px;
+  --sak-type-panel-title-weight: 600;
+  --sak-type-panel-title-tracking: -0.01em;
+  --sak-type-body-size: 15px;
+  --sak-type-body-line: 24px;
+  --sak-type-body-weight: 400;
+  --sak-type-body-tracking: 0;
+  --sak-type-body-long-size: 16px;
+  --sak-type-body-long-line: 26px;
+  --sak-type-body-long-weight: 400;
+  --sak-type-body-long-tracking: 0;
+  --sak-type-table-size: 14px;
+  --sak-type-table-line: 20px;
+  --sak-type-table-weight: 400;
+  --sak-type-table-tracking: 0;
+  --sak-type-control-size: 14px;
+  --sak-type-control-line: 20px;
+  --sak-type-control-weight: 500;
+  --sak-type-control-tracking: 0;
+  --sak-type-label-size: 14px;
+  --sak-type-label-line: 20px;
+  --sak-type-label-weight: 500;
+  --sak-type-label-tracking: 0;
+  --sak-type-metadata-size: 13px;
+  --sak-type-metadata-line: 20px;
+  --sak-type-metadata-weight: 400;
+  --sak-type-metadata-tracking: 0;
+  --sak-type-eyebrow-size: 12px;
+  --sak-type-eyebrow-line: 16px;
+  --sak-type-eyebrow-weight: 600;
+  --sak-type-eyebrow-tracking: 0.06em;
+  --sak-type-metric-size: 28px;
+  --sak-type-metric-line: 36px;
+  --sak-type-metric-weight: 600;
+  --sak-type-metric-tracking: -0.02em;
+  --sak-space-4: 4px;
+  --sak-space-8: 8px;
+  --sak-space-12: 12px;
+  --sak-space-16: 16px;
+  --sak-space-20: 20px;
+  --sak-space-24: 24px;
+  --sak-space-32: 32px;
+  --sak-space-40: 40px;
+  --sak-space-48: 48px;
+  --sak-radius-control: 6px;
+  --sak-radius-panel: 12px;
+  --sak-radius-dialog: 12px;
+  --sak-radius-pill: 9999px;
+  --sak-layout-sidebar: 240px;
+  --sak-layout-sidebarCompact: 72px;
+  --sak-layout-header: 64px;
+  --sak-layout-contentMax: 1600px;
+  --sak-layout-gutter: 24px;
+  --sak-layout-drawer: 520px;
+  --sak-shadow-subtle: 0 1px 2px rgb(47 25 38 / 0.04);
+  --sak-shadow-popover: 0 8px 24px rgb(47 25 38 / 0.12);
+  --sak-shadow-modal: 0 16px 48px rgb(47 25 38 / 0.16);
+  --sak-motion-color: 120ms;
+  --sak-motion-overlay: 160ms;
+  --sak-motion-drawer: 200ms;
+}
+
+/* Starter scopes, not a framework-wide reset or complete component library. */
+.sak-app { color: var(--sak-text); background: var(--sak-canvas); font-family: var(--sak-font-ui); font-size: 15px; line-height: 24px; }
+.sak-page-title { font: 400 32px/40px var(--sak-font-display); letter-spacing: -0.01em; color: var(--sak-brand-primary); }
+.sak-panel { background: var(--sak-surface); border: 1px solid var(--sak-border); border-radius: var(--sak-radius-panel); padding: var(--sak-space-24); }
+.sak-app :focus-visible { outline: 3px solid var(--sak-focus); outline-offset: 3px; }
+.sak-numeric { font-variant-numeric: tabular-nums; }
+@media (max-width: 767px) { .sak-page-title { font-size: 28px; line-height: 36px; } }
+@media (prefers-reduced-motion: reduce) { .sak-app *, .sak-app *::before, .sak-app *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

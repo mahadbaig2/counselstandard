@@ -1,0 +1,114 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "metadata": {
+    "purpose": "Fictional representative test records for SAK OS pilot verification",
+    "notice": "All entities, names, phone numbers, and enquiry details in this file are completely fictional and for automated testing only. They must never be routed to live external APIs or treated as real client records.",
+    "is_test": true,
+    "version": "1.0.0"
+  },
+  "organizations": [
+    {
+      "id": "org-fictional-sak-001",
+      "name": "SAK Law Chamber (Test Staging)",
+      "jurisdiction": "PK",
+      "currency": "PKR",
+      "is_test": true
+    }
+  ],
+  "roles": [
+    {
+      "id": "role-management",
+      "name": "Management",
+      "permissions": ["enquiries:read", "enquiries:write", "enquiries:assign", "proposals:approve", "metrics:read", "contacts:read"]
+    },
+    {
+      "id": "role-intake",
+      "name": "Intake & BD",
+      "permissions": ["enquiries:read", "enquiries:write", "enquiries:assign", "contacts:read", "contacts:write"]
+    },
+    {
+      "id": "role-restricted-guest",
+      "name": "Restricted Guest",
+      "permissions": ["enquiries:read"]
+    }
+  ],
+  "users": [
+    {
+      "id": "usr-test-kashif-001",
+      "name": "Kashif Ahmad (Test Account)",
+      "email": "kashif.test@fictional.saklawchamber.local",
+      "role_id": "role-management",
+      "is_active": true,
+      "is_test": true
+    },
+    {
+      "id": "usr-test-staff-001",
+      "name": "Amina Khan (Test Intake Officer)",
+      "email": "amina.test@fictional.saklawchamber.local",
+      "role_id": "role-intake",
+      "is_active": true,
+      "is_test": true
+    },
+    {
+      "id": "usr-test-restricted-001",
+      "name": "Tariq Aziz (Test Restricted Viewer)",
+      "email": "tariq.test@fictional.saklawchamber.local",
+      "role_id": "role-restricted-guest",
+      "is_active": true,
+      "is_test": true
+    }
+  ],
+  "services": [
+    {
+      "id": "srv-pilot-consult-001",
+      "code": "CONSULT-IMM-01",
+      "name": "Immigration & Chamber Initial Consultation",
+      "category": "legal_consultation",
+      "standard_fee": 15000,
+      "currency": "PKR",
+      "is_active": true,
+      "is_test": true
+    }
+  ],
+  "contacts": [
+    {
+      "id": "c0000001-0000-0000-0000-000000000001",
+      "display_id": "TEST-CON-0001",
+      "full_name": "Fictional Client Alpha",
+      "primary_phone": "+923000000001",
+      "primary_email": "client.alpha.test@example.com",
+      "preferred_language": "en",
+      "relationship_type": "prospect",
+      "is_test": true,
+      "created_at": "2026-10-12T08:00:00Z"
+    },
+    {
+      "id": "c0000002-0000-0000-0000-000000000002",
+      "display_id": "TEST-CON-0002",
+      "full_name": "Fictional Client Beta",
+      "primary_phone": "+923000000002",
+      "primary_email": "client.beta.test@example.com",
+      "preferred_language": "ur",
+      "relationship_type": "prospect",
+      "is_test": true,
+      "created_at": "2026-10-12T08:30:00Z"
+    }
+  ],
+  "enquiries": [
+    {
+      "id": "e0000001-0000-0000-0000-000000000001",
+      "display_id": "TEST-ENQ-0001",
+      "contact_id": "c0000001-0000-0000-0000-000000000001",
+      "service_id": "srv-pilot-consult-001",
+      "source_channel": "web_form",
+      "original_request": "Inquiring about visa extension consultation and requirements for skilled worker sponsorship.",
+      "stage": "new",
+      "owner_id": "usr-test-staff-001",
+      "next_action": "Review initial documents and schedule qualification call",
+      "priority": "medium",
+      "version": 1,
+      "is_test": true,
+      "created_at": "2026-10-12T08:15:00Z"
+    }
+  ]
+}

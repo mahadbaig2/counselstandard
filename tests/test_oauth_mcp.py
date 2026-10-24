@@ -1,0 +1,113 @@
+"""OAuth security and stateless MCP transport, using signed fictional tokens."""
+import asyncio
+import json
+import time
+from types import SimpleNamespace
+
+import jwt
+import pytest
+from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
+
+from apps.api.main import app
+from apps.api.core import oauth
+from apps.api.db.init_db import init_db
+
+client = TestClient(app)
+private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+
+@pytest.fixture(autouse=True)
+def configured(monkeypatch):
+    monkeypatch.setenv("SUPABASE_URL", "https://fictional.supabase.co")
+    monkeypatch.setenv("MCP_PUBLIC_URL", "https://sak.example/mcp")
+    monkeypatch.setenv("SUPABASE_STAFF_MAPPING", json.dumps({"staff-auth-id": "usr-test-staff-001", "restricted-auth-id": "usr-test-restricted-001"}))
+    monkeypatch.setenv("MCP_OAUTH_CLIENTS", json.dumps({"chatgpt-client": "chatgpt_mcp"}))
+    monkeypatch.setattr(oauth, "jwks_client", lambda url: SimpleNamespace(get_signing_key_from_jwt=lambda token: SimpleNamespace(key=private_key.public_key())))
+    asyncio.run(init_db())
+
+
+def token(**changes):
+    claims = {"iss": "https://fictional.supabase.co/auth/v1", "aud": "https://sak.example/mcp",
+              "sub": "staff-auth-id", "role": "authenticated", "exp": int(time.time()) + 300,
+              "iat": int(time.time()), "session_id": "fictional-session", "client_id": "chatgpt-client"}
+    claims.update(changes)
+    return jwt.encode(claims, private_key, algorithm="RS256")
+
+
+def rpc(method="tools/list", params=None, access=None, **headers):
+    return client.post("/mcp", headers={"Authorization": "Bearer " + (access or token()), **headers},
+                       json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}})
+
+
+def test_discovery_and_auth_challenge():
+    data = client.get("/.well-known/oauth-protected-resource/mcp").json()
+    assert data["resource"] == "https://sak.example/mcp"
+    assert data["authorization_servers"] == ["https://fictional.supabase.co/auth/v1"]
+    assert client.get("/.well-known/oauth-protected-resource").json() == data
+    denied = client.get("/mcp")
+    assert denied.status_code == 401
+    assert 'resource_metadata="https://sak.example/.well-known/oauth-protected-resource/mcp"' in denied.headers["www-authenticate"]
+
+
+@pytest.mark.parametrize("changes", [{"aud": "another-api"}, {"iss": "https://attacker.example"}, {"exp": 1}, {"session_id": ""}, {"is_anonymous": True}])
+def test_invalid_identity_denied(changes):
+    assert rpc(access=token(**changes)).status_code == 401
+
+
+def test_forged_signature_and_unapproved_clients_denied():
+    other = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    forged = jwt.encode(jwt.decode(token(), options={"verify_signature": False}), other, algorithm="RS256")
+    assert rpc(access=forged).status_code == 401
+    assert rpc(access=token(client_id="unknown")).status_code == 403
+    assert rpc(access=token(sub="unknown")).status_code == 403
+
+
+def test_restricted_catalog_and_write_denial():
+    access = token(sub="restricted-auth-id")
+    names = {tool["name"] for tool in rpc(access=access).json()["result"]["tools"]}
+    assert names == {"sak_get_capabilities", "sak_get_enquiry", "sak_list_enquiries", "sak_get_enquiry_audit", "sak_list_services", "sak_get_asana_work"}
+    denied = rpc("tools/call", {"name": "sak_create_enquiry", "arguments": {"contact_name": "Fictional", "original_request": "Test"}}, access)
+    assert denied.json()["result"]["isError"] is True
+
+
+def test_staff_actor_and_client_provenance():
+    created = rpc("tools/call", {"name": "sak_create_enquiry", "arguments": {"contact_name": "Fictional OAuth Client", "original_request": "Fictional OAuth acceptance test"}}, **{"X-Client-Surface": "spoofed_mcp"})
+    enquiry = json.loads(created.json()["result"]["content"][0]["text"])
+    history = client.get(f'/api/enquiries/{enquiry["id"]}/audit', headers={"X-User-Id": "usr-test-staff-001"})
+    assert history.status_code == 200
+    events = history.json()
+    assert any(e["actor_id"] == "usr-test-staff-001" and e["client_surface"] == "chatgpt_mcp" for e in events)
+
+
+def test_stateless_transport_and_schema():
+    init = rpc("initialize", {"protocolVersion": "2025-11-25"})
+    assert init.json()["result"]["protocolVersion"] == "2025-11-25"
+    assert "error" not in init.json()
+    assert rpc("ping").json()["result"] == {}
+    notify = client.post("/mcp", headers={"Authorization": "Bearer " + token()}, json={"jsonrpc": "2.0", "method": "notifications/initialized"})
+    assert notify.status_code == 202 and not notify.content
+    assert client.get("/mcp", headers={"Authorization": "Bearer " + token()}).status_code == 405
+    assert rpc(**{"Origin": "https://attacker.example"}).status_code == 403
+    assert rpc(**{"MCP-Protocol-Version": "invalid"}).status_code == 400
+    invalid = rpc("tools/call", {"name": "sak_set_next_action", "arguments": {"expected_version": "bad"}})
+    assert invalid.json()["error"]["code"] == -32602
+
+
+def test_shared_token_denied_outside_tests(monkeypatch):
+    monkeypatch.setenv("ENVIRONMENT", "staging")
+    response = rpc(access="sak_test_mcp_bearer_token_99999")
+    assert response.status_code == 401
+
+
+def test_consent_signin_requires_mapped_staff():
+    normal = token(aud="authenticated", client_id=None)
+    assert client.get("/api/auth/staff", headers={"Authorization": "Bearer " + normal}).status_code == 200
+    assert rpc(access=normal).status_code == 401
+
+
+def test_config_never_exposes_privileged_key(monkeypatch):
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "sb_secret_forbidden")
+    assert client.get("/api/auth/config").status_code == 503
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_fictional")
+    assert client.get("/api/auth/config").json()["publishableKey"] == "sb_publishable_fictional"
