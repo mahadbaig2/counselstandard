@@ -30,15 +30,15 @@ export default function WorkspaceLayout({
 
   return (
     <StaffGate>
-      <div className="min-h-screen flex flex-col bg-[#F5F7FA] text-[#172334]">
-        {/* 52px Royal Blue Topbar */}
+      <div className="h-screen overflow-hidden flex flex-col bg-[#F5F7FA] text-[#172334]">
+        {/* 52px Royal Blue Topbar (Fixed at top of viewport) */}
         <Topbar />
 
-        {/* Main Body: 216px Sidebar + Dynamic Content Pane + Collapsible Right AI Assistant */}
-        <div className="flex-1 flex overflow-hidden">
+        {/* Main Body: Fixed Sidebar + Scrollable Center Workspace + Fixed Full-Height AI Assistant */}
+        <div className="flex-1 flex min-h-0 overflow-hidden">
           <Sidebar />
 
-          <main className="flex-1 overflow-y-auto bg-[#F5F7FA] min-w-0">
+          <main className="flex-1 h-full overflow-y-auto bg-[#F5F7FA] min-w-0">
             {children}
           </main>
 
