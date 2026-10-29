@@ -13,6 +13,7 @@ import {
   dateOnly,
   canonicalStages,
   stageLabels,
+  formatChannel,
   request,
 } from "../../lib/crm";
 
@@ -155,10 +156,10 @@ function EnquiriesContent() {
             Records Management
           </span>
           <h1 className="text-2xl font-bold text-[#172334] tracking-tight">
-            Enquiries Register
+            Enquiries
           </h1>
           <p className="text-xs text-[#526174] mt-0.5">
-            Every prospect enquiry with clear ownership and accountable next actions.
+            Every client enquiry with ownership and next actions.
           </p>
         </div>
 
@@ -170,7 +171,7 @@ function EnquiriesContent() {
             <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
             </svg>
-            Create New Enquiry
+            New enquiry
           </Link>
         </div>
       </div>
@@ -377,8 +378,8 @@ function EnquiriesContent() {
 
                       {/* Source Channel */}
                       <td className="py-2.5 px-4 text-center">
-                        <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-gray-100 text-[#526174]">
-                          {enq.source_channel.replace("_", " ")}
+                        <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-gray-100 text-[#526174] whitespace-nowrap">
+                          {formatChannel(enq.source_channel)}
                         </span>
                       </td>
                     </tr>

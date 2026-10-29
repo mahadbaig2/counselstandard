@@ -3,6 +3,7 @@ import { withWorkflow } from "workflow/next";
 
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  devIndicators: false,
   async rewrites() {
     const backend = (
       process.env.API_BASE_URL ||

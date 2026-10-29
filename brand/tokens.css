@@ -16,6 +16,10 @@
   --sak-text-secondary: #526174;
   --sak-border: #DCE2EA;
   --sak-border-control: #CBD5E1;
+  --color-border: #DCE2EA;
+  --color-border-control: #CBD5E1;
+  --color-surface: #FFFFFF;
+  --color-canvas: #F5F7FA;
   --sak-on-primary: #FFFFFF;
   --sak-success: #166534;
   --sak-success-bg: #F0FDF4;
@@ -112,4 +116,4 @@
 .sak-app :focus-visible { outline: 3px solid var(--sak-focus); outline-offset: 3px; }
 .sak-numeric { font-variant-numeric: tabular-nums; }
 @media (max-width: 767px) { .sak-page-title { font-size: 28px; line-height: 36px; } }
-@media (prefers-reduced-motion: reduce) { .sak-app *, .sak-app *::before, .sak-app *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }

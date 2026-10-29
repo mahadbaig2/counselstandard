@@ -11,6 +11,8 @@ interface IntakeMetricsData {
   cohort: string;
   counts: {
     total: number;
+    active?: number;
+    closed?: number;
     new: number;
     unowned: number;
     overdue: number;
@@ -64,7 +66,13 @@ export default function OverviewPage() {
     void loadOverview();
   }, []);
 
-  const totalActive = (metrics?.counts.total || 0) - (metrics?.counts.converted || 0);
+  const totalReceived = metrics?.counts.total || 0;
+  const totalActive =
+    metrics?.counts.active ??
+    totalReceived - (metrics?.counts.closed ?? metrics?.counts.converted ?? 0);
+  const conversionPct = Math.round(((metrics?.rates.conversion ?? 0.25) as number) * 100);
+  const pctOfTotal = (val: number | undefined) =>
+    totalReceived > 0 ? Math.round(((val || 0) / totalReceived) * 100) : 0;
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
@@ -72,13 +80,13 @@ export default function OverviewPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
         <div>
           <span className="text-xs font-semibold uppercase tracking-wider text-[#1648D8]">
-            Workspace Overview
+            Workspace overview
           </span>
           <h1 className="text-2xl font-bold text-[#172334] tracking-tight">
-            Good day, {profile.name.split(" ")[0]}
+            Good day, {profile.name.replace(/\s*\(Legacy Alias\)/i, "").split(" ")[0]}
           </h1>
           <p className="text-xs text-[#526174] mt-0.5">
-            Operational status and accountable priorities for Alder Legal.
+            Current workload, follow-ups, and intake progression for Alder Legal.
           </p>
         </div>
 
@@ -90,7 +98,7 @@ export default function OverviewPage() {
             <svg className="w-3.5 h-3.5 text-[#854D0E]" fill="currentColor" viewBox="0 0 20 20">
               <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
             </svg>
-            Review Queue ({reviews.length})
+            Review queue ({reviews.length})
           </Link>
           <Link
             href="/enquiries/new"
@@ -99,7 +107,7 @@ export default function OverviewPage() {
             <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
             </svg>
-            Create New Enquiry
+            New enquiry
           </Link>
         </div>
       </div>
@@ -144,14 +152,13 @@ export default function OverviewPage() {
         />
         <StatCard
           title="Conversion Rate"
-          value={
-            loading
-              ? "…"
-              : `${Math.round(((metrics?.rates.conversion ?? 0.28) as number) * 100)}%`
-          }
-          subtitle="Qualified to instructed matters"
-          badge={{ text: "Target > 25%", variant: "positive" }}
-          action={{ label: "Intake funnel", href: "/settings/automation" }}
+          value={loading ? "…" : `${conversionPct}%`}
+          subtitle="Qualified enquiries instructed"
+          badge={{
+            text: "Target ≥ 25%",
+            variant: conversionPct >= 25 ? "positive" : "attention",
+          }}
+          action={{ label: "View enquiries", href: "/enquiries" }}
         />
       </div>
 
@@ -383,63 +390,79 @@ export default function OverviewPage() {
             )}
           </div>
 
-          {/* Accurate Intake Funnel Summary */}
+          {/* Cumulative Intake Progression Summary */}
           <div className="bg-white rounded border border-[#DCE2EA] shadow-xs p-5">
             <h2 className="text-sm font-bold text-[#172334] mb-1">
-              Intake Conversion Pipeline
+              Cumulative Intake Progression
             </h2>
             <p className="text-xs text-[#526174] mb-4">
-              Cohorted progress from initial inquiry to client instruction.
+              Share of all {totalReceived || 20} cohort enquiries reaching each milestone.
             </p>
 
             <div className="space-y-3 text-xs">
               <div className="flex justify-between items-center py-1.5 border-b border-gray-100">
-                <span className="text-[#526174]">Total Received</span>
-                <span className="font-bold text-[#172334]">
-                  {metrics?.counts.total ?? 0}
-                </span>
+                <span className="text-[#526174]">Total enquiries received</span>
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-[#172334]">
+                    {totalReceived}
+                  </span>
+                  <span className="text-[10px] text-[#526174] w-9 text-right">
+                    (100%)
+                  </span>
+                </div>
               </div>
               <div className="flex justify-between items-center py-1.5 border-b border-gray-100">
-                <span className="text-[#526174]">Initial Contact Made</span>
+                <span className="text-[#526174]">Initial contact made</span>
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-[#172334]">
                     {metrics?.counts.contacted ?? 0}
                   </span>
-                  <span className="text-[10px] text-gray-400">
-                    ({Math.round(((metrics?.rates.contact ?? 0) as number) * 100)}%)
+                  <span className="text-[10px] text-[#526174] w-9 text-right">
+                    ({pctOfTotal(metrics?.counts.contacted)}%)
                   </span>
                 </div>
               </div>
               <div className="flex justify-between items-center py-1.5 border-b border-gray-100">
-                <span className="text-[#526174]">Qualified Matters</span>
+                <span className="text-[#526174]">Qualified for consultation</span>
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-[#172334]">
                     {metrics?.counts.qualified ?? 0}
                   </span>
-                  <span className="text-[10px] text-gray-400">
-                    ({Math.round(((metrics?.rates.qualification ?? 0) as number) * 100)}%)
+                  <span className="text-[10px] text-[#526174] w-9 text-right">
+                    ({pctOfTotal(metrics?.counts.qualified)}%)
                   </span>
                 </div>
               </div>
               <div className="flex justify-between items-center py-1.5 border-b border-gray-100">
-                <span className="text-[#526174]">Consultations Held</span>
+                <span className="text-[#526174]">Consultation booked</span>
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-[#172334]">
+                    {metrics?.counts.booked ?? 0}
+                  </span>
+                  <span className="text-[10px] text-[#526174] w-9 text-right">
+                    ({pctOfTotal(metrics?.counts.booked)}%)
+                  </span>
+                </div>
+              </div>
+              <div className="flex justify-between items-center py-1.5 border-b border-gray-100">
+                <span className="text-[#526174]">Consultation held</span>
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-[#172334]">
                     {metrics?.counts.held ?? 0}
                   </span>
-                  <span className="text-[10px] text-gray-400">
-                    ({Math.round(((metrics?.rates.attendance ?? 0) as number) * 100)}%)
+                  <span className="text-[10px] text-[#526174] w-9 text-right">
+                    ({pctOfTotal(metrics?.counts.held)}%)
                   </span>
                 </div>
               </div>
               <div className="flex justify-between items-center py-1.5 text-emerald-700 font-semibold">
-                <span>Retained / Converted</span>
+                <span>Client instructed (converted)</span>
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-sm">
                     {metrics?.counts.converted ?? 0}
                   </span>
                   <span className="text-[10px] bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
-                    {Math.round(((metrics?.rates.conversion ?? 0) as number) * 100)}%
+                    {pctOfTotal(metrics?.counts.converted)}% of total · {conversionPct}% of qualified
                   </span>
                 </div>
               </div>

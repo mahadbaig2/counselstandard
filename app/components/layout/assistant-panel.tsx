@@ -19,6 +19,8 @@ export interface ChatMessage {
   items?: AssistantItem[];
   suggestions?: string[];
   attachedFile?: string;
+  isError?: boolean;
+  retryPrompt?: string;
 }
 
 interface AssistantApiResponse {
@@ -27,7 +29,7 @@ interface AssistantApiResponse {
   suggestions?: string[];
 }
 
-function getInitialMessages(overdueCount = 58, reviewCount = 3): ChatMessage[] {
+function getInitialMessages(overdueCount = 3, reviewCount = 3): ChatMessage[] {
   return [
     {
       id: "msg-init-user",
@@ -90,8 +92,9 @@ export function AssistantPanel({
   const documentId =
     typeof params?.documentId === "string" ? params.documentId : undefined;
 
+  const [liveCounts, setLiveCounts] = useState({ overdue: 3, reviews: 3 });
   const [messages, setMessages] = useState<ChatMessage[]>(() =>
-    getInitialMessages(58, 3)
+    getInitialMessages(3, 3)
   );
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -111,8 +114,9 @@ export function AssistantPanel({
       request<unknown[]>("/reviews").catch(() => null),
     ]).then(([metricsData, reviewsData]) => {
       if (!mounted) return;
-      const overdue = metricsData?.counts?.overdue ?? 58;
+      const overdue = metricsData?.counts?.overdue ?? 3;
       const revCount = Array.isArray(reviewsData) ? reviewsData.length : 3;
+      setLiveCounts({ overdue, reviews: revCount });
       setMessages((prev) => {
         if (prev.length === 2 && prev[0].id === "msg-init-user") {
           return getInitialMessages(overdue, revCount);
@@ -205,7 +209,7 @@ export function AssistantPanel({
     const userMessage: ChatMessage = {
       id: `user-${Date.now()}`,
       role: "user",
-      text: trimmed || `Inspect attached file: ${currentFile}`,
+      text: trimmed || `Note file reference: ${currentFile}`,
       attachedFile: currentFile || undefined,
     };
 
@@ -237,30 +241,15 @@ export function AssistantPanel({
       };
       setMessages((prev) => [...prev, assistantMessage]);
     } catch {
-      const fallbackMessage: ChatMessage = {
-        id: `assistant-${Date.now()}`,
+      const errorMessage: ChatMessage = {
+        id: `assistant-err-${Date.now()}`,
         role: "assistant",
-        text: "You have **58** follow-ups due or overdue and **3** items awaiting review.",
-        items: [
-          {
-            title: "Review Elena's document",
-            reference: "ALD-ENQ-0004",
-            href: "/enquiries/enq-ald-0004",
-          },
-          {
-            title: "Assign Julian's enquiry",
-            reference: "ALD-ENQ-0009",
-            href: "/enquiries/enq-ald-0009",
-          },
-          {
-            title: "Check the SharePoint upload",
-            reference: "ALD-ENQ-0014",
-            href: "/enquiries/enq-ald-0014",
-          },
-        ],
+        text: "Unable to reach the assistant service right now. Please retry.",
+        isError: true,
+        retryPrompt: trimmed || "What needs my attention today?",
         suggestions: getContextualDefaultSuggestions(),
       };
-      setMessages((prev) => [...prev, fallbackMessage]);
+      setMessages((prev) => [...prev, errorMessage]);
     } finally {
       setLoading(false);
     }
@@ -289,7 +278,7 @@ export function AssistantPanel({
         },
       ]);
     } else {
-      setMessages(getInitialMessages(58, 3));
+      setMessages(getInitialMessages(liveCounts.overdue, liveCounts.reviews));
     }
   }
 
@@ -441,11 +430,24 @@ export function AssistantPanel({
             return (
               <div
                 key={msg.id}
-                className="bg-[#F5F7FA] border border-[#E2E8F0]/80 rounded-lg p-3.5 text-xs text-[#172334] space-y-3 leading-relaxed"
+                className={`border rounded-lg p-3.5 text-xs space-y-3 leading-relaxed ${
+                  msg.isError
+                    ? "bg-red-50/70 border-red-200 text-[#B91C1C]"
+                    : "bg-[#F5F7FA] border-[#E2E8F0]/80 text-[#172334]"
+                }`}
               >
                 <div className="whitespace-pre-line">
                   {formatRichText(msg.text)}
                 </div>
+                {msg.isError && msg.retryPrompt && (
+                  <button
+                    type="button"
+                    onClick={() => sendPrompt(msg.retryPrompt!)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white border border-red-300 text-[#B91C1C] hover:bg-red-50 text-[11px] font-semibold transition-colors"
+                  >
+                    Retry
+                  </button>
+                )}
 
                 {msg.items && msg.items.length > 0 && (
                   <ol className="space-y-2.5 pt-0.5">

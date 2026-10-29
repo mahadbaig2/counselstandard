@@ -34,11 +34,48 @@ export function browserAuth(): Promise<AuthSetup> {
   return setup;
 }
 
+const LEGACY_USER_MAP: Record<string, string> = {
+  "usr-test-kashif-001": "usr-alder-eleanor",
+  "usr-test-staff-001": "usr-alder-marcus",
+  "usr-test-restricted-001": "usr-alder-sophie",
+};
+
+export function normalizeTestUserId(id: string | null | undefined): string {
+  if (!id) return "usr-alder-eleanor";
+  return LEGACY_USER_MAP[id] || id;
+}
+
+export function getPresentationMode(): boolean {
+  if (typeof window === "undefined") return true;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("presentation") === "1") {
+    localStorage.setItem("alder-presentation-mode", "true");
+    return true;
+  }
+  if (params.get("presentation") === "0" || params.get("dev") === "1") {
+    localStorage.setItem("alder-presentation-mode", "false");
+    return false;
+  }
+  const stored = localStorage.getItem("alder-presentation-mode");
+  if (stored === "false") return false;
+  return true;
+}
+
+export function setPresentationMode(enabled: boolean) {
+  if (typeof window === "undefined") return;
+  localStorage.setItem("alder-presentation-mode", enabled ? "true" : "false");
+  window.dispatchEvent(new Event("alder-presentation-mode-changed"));
+}
+
 export async function staffHeaders(testUserId?: string): Promise<Headers> {
   const { client, testAuthEnabled } = await browserAuth();
   const headers = new Headers();
   if (testAuthEnabled) {
-    const id = testUserId || localStorage.getItem("sak-test-user");
+    const rawId = testUserId || localStorage.getItem("sak-test-user");
+    const id = normalizeTestUserId(rawId);
+    if (rawId && LEGACY_USER_MAP[rawId]) {
+      localStorage.setItem("sak-test-user", id);
+    }
     if (id) headers.set("X-User-Id", id);
   } else if (client) {
     const { data, error } = await client.auth.getSession();

@@ -93,9 +93,10 @@ export interface EnquiryDocumentItem {
   extracted_text: string | null;
   assessment_text: string | null;
   report_text: string | null;
-  pages_data?: { page: number; text: string }[];
+  pages_data?: { page: number; title?: string; text: string }[];
   sharepoint_web_url: string | null;
   last_error: string | null;
+  technical_error?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -105,6 +106,7 @@ export interface ReviewItem {
   type: "document_problem" | "communication_approval" | "integration_recovery" | "ambiguous_identity";
   type_label: string;
   reason: string;
+  technical_details?: string | null;
   reference: string;
   enquiry_id?: string;
   document_id?: string;
@@ -170,10 +172,38 @@ export function label(value: string) {
 
 export function initials(name: string) {
   return name
+    .replace(/\s*\(Legacy Alias\)/i, "")
+    .trim()
     .split(/\s+/)
-    .map((part) => part[0])
+    .filter(Boolean)
+    .map((part) => part[0].toUpperCase())
     .slice(0, 2)
     .join("");
+}
+
+export function formatChannel(value: string | null | undefined): string {
+  if (!value) return "Web form";
+  const map: Record<string, string> = {
+    whatsapp: "WhatsApp",
+    web_form: "Web form",
+    staff_entry: "Staff entry",
+    phone: "Phone",
+    email: "Email",
+    in_person: "In person",
+  };
+  return map[value.toLowerCase()] || label(value);
+}
+
+export function shortFileName(fileName: string | null | undefined): string {
+  if (!fileName) return "Document.pdf";
+  const map: Record<string, string> = {
+    "Shareholders_Agreement_Extract_Executed.pdf": "Shareholders Agreement Extract.pdf",
+    "Notice_Section_146_Scan_Blurry.pdf": "Section 146 Notice (Scan).pdf",
+    "Personal_Self_Assessment_Tax_Return_2025.pdf": "Self Assessment Tax Return 2025.pdf",
+    "Environmental_Audit_Submission_Bundle.pdf": "Environmental Audit Bundle.pdf",
+  };
+  if (map[fileName]) return map[fileName];
+  return fileName.replaceAll("_", " ");
 }
 
 export function dateTime(value: string | null | undefined, timeZone?: string) {

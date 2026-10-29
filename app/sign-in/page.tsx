@@ -72,7 +72,7 @@ export default function SignIn() {
   return (
     <main className="auth-shell">
       <div className="auth-intro">
-        <span className="eyebrow">SAK LAW CHAMBER</span>
+        <span className="eyebrow">ALDER LEGAL LLP</span>
         <h1>
           Your work.
           <br />
@@ -80,12 +80,12 @@ export default function SignIn() {
         </h1>
         <p>
           Manage enquiries, collaborate with your team, and keep every next step
-          accountable.
+          on track.
         </p>
       </div>
       <section className="auth-card">
         <Link href="/sign-in" className="wordmark">
-          SAK OS<span>Staff workspace</span>
+          Alder Legal<span>Staff workspace</span>
         </Link>
         <h2>{recovery ? "Reset your password" : "Welcome back"}</h2>
         <p>
@@ -146,11 +146,11 @@ export default function SignIn() {
         {testMode && (
           <Button
             onClick={() => {
-              localStorage.setItem("sak-test-user", "usr-test-kashif-001");
+              localStorage.setItem("sak-test-user", "usr-alder-eleanor");
               router.replace("/");
             }}
           >
-            Open fictional test workspace
+            Open workspace as Eleanor Vance
           </Button>
         )}
         <p className="auth-legal-links">

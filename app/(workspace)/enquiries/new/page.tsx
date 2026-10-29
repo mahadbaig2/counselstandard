@@ -114,10 +114,10 @@ export default function NewEnquiryPage() {
       </div>
 
       <div className="bg-white rounded border shadow-sm p-6" style={{ borderColor: "var(--color-border)" }}>
-        <div className="border-b pb-4 mb-6" style={{ borderColor: "var(--color-border)" }}>
+        <div className="border-b pb-4 mb-6 border-[#DCE2EA]">
           <h1 className="text-lg font-semibold text-slate-900">Record Inbound Enquiry</h1>
           <p className="text-xs text-slate-500 mt-1">
-            Capture a prospect's initial enquiry from phone, referral, or walk-in, and assign accountable first follow-up.
+            Record an incoming enquiry from phone, referral, or walk-in and set the next action.
           </p>
         </div>
 
@@ -237,10 +237,10 @@ export default function NewEnquiryPage() {
             </div>
           </div>
 
-          {/* Accountable Next Step */}
-          <div className="space-y-4 pt-4 border-t" style={{ borderColor: "var(--color-border)" }}>
+          {/* Next Step */}
+          <div className="space-y-4 pt-4 border-t border-[#DCE2EA]">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              3. Accountable Next Action
+              3. Next action
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
@@ -283,9 +283,9 @@ export default function NewEnquiryPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="px-5 py-2 rounded bg-blue-600 hover:bg-blue-700 text-white font-medium disabled:opacity-50 transition-colors"
+              className="px-5 py-2 rounded bg-[#1648D8] hover:bg-[#1039B2] !text-white font-medium disabled:opacity-50 transition-colors"
             >
-              {submitting ? "Saving Enquiry..." : "Create Enquiry"}
+              {submitting ? "Saving enquiry…" : "Create enquiry"}
             </button>
           </div>
         </form>

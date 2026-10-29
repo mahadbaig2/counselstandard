@@ -1,17 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { initials } from "../../lib/crm";
 import { useStaff } from "../staff-gate";
-import { signOut } from "../../lib/auth";
+import { getPresentationMode, signOut } from "../../lib/auth";
 
 export function Topbar() {
   const router = useRouter();
   const { profile, testMode } = useStaff();
   const [search, setSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [presentationMode, setPresentationModeState] = useState(true);
+
+  const cleanName = profile.name.replace(/\s*\(Legacy Alias\)/i, "");
+
+  useEffect(() => {
+    const syncMode = () => setPresentationModeState(getPresentationMode());
+    syncMode();
+    window.addEventListener("alder-presentation-mode-changed", syncMode);
+    return () => window.removeEventListener("alder-presentation-mode-changed", syncMode);
+  }, []);
 
   function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -45,7 +55,7 @@ export function Topbar() {
         </Link>
       </div>
 
-      {/* Global Search Bar (Restrained, focused on Enquiries per spec) */}
+      {/* Global Search Bar */}
       <div className="flex-1 max-w-md mx-6">
         <form onSubmit={handleSearchSubmit} className="relative">
           <input
@@ -84,11 +94,11 @@ export function Topbar() {
           <svg className="w-3.5 h-3.5 text-[#1648D8]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
           </svg>
-          New Enquiry
+          New enquiry
         </Link>
 
-        {/* Test Persona Switcher (For easy capability testing) */}
-        {testMode && (
+        {/* Developer Role Switcher (Hidden in Presentation Mode) */}
+        {testMode && !presentationMode && (
           <div className="hidden lg:flex items-center gap-1 bg-white/10 p-0.5 rounded text-[11px] border border-white/15">
             <button
               onClick={() => switchPersona("usr-alder-eleanor")}
@@ -97,7 +107,7 @@ export function Topbar() {
                   ? "bg-white text-[#1648D8] font-medium"
                   : "text-white/80 hover:text-white"
               }`}
-              title="Eleanor Vance (Managing Partner / Management role)"
+              title="Eleanor Vance (Management)"
             >
               Eleanor (Mgmt)
             </button>
@@ -108,7 +118,7 @@ export function Topbar() {
                   ? "bg-white text-[#1648D8] font-medium"
                   : "text-white/80 hover:text-white"
               }`}
-              title="Marcus Thorne (Intake Officer role)"
+              title="Marcus Thorne (Intake & Client Services)"
             >
               Marcus (Intake)
             </button>
@@ -119,7 +129,7 @@ export function Topbar() {
                   ? "bg-white text-[#1648D8] font-medium"
                   : "text-white/80 hover:text-white"
               }`}
-              title="Sophie Chen (Restricted Associate role)"
+              title="Sophie Chen (Associate - Restricted)"
             >
               Sophie (Assoc)
             </button>
@@ -134,10 +144,10 @@ export function Topbar() {
             aria-expanded={menuOpen}
           >
             <div className="w-7 h-7 rounded-full bg-white text-[#1648D8] font-bold text-xs flex items-center justify-center border border-white/40">
-              {initials(profile.name)}
+              {initials(cleanName)}
             </div>
             <div className="hidden md:block leading-tight text-right pr-1">
-              <div className="text-xs font-medium text-white">{profile.name}</div>
+              <div className="text-xs font-medium text-white">{cleanName}</div>
               <div className="text-[10px] text-blue-200">{profile.role_name}</div>
             </div>
             <svg className="w-3.5 h-3.5 text-white/70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -149,9 +159,9 @@ export function Topbar() {
           {menuOpen && (
             <>
               <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
-              <div className="absolute right-0 mt-1 w-52 bg-white rounded-md shadow-lg border border-[#DCE2EA] py-1 z-50 text-[#172334] text-xs">
+              <div className="absolute right-0 mt-1 w-56 bg-white rounded-md shadow-lg border border-[#DCE2EA] py-1 z-50 text-[#172334] text-xs">
                 <div className="px-3 py-2 border-b border-[#DCE2EA]">
-                  <p className="font-semibold">{profile.name}</p>
+                  <p className="font-semibold">{cleanName}</p>
                   <p className="text-[#526174] truncate">{profile.email}</p>
                   <p className="text-[11px] text-[#1648D8] font-medium mt-0.5">{profile.role_name}</p>
                 </div>
@@ -163,7 +173,18 @@ export function Topbar() {
                   <svg className="w-4 h-4 text-[#526174]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                   </svg>
-                  Personal preferences
+                  Personal account
+                </Link>
+                <Link
+                  href="/settings"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex items-center gap-2 px-3 py-2 hover:bg-[#F5F7FA] transition-colors"
+                >
+                  <svg className="w-4 h-4 text-[#526174]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                  Workspace settings
                 </Link>
                 {profile.permissions.includes("users:manage") && (
                   <Link
@@ -174,7 +195,7 @@ export function Topbar() {
                     <svg className="w-4 h-4 text-[#526174]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                     </svg>
-                    Team & permissions
+                    Team & access
                   </Link>
                 )}
                 <div className="border-t border-[#DCE2EA] my-1" />

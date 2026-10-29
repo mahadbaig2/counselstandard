@@ -94,7 +94,7 @@ export function StaffGate({
       <main className="auth-shell">
         <section className="auth-card">
           <Link href="/sign-in" className="wordmark">
-            SAK OS
+            Alder Legal
           </Link>
           {error ? (
             <>

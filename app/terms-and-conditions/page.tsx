@@ -3,21 +3,21 @@ import Link from "next/link";
 import { LegalPage } from "../components/legal-page";
 
 export const metadata: Metadata = {
-  title: "Terms and conditions | SAK Law Chamber",
+  title: "Terms and conditions | Alder Legal LLP",
   description:
-    "Terms for using the SAK OS website and contacting SAK Law Chamber through its enquiry channels.",
+    "Terms for using the Alder Legal website and contacting Alder Legal LLP through its enquiry channels.",
 };
 
 export default function TermsAndConditions() {
   return (
     <LegalPage
       title="Terms and conditions"
-      introduction="These terms cover use of the SAK OS website and our online enquiry channels. They do not replace a separate written agreement for legal services."
+      introduction="These terms cover use of the Alder Legal workspace and our online enquiry channels. They do not replace a separate written agreement for legal services."
     >
       <section>
         <h2>About this website</h2>
         <p>
-          SAK OS is operated by SAK Law Chamber. The public pages provide
+          This workspace is operated by Alder Legal LLP. The public pages provide
           information about contacting us, while the CRM workspace is for
           authorised staff. You may read the public pages and contact us through
           the channels we provide. Staff must use their own authorised accounts
@@ -79,12 +79,12 @@ export default function TermsAndConditions() {
         <h2>Contact and changes</h2>
         <p>
           For questions about these terms, email{" "}
-          <a href="mailto:clientsupport@euvisacentre.com">
-            clientsupport@euvisacentre.com
+          <a href="mailto:privacy@alderlegal.example.com">
+            privacy@alderlegal.example.com
           </a>
-          , or write to Office no. 04, 2nd Floor, Passport Office Plaza, G-10
-          Markaz, Islamabad, Pakistan. We may update these terms as the service
-          changes. The effective date at the top identifies the current version.
+          , or write to Alder Legal LLP, 40 Chancery Lane, London WC2A 1JA,
+          United Kingdom. We may update these terms as the service changes. The
+          effective date at the top identifies the current version.
         </p>
       </section>
     </LegalPage>

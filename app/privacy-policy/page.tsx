@@ -2,28 +2,28 @@ import type { Metadata } from "next";
 import { LegalPage } from "../components/legal-page";
 
 export const metadata: Metadata = {
-  title: "Privacy notice | SAK Law Chamber",
+  title: "Privacy notice | Alder Legal LLP",
   description:
-    "How SAK Law Chamber handles enquiries and messages received through SAK OS and WhatsApp.",
+    "How Alder Legal LLP handles commercial enquiries and messages received through our workspace and WhatsApp.",
 };
 
 export default function PrivacyPolicy() {
   return (
     <LegalPage
       title="Privacy notice"
-      introduction="This notice explains how we handle information when you contact SAK Law Chamber about our services through WhatsApp, an enquiry form, or our team."
+      introduction="This notice explains how we handle information when you contact Alder Legal LLP about our services through WhatsApp, an enquiry form, or our team."
     >
       <section>
         <h2>Who is responsible for your information?</h2>
         <p>
-          SAK Law Chamber is responsible for the enquiry information described
+          Alder Legal LLP is responsible for the enquiry information described
           here. You can contact us at{" "}
-          <a href="mailto:clientsupport@euvisacentre.com">
-            clientsupport@euvisacentre.com
+          <a href="mailto:privacy@alderlegal.example.com">
+            privacy@alderlegal.example.com
           </a>
-          , or write to Office no. 04, 2nd Floor, Passport Office Plaza, G-10
-          Markaz, Islamabad, Pakistan. Put “Privacy request” in the subject of an
-          email so it reaches the right team.
+          , or write to Alder Legal LLP, 40 Chancery Lane, London WC2A 1JA,
+          United Kingdom. Put “Privacy request” in the subject of an email so it
+          reaches the right team.
         </p>
       </section>
       <section>
@@ -65,7 +65,7 @@ export default function PrivacyPolicy() {
       <section>
         <h2>Human review and automated tools</h2>
         <p>
-          SAK OS helps us route enquiries, create staff tasks and prepare
+          Alder Legal’s workspace helps us route enquiries, create staff tasks and prepare
           internal drafts. Staff remain responsible for legal advice, fee
           decisions and important communications. An intake classification is
           not a legal opinion or a decision about eligibility. We do not use
@@ -76,21 +76,12 @@ export default function PrivacyPolicy() {
       <section>
         <h2>Who may receive it</h2>
         <p>
-          Authorised SAK Law Chamber staff may access relevant records. The
+          Authorised Alder Legal LLP staff may access relevant records. The
           services used for this enquiry workflow include Meta/WhatsApp for
-          messaging, Railway for the API, Supabase for CRM data, Vercel for the
-          interface, and Composio and Asana for integration and staff tasks.
-          Providers handle information for their respective functions. We may
-          also share information with a professional involved in your matter
-          when that is necessary and appropriate.
-        </p>
-        <p>
-          Our team is based in Pakistan, and service providers may process
-          information in other countries. Where UK transfer rules apply to a
-          transfer, we assess the applicable transfer mechanism and safeguards.
-          Contact us for details about a particular transfer. We will update
-          this notice if additional systems, such as document storage, become
-          part of the live enquiry process.
+          messaging, SharePoint for document storage, and Asana for task
+          coordination. Providers handle information for their respective
+          functions. We may also share information with a professional involved
+          in your matter when that is necessary and appropriate.
         </p>
       </section>
       <section>
@@ -117,8 +108,8 @@ export default function PrivacyPolicy() {
         <p className="legal-callout">
           <strong>Your right to object:</strong> You can object to processing
           based on our legitimate interests at any time by emailing{" "}
-          <a href="mailto:clientsupport@euvisacentre.com">
-            clientsupport@euvisacentre.com
+          <a href="mailto:privacy@alderlegal.example.com">
+            privacy@alderlegal.example.com
           </a>
           .
         </p>
