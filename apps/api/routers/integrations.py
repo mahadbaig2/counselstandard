@@ -15,7 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.core.config import load_settings
-from apps.api.db.models import EnquiryDocument, ProviderEvent, ProviderJob, ProviderLink, ProviderWebhook
+from apps.api.db.models import Enquiry, EnquiryDocument, ProviderEvent, ProviderJob, ProviderLink, ProviderWebhook
 from apps.api.db.session import get_db
 from apps.api.modules.intake_service import (NeedsReview, capture_asana_events,
     process_one_event, process_one_job, request_asana_work, retry_asana_work)
@@ -248,6 +248,15 @@ async def asana_webhook(
     return {"accepted": accepted}
 
 
+def _clean_err(raw: str | None) -> tuple[str | None, str | None]:
+    if not raw:
+        return None, None
+    if "||" in raw:
+        s, t = raw.split("||", 1)
+        return s.strip(), t.strip()
+    return raw, None
+
+
 @router.get("/enquiries/{enquiry_id}")
 async def enquiry_integrations(
     enquiry_id: str,
@@ -265,12 +274,14 @@ async def enquiry_integrations(
     return {
         "links": [{"provider": x.provider, "resource_type": x.resource_type, "external_id": x.external_id,
                    "web_url": x.web_url, "sync_state": x.sync_state, "snapshot": x.snapshot or {},
-                   "last_error": x.last_error, "last_synced_at": x.last_synced_at.isoformat() if x.last_synced_at else None}
+                   "last_error": _clean_err(x.last_error)[0], "last_synced_at": x.last_synced_at.isoformat() if x.last_synced_at else None}
                   for x in links],
         "jobs": [{"id": x.id, "provider": x.provider, "operation": x.operation, "state": x.state,
-                  "attempts": x.attempts, "last_error": x.last_error} for x in jobs],
+                  "attempts": x.attempts, "last_error": _clean_err(x.last_error)[0],
+                  "technical_error": _clean_err(x.last_error)[1]} for x in jobs],
         "documents": [{"id": x.id, "file_name": x.file_name, "state": x.state,
-                       "sharepoint_web_url": x.sharepoint_web_url, "last_error": x.last_error} for x in documents],
+                       "sharepoint_web_url": x.sharepoint_web_url, "last_error": _clean_err(x.last_error)[0],
+                       "technical_error": _clean_err(x.last_error)[1]} for x in documents],
     }
 
 
@@ -281,14 +292,23 @@ async def integration_queue(
 ):
     events = (await session.execute(select(ProviderEvent).where(ProviderEvent.state.in_(["review", "blocked", "failed"]))
               .order_by(ProviderEvent.created_at.desc()).limit(100))).scalars().all()
-    jobs = (await session.execute(select(ProviderJob).where(ProviderJob.state.in_(["review", "blocked", "failed"]))
-            .order_by(ProviderJob.created_at.desc()).limit(100))).scalars().all()
+    jobs_rows = (await session.execute(
+        select(ProviderJob, Enquiry.display_id)
+        .outerjoin(Enquiry, ProviderJob.enquiry_id == Enquiry.id)
+        .where(ProviderJob.state.in_(["review", "blocked", "failed"]))
+        .order_by(ProviderJob.created_at.desc()).limit(100)
+    )).all()
     return {
         "events": [{"id": x.id, "provider": x.provider, "resource_id": x.resource_id,
-                    "state": x.state, "attempts": x.attempts, "last_error": x.last_error} for x in events],
-        "jobs": [{"id": x.id, "provider": x.provider, "operation": x.operation,
-                  "enquiry_id": x.enquiry_id, "state": x.state, "attempts": x.attempts,
-                  "last_error": x.last_error} for x in jobs],
+                    "state": x.state, "attempts": x.attempts, "last_error": _clean_err(x.last_error)[0],
+                    "technical_error": _clean_err(x.last_error)[1]} for x in events],
+        "jobs": [{"id": x.id, "provider": x.provider,
+                  "operation": "SharePoint upload" if x.provider == "sharepoint" and x.operation == "upload_file" else x.operation,
+                  "raw_operation": x.operation,
+                  "enquiry_id": x.enquiry_id, "enquiry_reference": disp_id or x.enquiry_id,
+                  "state": x.state, "attempts": x.attempts,
+                  "last_error": _clean_err(x.last_error)[0],
+                  "technical_error": _clean_err(x.last_error)[1]} for x, disp_id in jobs_rows],
     }
 
 

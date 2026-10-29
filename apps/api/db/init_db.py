@@ -35,6 +35,10 @@ async def init_db(fixtures_path: str = "fixtures/pilot_fictional_records.json", 
         data = json.load(f)
 
     async with AsyncSessionLocal() as session:
+        # Do not mix legacy pilot fixtures into an already-seeded Alder Legal database
+        if await session.get(Organization, "org-alder-legal-001"):
+            return
+
         # 1. Seed Roles
         for r in data.get("roles", []):
             existing = await session.get(Role, r["id"])

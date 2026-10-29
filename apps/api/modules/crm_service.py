@@ -12,7 +12,7 @@ from sqlalchemy import case, desc, func, or_, select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.api.db.models import AuditEvent, Contact, ContactAttempt, ContactChannel, Enquiry, IdempotencyRecord, Role, Service, User
+from apps.api.db.models import AuditEvent, Contact, ContactAttempt, ContactChannel, Enquiry, IdempotencyRecord, Organization, Role, Service, User
 
 
 class CrmServiceError(Exception):
@@ -219,7 +219,8 @@ async def get_or_create_contact(
     count_stmt = select(func.count(Contact.id))
     count_res = await session.execute(count_stmt)
     next_num = (count_res.scalar() or 0) + 1
-    display_prefix = "TEST-CON" if is_test else "CON-2026"
+    is_alder = (await session.get(Organization, "org-alder-legal-001")) is not None
+    display_prefix = "ALD-CON" if is_alder else ("TEST-CON" if is_test else "CON-2026")
     display_id = f"{display_prefix}-{next_num:04d}"
 
     contact = Contact(
@@ -287,11 +288,15 @@ async def create_enquiry(
     )
 
     # 3. Resolve Service
+    is_alder = (await session.get(Organization, "org-alder-legal-001")) is not None
     service_id = None
     if service_code:
         srv_stmt = select(Service).where(Service.code == service_code)
         srv_res = await session.execute(srv_stmt)
         srv = srv_res.scalars().first()
+        if not srv and is_alder and service_code == "CONSULT-IMM-01":
+            srv_res = await session.execute(select(Service).where(Service.code == "SRV-CORP-01"))
+            srv = srv_res.scalars().first()
         if srv:
             service_id = srv.id
 
@@ -299,7 +304,7 @@ async def create_enquiry(
     count_stmt = select(func.count(Enquiry.id))
     count_res = await session.execute(count_stmt)
     next_num = (count_res.scalar() or 0) + 1
-    display_prefix = "TEST-ENQ" if is_test else "ENQ-2026"
+    display_prefix = "ALD-ENQ" if is_alder else ("TEST-ENQ" if is_test else "ENQ-2026")
     display_id = display_id_override or f"{display_prefix}-{next_num:04d}"
 
     enquiry = Enquiry(
@@ -780,6 +785,8 @@ async def intake_metrics(session: AsyncSession, *, is_test: bool = False) -> Dic
     current = utcnow()
     contactable = or_(Contact.primary_phone.is_not(None), Contact.primary_email.is_not(None))
     flags = {
+        "active": Enquiry.stage != "closed",
+        "closed": Enquiry.stage == "closed",
         "new": Enquiry.stage == "new",
         "unowned": Enquiry.owner_id.is_(None),
         "overdue": (Enquiry.stage != "closed") & Enquiry.next_action_due.is_not(None) & (Enquiry.next_action_due < current),

@@ -60,9 +60,9 @@ if (mode === "python") {
     console.error("Local environment is missing. Run npm run setup first.");
     process.exitCode = 1;
   } else {
-    console.log("SAK OS: http://localhost:3000 | API: http://127.0.0.1:8000/docs");
+    console.log("Alder Legal CRM: http://localhost:3000 | API: http://127.0.0.1:8000/docs");
     console.log("Press Ctrl+C to stop both servers.");
-    start(python, ["-m", "uvicorn", "apps.api.main:app", "--host", "127.0.0.1", "--port", "8000", "--reload", "--reload-dir", "apps"]);
+    start(python, ["-m", "uvicorn", "apps.api.main:app", "--host", "127.0.0.1", "--port", "8000"]);
     start(process.execPath, [
       "--max-http-header-size=65536",
       join(root, "node_modules/next/dist/bin/next"),
