@@ -349,7 +349,7 @@ export default function OverviewPage() {
                 reviews.slice(0, 4).map((rev) => (
                   <Link
                     key={rev.id}
-                    href={`/reviews/${rev.id}`}
+                    href={`/reviews?id=${encodeURIComponent(rev.id)}`}
                     className="block p-3 rounded border border-[#DCE2EA] hover:border-[#1648D8] hover:bg-[#F8FAFC] transition-all group"
                   >
                     <div className="flex items-center justify-between text-[11px] mb-1">
