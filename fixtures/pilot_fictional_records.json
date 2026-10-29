@@ -1,10 +1,10 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "metadata": {
-    "purpose": "Fictional representative test records for SAK OS pilot verification",
-    "notice": "All entities, names, phone numbers, and enquiry details in this file are completely fictional and for automated testing only. They must never be routed to live external APIs or treated as real client records.",
+    "purpose": "Fictional representative test records for SAK OS pilot verification and local development",
+    "notice": "All entities, names, phone numbers, and enquiry details in this file are completely fictional and for local demonstration only.",
     "is_test": true,
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "organizations": [
     {
@@ -19,23 +19,40 @@
     {
       "id": "role-management",
       "name": "Management",
-      "permissions": ["enquiries:read", "enquiries:write", "enquiries:assign", "proposals:approve", "metrics:read", "contacts:read"]
+      "permissions": [
+        "enquiries:read",
+        "enquiries:write",
+        "enquiries:assign",
+        "proposals:approve",
+        "metrics:read",
+        "contacts:read",
+        "contacts:write",
+        "users:manage"
+      ]
     },
     {
       "id": "role-intake",
       "name": "Intake & BD",
-      "permissions": ["enquiries:read", "enquiries:write", "enquiries:assign", "contacts:read", "contacts:write"]
+      "permissions": [
+        "enquiries:read",
+        "enquiries:write",
+        "enquiries:assign",
+        "contacts:read",
+        "contacts:write"
+      ]
     },
     {
       "id": "role-restricted-guest",
       "name": "Restricted Guest",
-      "permissions": ["enquiries:read"]
+      "permissions": [
+        "enquiries:read"
+      ]
     }
   ],
   "users": [
     {
       "id": "usr-test-kashif-001",
-      "name": "Kashif Ahmad (Test Account)",
+      "name": "Kashif Ahmad (Managing Partner)",
       "email": "kashif.test@fictional.saklawchamber.local",
       "role_id": "role-management",
       "is_active": true,
@@ -43,7 +60,7 @@
     },
     {
       "id": "usr-test-staff-001",
-      "name": "Amina Khan (Test Intake Officer)",
+      "name": "Amina Khan (Intake Officer)",
       "email": "amina.test@fictional.saklawchamber.local",
       "role_id": "role-intake",
       "is_active": true,
@@ -51,7 +68,7 @@
     },
     {
       "id": "usr-test-restricted-001",
-      "name": "Tariq Aziz (Test Restricted Viewer)",
+      "name": "Tariq Aziz (Associate)",
       "email": "tariq.test@fictional.saklawchamber.local",
       "role_id": "role-restricted-guest",
       "is_active": true,
@@ -65,6 +82,36 @@
       "name": "Immigration & Chamber Initial Consultation",
       "category": "legal_consultation",
       "standard_fee": 15000,
+      "currency": "PKR",
+      "is_active": true,
+      "is_test": true
+    },
+    {
+      "id": "srv-pilot-refusal-001",
+      "code": "REFUSAL-UK-01",
+      "name": "UK Visa Refusal Assessment & Administrative Review",
+      "category": "immigration_appeal",
+      "standard_fee": 25000,
+      "currency": "PKR",
+      "is_active": true,
+      "is_test": true
+    },
+    {
+      "id": "srv-pilot-property-001",
+      "code": "PROP-DUE-01",
+      "name": "Pakistan Property Title Due Diligence & Dispute Defence",
+      "category": "property_law",
+      "standard_fee": 35000,
+      "currency": "PKR",
+      "is_active": true,
+      "is_test": true
+    },
+    {
+      "id": "srv-pilot-corporate-001",
+      "code": "CORP-ADV-01",
+      "name": "Corporate & Commercial Advisory",
+      "category": "commercial_law",
+      "standard_fee": 50000,
       "currency": "PKR",
       "is_active": true,
       "is_test": true
@@ -92,6 +139,39 @@
       "relationship_type": "prospect",
       "is_test": true,
       "created_at": "2026-10-12T08:30:00Z"
+    },
+    {
+      "id": "c0000003-0000-0000-0000-000000000003",
+      "display_id": "TEST-CON-0003",
+      "full_name": "Bilal Siddiqui",
+      "primary_phone": "+923181212059",
+      "primary_email": "bilal.siddiqui@example.com",
+      "preferred_language": "en",
+      "relationship_type": "prospect",
+      "is_test": true,
+      "created_at": "2026-10-15T10:00:00Z"
+    },
+    {
+      "id": "c0000004-0000-0000-0000-000000000004",
+      "display_id": "TEST-CON-0004",
+      "full_name": "Zainab Qureshi",
+      "primary_phone": "+923406096993",
+      "primary_email": "zainab.q@example.com",
+      "preferred_language": "en",
+      "relationship_type": "client",
+      "is_test": true,
+      "created_at": "2026-10-16T11:00:00Z"
+    },
+    {
+      "id": "c0000005-0000-0000-0000-000000000005",
+      "display_id": "TEST-CON-0005",
+      "full_name": "Haris Mansoor",
+      "primary_phone": "+923214567890",
+      "primary_email": "haris.m@example.com",
+      "preferred_language": "en",
+      "relationship_type": "prospect",
+      "is_test": true,
+      "created_at": "2026-10-18T14:00:00Z"
     }
   ],
   "enquiries": [
@@ -109,6 +189,202 @@
       "version": 1,
       "is_test": true,
       "created_at": "2026-10-12T08:15:00Z"
+    },
+    {
+      "id": "e0000002-0000-0000-0000-000000000002",
+      "display_id": "TEST-ENQ-0002",
+      "contact_id": "c0000002-0000-0000-0000-000000000002",
+      "service_id": "srv-pilot-refusal-001",
+      "source_channel": "whatsapp",
+      "original_request": "Received UK visitor visa refusal notice under paragraph V 4.2(a) regarding personal financial ties. Notice arrived 3 days ago. Need urgent assessment of appeal options.",
+      "extracted_summary": "Preliminary reading: UK visitor refusal, paragraph V 4.2(a) and (c). Client has 28 days for administrative review or fresh application.",
+      "stage": "assessment",
+      "owner_id": "usr-test-kashif-001",
+      "next_action": "Assess refusal letter scan against bank statements and draft case assessment",
+      "priority": "urgent",
+      "version": 1,
+      "is_test": true,
+      "created_at": "2026-10-14T09:00:00Z"
+    },
+    {
+      "id": "e0000003-0000-0000-0000-000000000003",
+      "display_id": "TEST-ENQ-0003",
+      "contact_id": "c0000003-0000-0000-0000-000000000003",
+      "service_id": "srv-pilot-property-001",
+      "source_channel": "website",
+      "original_request": "Commercial plot in Lahore receiving LDA notice alleging violation of approved building plan and ownership ambiguity.",
+      "stage": "awaiting_info",
+      "owner_id": "usr-test-staff-001",
+      "next_action": "Obtain sub-registrar registry deed and LDA sanction letter from client",
+      "priority": "high",
+      "version": 1,
+      "is_test": true,
+      "created_at": "2026-10-16T12:00:00Z"
+    },
+    {
+      "id": "e0000004-0000-0000-0000-000000000004",
+      "display_id": "TEST-ENQ-0004",
+      "contact_id": "c0000004-0000-0000-0000-000000000004",
+      "service_id": "srv-pilot-corporate-001",
+      "source_channel": "whatsapp",
+      "original_request": "Cross-border software service agreement review between UK entity and Pakistan branch.",
+      "stage": "meeting_requested",
+      "owner_id": "usr-test-kashif-001",
+      "next_action": "Confirm Monday 2:00 PM appointment slot on calendar",
+      "priority": "medium",
+      "version": 1,
+      "is_test": true,
+      "created_at": "2026-10-17T15:30:00Z"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "conv-0000001-0001",
+      "contact_id": "c0000001-0000-0000-0000-000000000001",
+      "enquiry_id": "e0000001-0000-0000-0000-000000000001",
+      "phone_number_id": "100000000000001",
+      "wa_id": "923000000001",
+      "status": "open",
+      "assigned_user_id": "usr-test-staff-001",
+      "intake_data": {
+        "name": "Fictional Client Alpha",
+        "service": "Immigration & Chamber Initial Consultation",
+        "visa_type": "Skilled Worker"
+      },
+      "is_test": true
+    },
+    {
+      "id": "conv-0000002-0002",
+      "contact_id": "c0000002-0000-0000-0000-000000000002",
+      "enquiry_id": "e0000002-0000-0000-0000-000000000002",
+      "phone_number_id": "100000000000001",
+      "wa_id": "923000000002",
+      "status": "open",
+      "assigned_user_id": "usr-test-kashif-001",
+      "intake_data": {
+        "name": "Fictional Client Beta",
+        "country": "UK",
+        "service": "Visa refusal enquiry",
+        "has_refusal_letter": "yes",
+        "refusal_date": "2026-10-11"
+      },
+      "is_test": true
+    },
+    {
+      "id": "conv-0000003-0003",
+      "contact_id": "c0000003-0000-0000-0000-000000000003",
+      "enquiry_id": "e0000003-0000-0000-0000-000000000003",
+      "phone_number_id": "100000000000001",
+      "wa_id": "923181212059",
+      "status": "open",
+      "assigned_user_id": "usr-test-staff-001",
+      "intake_data": {
+        "name": "Bilal Siddiqui",
+        "service": "Property enquiry",
+        "country": "Pakistan",
+        "city": "Lahore"
+      },
+      "is_test": true
+    },
+    {
+      "id": "conv-0000004-0004",
+      "contact_id": "c0000004-0000-0000-0000-000000000004",
+      "enquiry_id": "e0000004-0000-0000-0000-000000000004",
+      "phone_number_id": "100000000000001",
+      "wa_id": "923406096993",
+      "status": "open",
+      "assigned_user_id": "usr-test-kashif-001",
+      "intake_data": {
+        "name": "Zainab Qureshi",
+        "service": "Corporate & Commercial Advisory",
+        "meeting_requested": true
+      },
+      "is_test": true
+    }
+  ],
+  "messages": [
+    {
+      "id": "msg-0000001-01",
+      "conversation_id": "conv-0000001-0001",
+      "provider_message_id": "wamid.sak.001",
+      "direction": "inbound",
+      "kind": "text",
+      "body": "Hello! I am seeking advice regarding Skilled Worker sponsorship and extension.",
+      "state": "received",
+      "actor_id": "whatsapp:923000000001"
+    },
+    {
+      "id": "msg-0000001-02",
+      "conversation_id": "conv-0000001-0001",
+      "provider_message_id": "wamid.sak.002",
+      "direction": "outbound",
+      "kind": "text",
+      "body": "Hello! I'm SAK Law Chamber's assistant. What would you like help with today? Please share your current visa validity date.",
+      "state": "delivered",
+      "actor_id": "staff:usr-test-staff-001"
+    },
+    {
+      "id": "msg-0000002-01",
+      "conversation_id": "conv-0000002-0002",
+      "provider_message_id": "wamid.sak.003",
+      "direction": "inbound",
+      "kind": "text",
+      "body": "Urgent: I received a UK visit visa refusal notice. Refusal cites paragraph V 4.2(a) regarding personal assets. Can you review this?",
+      "state": "received",
+      "actor_id": "whatsapp:923000000002"
+    },
+    {
+      "id": "msg-0000002-02",
+      "conversation_id": "conv-0000002-0002",
+      "provider_message_id": "wamid.sak.004",
+      "direction": "outbound",
+      "kind": "text",
+      "body": "*Initial assessment of your refusal letter*\n\nThe letter indicates concerns under Paragraph V 4.2 regarding your financial ties and employment evidence. The next step is to compare these reasons with the documents submitted in your application. A professional will assess the available options.",
+      "state": "read",
+      "actor_id": "agent:refusal"
+    },
+    {
+      "id": "msg-0000003-01",
+      "conversation_id": "conv-0000003-0003",
+      "provider_message_id": "wamid.sak.005",
+      "direction": "inbound",
+      "kind": "text",
+      "body": "LDA issued a show-cause notice regarding commercial property title in Gulberg, Lahore. Need legal review.",
+      "state": "received",
+      "actor_id": "whatsapp:923181212059"
+    },
+    {
+      "id": "msg-0000004-01",
+      "conversation_id": "conv-0000004-0004",
+      "provider_message_id": "wamid.sak.006",
+      "direction": "inbound",
+      "kind": "text",
+      "body": "Please confirm the Monday 2:00 PM consultation slot with Advocate Kashif Ahmad.",
+      "state": "received",
+      "actor_id": "whatsapp:923406096993"
+    }
+  ],
+  "knowledge": [
+    {
+      "id": "know-0001",
+      "title": "UK Visa Refusal & Administrative Review Policy",
+      "source_path": "website:sak-page-uk-refusals-uk-visit-visa-refusal-assistance",
+      "content": "For a UK visa refusal, we review the refusal letter and your original application, compare the reasons with your evidence, and assess the appropriate next step. The team confirms the work and fee in writing after review.",
+      "state": "approved"
+    },
+    {
+      "id": "know-0002",
+      "title": "Pakistan Property Due Diligence & Title Verification",
+      "source_path": "website:sak-page-commercial-law-property-title-due-diligence",
+      "content": "Our Pakistan property service reviews title material, official registry deeds, municipal sanction letters and relevant authority correspondence to assess the legal standing and work needed.",
+      "state": "approved"
+    },
+    {
+      "id": "know-0003",
+      "title": "SAK Law Chamber Office Hours & Initial Consultation",
+      "source_path": "curated:sak-fees",
+      "content": "SAK Law Chamber office hours are Monday to Friday, 9:00 AM to 6:00 PM Pakistan Standard Time. Consultation fees depend on the matter complexity and scope, confirmed in writing after preliminary assessment.",
+      "state": "approved"
     }
   ]
 }

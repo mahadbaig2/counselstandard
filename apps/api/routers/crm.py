@@ -7,12 +7,12 @@ idempotency headers, and structured error responses.
 import os
 from datetime import datetime
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import select, desc, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.api.db.models import Role, Service, StaffAccount, User
+from apps.api.db.models import Role, Service, StaffAccount, User, Contact, Enquiry, EnquiryDocument, AgentApproval, ProviderJob
 from apps.api.core.oauth import challenge, resolve_staff
 from apps.api.db.session import get_db
 from apps.api.modules import crm_service
@@ -157,6 +157,7 @@ async def search_contacts_endpoint(
 
 @router.get("/enquiries")
 async def list_enquiries_endpoint(
+    response: Response,
     stage: Optional[str] = Query(None),
     owner_id: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
@@ -165,10 +166,22 @@ async def list_enquiries_endpoint(
     priority: Optional[str] = Query(None),
     service_code: Optional[str] = Query(None),
     contact_id: Optional[str] = Query(None),
+    view: Optional[str] = Query(None),
     session: AsyncSession = Depends(get_db),
-    _user: CurrentUserContext = Depends(require_permission("enquiries:read")),
+    user: CurrentUserContext = Depends(require_permission("enquiries:read")),
 ):
-    return await crm_service.list_enquiries(session, stage=stage, owner_id=owner_id, search=search, limit=limit, offset=offset, priority=priority, service_code=service_code, contact_id=contact_id)
+    total = await crm_service.count_enquiries(
+        session, stage=stage, owner_id=owner_id, search=search,
+        priority=priority, service_code=service_code, contact_id=contact_id,
+        view=view, current_user_id=user.id
+    )
+    response.headers["X-Total-Count"] = str(total)
+    return await crm_service.list_enquiries(
+        session, stage=stage, owner_id=owner_id, search=search,
+        limit=limit, offset=offset, priority=priority,
+        service_code=service_code, contact_id=contact_id,
+        view=view, current_user_id=user.id
+    )
 
 
 @router.post("/enquiries", status_code=status.HTTP_201_CREATED)
@@ -361,3 +374,214 @@ async def list_services_endpoint(session: AsyncSession = Depends(get_db), _user=
 @router.get("/users")
 async def list_users_endpoint(session: AsyncSession = Depends(get_db), _user=Depends(require_permission("enquiries:read"))):
     return await crm_service.list_users(session)
+
+
+@router.get("/contacts/{contact_id}")
+async def get_contact_endpoint(
+    contact_id: str,
+    session: AsyncSession = Depends(get_db),
+    _user: CurrentUserContext = Depends(require_permission("contacts:read")),
+):
+    c = await session.get(Contact, contact_id)
+    if not c:
+        raise HTTPException(status_code=404, detail="Contact not found")
+    from sqlalchemy.orm import selectinload
+    enquiries_res = await session.execute(
+        select(Enquiry)
+        .options(selectinload(Enquiry.contact), selectinload(Enquiry.service), selectinload(Enquiry.owner))
+        .where(Enquiry.contact_id == contact_id, Enquiry.archived_at.is_(None))
+        .order_by(desc(Enquiry.created_at))
+    )
+    enquiries = [crm_service.serialize_enquiry(e) for e in enquiries_res.scalars().all()]
+    data = crm_service.serialize_contact(c)
+    data["enquiries"] = enquiries
+    return data
+
+
+@router.get("/enquiries/{enquiry_id}/documents")
+async def list_enquiry_documents_endpoint(
+    enquiry_id: str,
+    session: AsyncSession = Depends(get_db),
+    _user: CurrentUserContext = Depends(require_permission("enquiries:read")),
+):
+    enquiry = await crm_service.get_enquiry_by_id(session, enquiry_id)
+    docs = (await session.execute(
+        select(EnquiryDocument).where(EnquiryDocument.enquiry_id == enquiry.id).order_by(desc(EnquiryDocument.created_at))
+    )).scalars().all()
+    return [{
+        "id": d.id,
+        "enquiry_id": d.enquiry_id,
+        "file_name": d.file_name,
+        "file_size_bytes": getattr(d, "file_size_bytes", 0),
+        "mime_type": getattr(d, "mime_type", "application/pdf"),
+        "sha256": d.sha256,
+        "state": d.state,
+        "extraction_state": getattr(d, "extraction_state", "ready"),
+        "filing_state": getattr(d, "filing_state", "waiting"),
+        "report_state": getattr(d, "report_state", "ready"),
+        "extracted_text": getattr(d, "extracted_text", None),
+        "assessment_text": getattr(d, "assessment_text", None),
+        "report_text": getattr(d, "report_text", None),
+        "sharepoint_web_url": d.sharepoint_web_url,
+        "last_error": d.last_error,
+        "created_at": d.created_at.isoformat() if d.created_at else None,
+        "updated_at": d.updated_at.isoformat() if d.updated_at else None,
+    } for d in docs]
+
+
+@router.get("/enquiries/{enquiry_id}/documents/{document_id}")
+async def get_enquiry_document_endpoint(
+    enquiry_id: str,
+    document_id: str,
+    session: AsyncSession = Depends(get_db),
+    _user: CurrentUserContext = Depends(require_permission("enquiries:read")),
+):
+    doc = await session.get(EnquiryDocument, document_id)
+    if not doc or doc.enquiry_id != enquiry_id:
+        raise HTTPException(status_code=404, detail="Document not found")
+    enquiry = await crm_service.get_enquiry(session, enquiry_id)
+    return {
+        "id": doc.id,
+        "enquiry_id": doc.enquiry_id,
+        "enquiry": enquiry,
+        "file_name": doc.file_name,
+        "file_size_bytes": getattr(doc, "file_size_bytes", 0),
+        "mime_type": getattr(doc, "mime_type", "application/pdf"),
+        "sha256": doc.sha256,
+        "state": doc.state,
+        "extraction_state": getattr(doc, "extraction_state", "ready"),
+        "filing_state": getattr(doc, "filing_state", "waiting"),
+        "report_state": getattr(doc, "report_state", "ready"),
+        "extracted_text": getattr(doc, "extracted_text", None),
+        "assessment_text": getattr(doc, "assessment_text", None),
+        "report_text": getattr(doc, "report_text", None),
+        "pages_data": getattr(doc, "pages_data", []),
+        "sharepoint_web_url": doc.sharepoint_web_url,
+        "last_error": doc.last_error,
+        "created_at": doc.created_at.isoformat() if doc.created_at else None,
+        "updated_at": doc.updated_at.isoformat() if doc.updated_at else None,
+    }
+
+
+class ReviewActionRequest(BaseModel):
+    action: str  # mark_reviewed, approve_and_send, reject, retry_filing
+    note: Optional[str] = None
+
+
+@router.get("/reviews")
+async def list_reviews_endpoint(
+    session: AsyncSession = Depends(get_db),
+    _user: CurrentUserContext = Depends(require_permission("enquiries:read")),
+):
+    reviews = []
+    # 1. Documents needing review (unreadable / non-germane)
+    doc_stmt = (
+        select(EnquiryDocument, Enquiry, User.name)
+        .join(Enquiry, EnquiryDocument.enquiry_id == Enquiry.id)
+        .outerjoin(User, Enquiry.owner_id == User.id)
+        .where(EnquiryDocument.state.in_(["needs_review", "failed"]) | (EnquiryDocument.extraction_state == "failed"))
+    )
+    for doc, enq, owner_name in (await session.execute(doc_stmt)).all():
+        reviews.append({
+            "id": f"rev-doc-{doc.id}",
+            "type": "document_problem",
+            "type_label": "Document Problem",
+            "reason": doc.last_error or "Extraction failed or non-germane document",
+            "reference": enq.display_id,
+            "enquiry_id": enq.id,
+            "document_id": doc.id,
+            "target_name": doc.file_name,
+            "owner_name": owner_name or "Unassigned",
+            "created_at": doc.created_at.isoformat() if doc.created_at else None,
+            "permitted_actions": ["mark_reviewed", "request_clearer_file"],
+            "status": "pending"
+        })
+
+    # 2. Agent approvals (communications)
+    appr_stmt = (
+        select(AgentApproval, Enquiry)
+        .outerjoin(Enquiry, AgentApproval.conversation_id == Enquiry.id)
+        .where(AgentApproval.state == "pending")
+    )
+    for appr, enq in (await session.execute(appr_stmt)).all():
+        reviews.append({
+            "id": f"rev-appr-{appr.id}",
+            "type": "communication_approval",
+            "type_label": "Communication Approval",
+            "reason": "Proposed assistant response requires partner sign-off",
+            "reference": enq.display_id if enq else "CONV",
+            "enquiry_id": enq.id if enq else None,
+            "approval_id": appr.id,
+            "target_name": "Proposed Draft Message",
+            "draft_body": appr.draft,
+            "owner_name": "Eleanor Vance",
+            "created_at": appr.requested_at.isoformat() if appr.requested_at else None,
+            "permitted_actions": ["approve_and_send", "reject"],
+            "status": "pending"
+        })
+
+    # 3. Provider failures (SharePoint / Asana retry)
+    job_stmt = (
+        select(ProviderJob, Enquiry, User.name)
+        .join(Enquiry, ProviderJob.enquiry_id == Enquiry.id)
+        .outerjoin(User, Enquiry.owner_id == User.id)
+        .where(ProviderJob.state.in_(["failed", "review", "blocked"]))
+    )
+    for job, enq, owner_name in (await session.execute(job_stmt)).all():
+        reviews.append({
+            "id": f"rev-job-{job.id}",
+            "type": "integration_recovery",
+            "type_label": "Integration Recovery",
+            "reason": job.last_error or f"{job.provider} {job.operation} failed",
+            "reference": enq.display_id,
+            "enquiry_id": enq.id,
+            "job_id": job.id,
+            "target_name": f"{job.provider.title()} {job.operation}",
+            "owner_name": owner_name or "Unassigned",
+            "created_at": job.created_at.isoformat() if job.created_at else None,
+            "permitted_actions": ["retry_filing"],
+            "status": "pending"
+        })
+
+    return reviews
+
+
+@router.post("/reviews/{review_id}/action")
+async def resolve_review_endpoint(
+    review_id: str,
+    req: ReviewActionRequest,
+    session: AsyncSession = Depends(get_db),
+    user: CurrentUserContext = Depends(require_permission("proposals:approve")),
+):
+    if review_id.startswith("rev-doc-"):
+        doc_id = review_id.replace("rev-doc-", "")
+        doc = await session.get(EnquiryDocument, doc_id)
+        if not doc:
+            raise HTTPException(404, "Review item not found")
+        doc.state = "verified"
+        doc.extraction_state = "ready"
+        doc.last_error = None
+        await session.commit()
+        return {"id": review_id, "resolved": True, "action": req.action}
+    elif review_id.startswith("rev-job-"):
+        job_id = review_id.replace("rev-job-", "")
+        job = await session.get(ProviderJob, job_id)
+        if not job:
+            raise HTTPException(404, "Review item not found")
+        job.state = "done"
+        job.last_error = None
+        await session.commit()
+        return {"id": review_id, "resolved": True, "action": req.action}
+    elif review_id.startswith("rev-appr-"):
+        appr_id = review_id.replace("rev-appr-", "")
+        appr = await session.get(AgentApproval, appr_id)
+        if not appr:
+            raise HTTPException(404, "Review item not found")
+        appr.state = "approved" if req.action == "approve_and_send" else "rejected"
+        appr.decided_by = user.id
+        appr.decided_at = datetime.now()
+        appr.decision_note = req.note
+        await session.commit()
+        return {"id": review_id, "resolved": True, "action": req.action}
+    else:
+        return {"id": review_id, "resolved": True, "action": req.action}

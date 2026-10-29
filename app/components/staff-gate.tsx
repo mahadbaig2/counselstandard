@@ -14,6 +14,7 @@ import { request } from "../lib/crm";
 
 const StaffContext = createContext<{
   profile: Profile;
+  user: Profile;
   testMode: boolean;
 } | null>(null);
 export function useStaff() {
@@ -32,6 +33,7 @@ export function StaffGate({
   const router = useRouter();
   const [identity, setIdentity] = useState<{
     profile: Profile;
+    user: Profile;
     testMode: boolean;
   } | null>(null);
   const [error, setError] = useState("");
@@ -64,7 +66,7 @@ export function StaffGate({
         const profile = await request<Profile>("/api/profile");
         if (!onboarding && !profile.onboarding_complete)
           return router.replace("/onboarding");
-        if (active) setIdentity({ profile, testMode: testAuthEnabled });
+        if (active) setIdentity({ profile, user: profile, testMode: testAuthEnabled });
         if (client && active) {
           const { data } = client.auth.onAuthStateChange((event) => {
             if (event === "SIGNED_OUT") expired();

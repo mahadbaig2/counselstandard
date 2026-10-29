@@ -63,7 +63,15 @@ if (mode === "python") {
     console.log("SAK OS: http://localhost:3000 | API: http://127.0.0.1:8000/docs");
     console.log("Press Ctrl+C to stop both servers.");
     start(python, ["-m", "uvicorn", "apps.api.main:app", "--host", "127.0.0.1", "--port", "8000", "--reload"]);
-    start(process.execPath, [join(root, "node_modules/next/dist/bin/next"), "dev", "--hostname", "127.0.0.1", "--port", "3000"]);
+    start(process.execPath, [
+      "--max-http-header-size=65536",
+      join(root, "node_modules/next/dist/bin/next"),
+      "dev",
+      "--hostname",
+      "127.0.0.1",
+      "--port",
+      "3000",
+    ]);
   }
 } else {
   console.error("Usage: node scripts/run.mjs dev | python <arguments>");

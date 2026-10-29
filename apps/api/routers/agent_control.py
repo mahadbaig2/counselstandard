@@ -151,6 +151,30 @@ async def knowledge(session: AsyncSession = Depends(get_db),
              "approved_at": row.approved_at, "review_metadata": row.review_metadata} for row in rows]
 
 
+@router.get("/knowledge/{knowledge_id}")
+async def get_knowledge_item(
+    knowledge_id: str,
+    session: AsyncSession = Depends(get_db),
+    _user: CurrentUserContext = Depends(require_permission("proposals:approve")),
+    _enabled: None = Depends(require_agent_control),
+):
+    row = await session.get(ApprovedKnowledge, knowledge_id)
+    if not row:
+        raise HTTPException(404, "Knowledge source not found")
+    return {
+        "id": row.id,
+        "title": row.title,
+        "source_path": row.source_path,
+        "state": row.state,
+        "content": row.content,
+        "synced_at": row.synced_at.isoformat() if row.synced_at else None,
+        "approved_at": row.approved_at.isoformat() if row.approved_at else None,
+        "review_metadata": row.review_metadata,
+        "updated_at": row.updated_at.isoformat() if row.updated_at else None,
+    }
+
+
+
 @router.post("/knowledge/sync")
 async def sync_knowledge(body: KnowledgeSync, session: AsyncSession = Depends(get_db),
                          user: CurrentUserContext = Depends(require_permission("proposals:approve")),

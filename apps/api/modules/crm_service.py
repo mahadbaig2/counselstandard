@@ -378,12 +378,21 @@ async def get_enquiry(session: AsyncSession, enquiry_id: str) -> Dict[str, Any]:
     return serialize_enquiry(enquiry)
 
 
-def enquiry_filters(stage=None, owner_id=None, search=None, priority=None, service_code=None, contact_id=None):
+def enquiry_filters(stage=None, owner_id=None, search=None, priority=None, service_code=None, contact_id=None, view=None, current_user_id=None):
     filters = [Enquiry.archived_at.is_(None)]
     for value, column in ((stage, Enquiry.stage), (owner_id, Enquiry.owner_id),
                           (priority, Enquiry.priority), (contact_id, Enquiry.contact_id)):
         if value:
             filters.append(column == value)
+    current_time = utcnow()
+    if view == "mine" and current_user_id:
+        filters.append(Enquiry.owner_id == current_user_id)
+    elif view == "unassigned":
+        filters.append(Enquiry.owner_id.is_(None))
+    elif view == "overdue":
+        filters.append((Enquiry.stage != "closed") & Enquiry.next_action_due.is_not(None) & (Enquiry.next_action_due < current_time))
+    elif view == "needs_review":
+        filters.append(Enquiry.stage.in_(["identity_review", "awaiting_info", "qualification_pending"]))
     if service_code:
         filters.append(Enquiry.service.has(Service.code == service_code))
     if search and search.strip():
@@ -412,11 +421,13 @@ async def list_enquiries(
     priority: Optional[str] = None,
     service_code: Optional[str] = None,
     contact_id: Optional[str] = None,
+    view: Optional[str] = None,
+    current_user_id: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     """Lists enquiries with stable pagination and shared search/count filters."""
     stmt = (select(Enquiry)
             .options(selectinload(Enquiry.contact), selectinload(Enquiry.service), selectinload(Enquiry.owner))
-            .where(*enquiry_filters(stage, owner_id, search, priority, service_code, contact_id))
+            .where(*enquiry_filters(stage=stage, owner_id=owner_id, search=search, priority=priority, service_code=service_code, contact_id=contact_id, view=view, current_user_id=current_user_id))
             .order_by(desc(Enquiry.created_at), Enquiry.id).limit(limit).offset(offset))
     res = await session.execute(stmt)
     return [serialize_enquiry(e) for e in res.scalars().all()]

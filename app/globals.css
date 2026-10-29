@@ -18,80 +18,83 @@
   --sak-font-ui: var(--font-inter), Arial, sans-serif;
   --sak-font-display: var(--font-newsreader), Georgia, serif;
 }
-* {
-  box-sizing: border-box;
-}
-body {
-  margin: 0;
-  color: var(--sak-text);
-  background: var(--sak-canvas);
-  font-family: var(--sak-font-ui);
-}
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
-button {
-  cursor: pointer;
-}
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-input,
-select,
-textarea {
-  width: 100%;
-  min-height: 40px;
-  color: var(--sak-text);
-  background: var(--sak-surface);
-  border: 1px solid var(--sak-border-control);
-  border-radius: var(--sak-radius-control);
-  padding: 9px 12px;
-  font-size: 14px;
-  line-height: 20px;
-}
-input::placeholder,
-textarea::placeholder {
-  color: var(--sak-text-secondary);
-}
-select {
-  padding-right: 28px;
-}
-textarea {
-  resize: vertical;
-}
-input:disabled,
-select:disabled,
-textarea:disabled {
-  background: var(--sak-surface-low);
-}
-label {
-  display: block;
-  font-size: 14px;
-  font-weight: 500;
-  margin-bottom: 8px;
-}
-h1,
-h2,
-h3,
-p {
-  margin: 0;
-}
-h2 {
-  font-size: 18px;
-  line-height: 26px;
-  font-weight: 600;
-}
-h3 {
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 600;
-}
-a {
-  color: inherit;
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    color: var(--sak-text);
+    background: var(--sak-canvas);
+    font-family: var(--sak-font-ui);
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+  input,
+  select,
+  textarea {
+    width: 100%;
+    min-height: 40px;
+    color: var(--sak-text);
+    background: var(--sak-surface);
+    border: 1px solid var(--sak-border-control);
+    border-radius: var(--sak-radius-control);
+    padding: 9px 12px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--sak-text-secondary);
+  }
+  select {
+    padding-right: 28px;
+  }
+  textarea {
+    resize: vertical;
+  }
+  input:disabled,
+  select:disabled,
+  textarea:disabled {
+    background: var(--sak-surface-low);
+  }
+  label {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  h1,
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
+  h2 {
+    font-size: 18px;
+    line-height: 26px;
+    font-weight: 600;
+  }
+  h3 {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 600;
+  }
+  a {
+    color: inherit;
+    text-decoration: inherit;
+  }
 }
 .sr-only {
   position: absolute;

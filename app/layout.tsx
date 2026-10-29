@@ -1,31 +1,27 @@
 import type { Metadata } from "next";
-import { Inter, Newsreader } from "next/font/google";
+import { Roboto } from "next/font/google";
 import "./globals.css";
 import "./stitch.css";
 
-const inter = Inter({
-  variable: "--font-inter",
+const roboto = Roboto({
+  variable: "--font-roboto",
   subsets: ["latin"],
-});
-
-const newsreader = Newsreader({
-  variable: "--font-newsreader",
-  subsets: ["latin"],
+  weight: ["400", "500", "700"],
 });
 
 export const metadata: Metadata = {
-  title: "SAK OS · SAK Law Chamber",
+  title: "Alder Legal · Legal Operations Workspace",
   description:
-    "The SAK Law Chamber workspace for enquiries, relationships and accountable next actions.",
+    "The Alder Legal operations workspace for commercial enquiries, verified documents and accountable next actions.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${newsreader.variable} h-full antialiased`}
+      className={`${roboto.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col font-sans">{children}</body>
     </html>
   );
 }

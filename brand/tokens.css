@@ -1,33 +1,34 @@
-/* SAK OS tokens 1.0 | See DESIGN.md for source and CRM adaptations. */
-/* Font files are not included. Load approved Newsreader and Inter assets. */
+/* Alder Legal tokens 1.0 - Approved Royal Blue Enterprise Palette */
 :root {
-  --sak-brand-primary: #2F1926;
-  --sak-brand-container: #462E3C;
-  --sak-brand-secondary: #6D5866;
-  --sak-brand-soft: #F3D8E8;
-  --sak-canvas: #FBF9F4;
+  --sak-brand-primary: #1648D8;
+  --sak-brand-hover: #1039B2;
+  --sak-brand-tint: #EDF3FF;
+  --sak-brand-container: #1039B2;
+  --sak-brand-secondary: #526174;
+  --sak-brand-soft: #EDF3FF;
+  --sak-canvas: #F5F7FA;
   --sak-surface: #FFFFFF;
-  --sak-surface-low: #F5F3EE;
-  --sak-surface-container: #F0EEE9;
-  --sak-surface-high: #EAE8E3;
-  --sak-surface-subtle: #EAE7E1;
-  --sak-text: #1B1C19;
-  --sak-text-secondary: #4E4449;
-  --sak-border: #D1C3C8;
-  --sak-border-control: #7F7479;
+  --sak-surface-low: #F5F7FA;
+  --sak-surface-container: #EDF3FF;
+  --sak-surface-high: #E2E8F0;
+  --sak-surface-subtle: #F1F5F9;
+  --sak-text: #172334;
+  --sak-text-secondary: #526174;
+  --sak-border: #DCE2EA;
+  --sak-border-control: #CBD5E1;
   --sak-on-primary: #FFFFFF;
-  --sak-success: #2D3922;
-  --sak-success-bg: #D9E8C6;
-  --sak-error: #BA1A1A;
-  --sak-error-text: #93000A;
-  --sak-error-bg: #FFDAD6;
-  --sak-warning: #7A4B00; /* CRM extension */
-  --sak-warning-bg: #FFF1D6; /* CRM extension */
-  --sak-info: #24496C; /* CRM extension */
-  --sak-info-bg: #EAF1F8; /* CRM extension */
-  --sak-focus: #8B5A74;
-  --sak-font-display: Newsreader, Georgia, serif;
-  --sak-font-ui: Inter, Arial, sans-serif;
+  --sak-success: #166534;
+  --sak-success-bg: #F0FDF4;
+  --sak-error: #B91C1C;
+  --sak-error-text: #B91C1C;
+  --sak-error-bg: #FEF2F2;
+  --sak-warning: #854D0E;
+  --sak-warning-bg: #FEFCE8;
+  --sak-info: #1648D8;
+  --sak-info-bg: #EDF3FF;
+  --sak-focus: #1648D8;
+  --sak-font-display: Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --sak-font-ui: Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --sak-font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
   --sak-type-page-title-size: 32px;
   --sak-type-page-title-line: 40px;
