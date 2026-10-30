@@ -298,17 +298,23 @@ export function AssistantPanel({
 
   return (
     <aside
-      className={`h-full bg-white border-l border-[#DCE2EA] shrink-0 relative overflow-hidden z-20 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        open ? "w-[330px] xl:w-[350px]" : "w-11"
-      }`}
+      style={{
+        width: open ? "340px" : "44px",
+        minWidth: open ? "340px" : "44px",
+        transition:
+          "width 300ms cubic-bezier(0.22, 1, 0.36, 1), min-width 300ms cubic-bezier(0.22, 1, 0.36, 1)",
+      }}
+      className="h-full bg-white border-l border-[#DCE2EA] shrink-0 relative overflow-hidden z-20"
     >
       {/* Collapsed Rail State */}
       <div
-        className={`absolute inset-0 flex flex-col items-center py-3 select-none transition-all duration-200 ${
-          open
-            ? "opacity-0 pointer-events-none -translate-x-2"
-            : "opacity-100 delay-100 translate-x-0"
-        }`}
+        style={{
+          opacity: open ? 0 : 1,
+          pointerEvents: open ? "none" : "auto",
+          transform: open ? "translateX(-8px)" : "translateX(0)",
+          transition: "opacity 200ms ease, transform 200ms ease",
+        }}
+        className="absolute inset-0 flex flex-col items-center py-3 select-none"
       >
         <button
           onClick={onToggle}
@@ -322,7 +328,8 @@ export function AssistantPanel({
         </button>
         <button
           onClick={onToggle}
-          className="mt-4 [writing-mode:vertical-rl] rotate-180 text-[11px] font-semibold tracking-wider uppercase text-[#526174] hover:text-[#1648D8] transition-colors"
+          style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
+          className="mt-4 text-[11px] font-semibold tracking-wider uppercase text-[#526174] hover:text-[#1648D8] transition-colors"
         >
           AI Assistant
         </button>
@@ -330,11 +337,15 @@ export function AssistantPanel({
 
       {/* Expanded Panel State */}
       <div
-        className={`w-[330px] xl:w-[350px] h-full flex flex-col transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          open
-            ? "opacity-100 translate-x-0"
-            : "opacity-0 translate-x-6 pointer-events-none"
-        }`}
+        style={{
+          width: "340px",
+          opacity: open ? 1 : 0,
+          pointerEvents: open ? "auto" : "none",
+          transform: open ? "translateX(0)" : "translateX(24px)",
+          transition:
+            "opacity 260ms cubic-bezier(0.22, 1, 0.36, 1), transform 300ms cubic-bezier(0.22, 1, 0.36, 1)",
+        }}
+        className="h-full flex flex-col"
       >
         {/* Top Header */}
         <div className="px-4 pt-3.5 pb-2.5 flex items-center justify-between shrink-0">

@@ -14,7 +14,7 @@ export default function WorkspaceLayout({
   const [assistantOpen, setAssistantOpen] = useState(true);
 
   useEffect(() => {
-    const saved = localStorage.getItem("sak-assistant-open");
+    const saved = localStorage.getItem("alder-assistant-panel-open");
     if (saved === "false") {
       setAssistantOpen(false);
     }
@@ -23,7 +23,7 @@ export default function WorkspaceLayout({
   function toggleAssistant() {
     setAssistantOpen((prev) => {
       const next = !prev;
-      localStorage.setItem("sak-assistant-open", String(next));
+      localStorage.setItem("alder-assistant-panel-open", String(next));
       return next;
     });
   }
@@ -32,7 +32,7 @@ export default function WorkspaceLayout({
     <StaffGate>
       <div className="h-screen overflow-hidden flex flex-col bg-[#F5F7FA] text-[#172334]">
         {/* 52px Royal Blue Topbar (Fixed at top of viewport) */}
-        <Topbar />
+        <Topbar assistantOpen={assistantOpen} onToggleAssistant={toggleAssistant} />
 
         {/* Main Body: Fixed Sidebar + Scrollable Center Workspace + Fixed Full-Height AI Assistant */}
         <div className="flex-1 flex min-h-0 overflow-hidden">
