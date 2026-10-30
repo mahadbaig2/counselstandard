@@ -3,8 +3,8 @@
 import asyncio
 import io
 
-import fitz
 import pytest
+fitz = pytest.importorskip("fitz")
 from PIL import Image
 
 from apps.api.core.config import Settings

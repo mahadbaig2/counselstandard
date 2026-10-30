@@ -203,7 +203,7 @@ export function EnquiryWorkflow({ enquiry, userId, canWrite, onUpdated }: {
       <h3>Connected records</h3>
       <Button onClick={refreshAsanaStatus} disabled={busy}>Refresh status</Button>
       {canWrite && enquiry.is_test && enquiry.stage !== "closed" && <>
-        <p className="cell-meta">SAK OS automatically queues the next action for the approved Asana test project once the owner and due time are saved. One task is created per enquiry. Use this control to queue it immediately.</p>
+        <p className="cell-meta">Alder Legal CRM automatically queues the next action for the Asana matter board once the owner and due time are saved. One task is created per enquiry. Use this control to queue it immediately.</p>
         <Button onClick={sendAsanaWork} disabled={busy || !enquiry.owner_id || !enquiry.next_action || !enquiry.next_action_due ||
           !!status?.jobs.some((job) => job.operation === "create_work_task") ||
           !!status?.links.some((link) => link.resource_type === "work_task")}>Queue now</Button>

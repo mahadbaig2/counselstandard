@@ -296,7 +296,7 @@ export function ActionDrawer({
         <div className="px-6 py-4 border-b border-[#DCE2EA] flex items-center justify-between bg-[#F8FAFC]">
           <div>
             <span className="text-[11px] font-semibold tracking-wider text-[#1648D8] uppercase">
-              Lifecycle Action · {enquiry.display_id}
+              Update enquiry · {enquiry.display_id}
             </span>
             <h2 id="drawer-title" className="text-base font-bold text-[#172334]">
               {enquiry.contact_name}
@@ -497,7 +497,7 @@ export function ActionDrawer({
           {selectedAction !== "close_converted" && selectedAction !== "close_unqualified" && (
             <div className="pt-2 border-t border-[#DCE2EA] space-y-3">
               <div>
-                <label className="font-medium text-[#172334] mb-1 block">Accountable Next Action *</label>
+                <label className="font-medium text-[#172334] mb-1 block">Next action *</label>
                 <input
                   type="text"
                   value={nextAction}
@@ -508,7 +508,7 @@ export function ActionDrawer({
                 />
               </div>
               <div>
-                <label className="font-medium text-[#172334] mb-1 block">Next Action Due Date</label>
+                <label className="font-medium text-[#172334] mb-1 block">Next action due date</label>
                 <input
                   type="datetime-local"
                   value={nextActionDue}

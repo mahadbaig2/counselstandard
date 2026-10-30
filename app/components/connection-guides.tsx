@@ -1,29 +1,29 @@
 import { Badge, Icon } from "./ui";
 
-const mcpUrl = "https://sakos-production.up.railway.app/mcp";
+const mcpUrl = "http://127.0.0.1:8000/mcp";
 const guides = [
   {
     client: "Claude",
     url: "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp",
     prerequisite:
-      "Your maintainer must enable Supabase OAuth and assign your individual account a staff role before you connect.",
+      "Your administrator must enable OAuth and assign your individual account a staff role before you connect.",
     steps: [
       "Open Claude → Customize → Connectors → Add → Add custom connector. In a managed workspace, ask an owner to add it first.",
-      "Name it SAK OS and enter the MCP server URL below.",
-      "Choose Sign in now. Use automatic client registration, or the OAuth client details supplied by your maintainer. Sign in with your individual staff account and review the consent screen.",
-      "Add the connector, then enable SAK OS from the chat’s + menu → Connectors.",
+      "Name it Alder Legal and enter the MCP server URL below.",
+      "Choose Sign in now. Use automatic client registration, or the OAuth client details supplied by your administrator. Sign in with your individual staff account and review the consent screen.",
+      "Add the connector, then enable Alder Legal from the chat’s + menu → Connectors.",
     ],
   },
   {
     client: "ChatGPT",
     url: "https://developers.openai.com/plugins/deploy/connect-chatgpt",
     prerequisite:
-      "Your maintainer must enable Supabase OAuth, approve the ChatGPT client and assign your account a staff role. Use OAuth sign-in rather than a shared token.",
+      "Your administrator must enable OAuth, approve the ChatGPT client and assign your account a staff role. Use OAuth sign-in rather than a shared token.",
     steps: [
       "Open ChatGPT Plugins → + → Add custom MCP server. Your workspace must allow custom servers.",
-      "Name it SAK OS, add a short description, and enter the public MCP server URL below.",
+      "Name it Alder Legal, add a short description, and enter the MCP server URL below.",
       "Configure OAuth, review the requested access, and complete sign-in with your authorised account.",
-      "Create it as a plugin, review the discovered tools, then install it. In a new chat, type @ and select SAK OS.",
+      "Create it as a plugin, review the discovered tools, then install it. In a new chat, type @ and select Alder Legal.",
     ],
   },
 ];
@@ -54,7 +54,7 @@ export function ConnectionGuides() {
           </a>
           <details className="connector-verification">
             <summary>Verify the connection</summary>
-            <p>Start with: “Use SAK OS to retrieve fictional enquiry TEST-ENQ-0001.”</p>
+            <p>Start with: “Use Alder Legal CRM to retrieve enquiry ALD-ENQ-0001.”</p>
             <p>
               Then: “Create a fictional enquiry for Connection Test, requesting
               an initial consultation. Return its record ID.” Approve the test

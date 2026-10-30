@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useStaff } from "../../components/staff-gate";
 import { StatCard } from "../../components/ui/stat-card";
 import { StatusBadge } from "../../components/ui/status-badge";
-import { Enquiry, ReviewItem, dateTime, label, request } from "../../lib/crm";
+import { Enquiry, ReviewItem, dateTime, request } from "../../lib/crm";
 
 interface IntakeMetricsData {
   cohort: string;
@@ -32,6 +33,7 @@ interface IntakeMetricsData {
 }
 
 export default function OverviewPage() {
+  const router = useRouter();
   const { profile } = useStaff();
   const [metrics, setMetrics] = useState<IntakeMetricsData | null>(null);
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
@@ -214,7 +216,7 @@ export default function OverviewPage() {
                       <tr
                         key={enq.id}
                         className="hover:bg-[#F8FAFC] transition-colors group cursor-pointer"
-                        onClick={() => (window.location.href = `/enquiries/${enq.id}`)}
+                        onClick={() => router.push(`/enquiries/${enq.id}`)}
                       >
                         <td className="py-2.5 px-4 font-medium text-[#172334]">
                           <div className="text-xs font-semibold text-[#1648D8] group-hover:underline">
@@ -297,7 +299,7 @@ export default function OverviewPage() {
                       <tr
                         key={enq.id}
                         className="hover:bg-[#F8FAFC] transition-colors group cursor-pointer"
-                        onClick={() => (window.location.href = `/enquiries/${enq.id}`)}
+                        onClick={() => router.push(`/enquiries/${enq.id}`)}
                       >
                         <td className="py-2.5 px-4">
                           <span className="font-semibold text-[#1648D8] group-hover:underline">

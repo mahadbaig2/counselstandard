@@ -5,7 +5,7 @@ export default function DesignSystem() {
   return (
     <main className="sak-app main-content">
       <span className="eyebrow">Internal design reference</span>
-      <h1 className="sak-page-title">SAK OS components</h1>
+      <h1 className="sak-page-title">Alder Legal components</h1>
       <p>
         Brand tokens and component states from DESIGN.md. These examples do not
         create or change CRM records.
@@ -15,7 +15,7 @@ export default function DesignSystem() {
         <h2>Typography</h2>
         <h3>Inter for everyday work</h3>
         <p>
-          Newsreader gives page headings their SAK identity. Inter keeps tables,
+          Newsreader gives page headings their Alder Legal identity. Inter keeps tables,
           forms and controls readable.
         </p>
       </section>

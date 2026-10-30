@@ -2,13 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useStaff } from "@/app/components/staff-gate";
-import { request, dateTime, type ReviewItem } from "@/app/lib/crm";
-import { StatusBadge } from "@/app/components/ui/status-badge";
+import { request, dateTime, shortFileName, type ReviewItem } from "@/app/lib/crm";
 import { Icon } from "@/app/components/ui";
 
 export default function ReviewsQueuePage() {
-  const { user } = useStaff();
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState<string>("all");
@@ -25,7 +22,7 @@ export default function ReviewsQueuePage() {
       if (data.length > 0 && !selectedReview) {
         setSelectedReview(data[0]);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Failed to load reviews:", err);
     } finally {
       setLoading(false);
@@ -33,7 +30,7 @@ export default function ReviewsQueuePage() {
   };
 
   useEffect(() => {
-    fetchReviews();
+    void fetchReviews();
   }, []);
 
   const handleAction = async (action: string) => {
@@ -45,11 +42,11 @@ export default function ReviewsQueuePage() {
         method: "POST",
         body: JSON.stringify({ action, note: reviewNote }),
       });
-      setFeedback(`Review action completed: ${action.replace("_", " ")}`);
+      setFeedback(`Review updated: ${action.replace("_", " ")}`);
       setReviewNote("");
       await fetchReviews();
-    } catch (err: any) {
-      setFeedback(`Action failed: ${err.message}`);
+    } catch (err: unknown) {
+      setFeedback(`Action failed: ${err instanceof Error ? err.message : "Request error"}`);
     } finally {
       setActionInProgress(false);
     }
@@ -61,18 +58,18 @@ export default function ReviewsQueuePage() {
   });
 
   return (
-    <div className="flex flex-col h-[calc(100vh-52px)] bg-slate-50 overflow-hidden">
+    <div className="flex flex-col h-[calc(100vh-52px)] bg-[#F5F7FA] overflow-hidden">
       {/* Header bar */}
-      <div className="px-6 py-4 bg-white border-b flex items-center justify-between flex-shrink-0" style={{ borderColor: "var(--color-border)" }}>
+      <div className="px-6 py-4 bg-white border-b border-[#DCE2EA] flex items-center justify-between flex-shrink-0">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900">Review & Handoff Queue</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Operational items requiring human judgement, verification, or customer communication sign-off.
+          <h1 className="text-lg font-semibold text-[#172334]">Review Queue</h1>
+          <p className="text-xs text-[#526174] mt-0.5">
+            Documents, approvals, and integration tasks awaiting staff attention.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs px-2.5 py-1 rounded bg-amber-50 text-amber-800 font-medium border border-amber-200">
-            {reviews.length} pending items
+            {reviews.length} {reviews.length === 1 ? "queued item" : "queued items"}
           </span>
         </div>
       </div>
@@ -85,23 +82,23 @@ export default function ReviewsQueuePage() {
 
       {/* Main split view */}
       <div className="flex-1 flex overflow-hidden">
-        {/* Left list pane (45%) */}
-        <div className="w-[45%] border-r bg-white flex flex-col overflow-hidden" style={{ borderColor: "var(--color-border)" }}>
+        {/* Left list pane (42%) */}
+        <div className="w-[42%] border-r border-[#DCE2EA] bg-white flex flex-col overflow-hidden">
           {/* Filter tabs */}
-          <div className="px-4 py-2 border-b bg-slate-50 flex items-center gap-1 overflow-x-auto text-xs" style={{ borderColor: "var(--color-border)" }}>
+          <div className="px-4 py-2 border-b border-[#DCE2EA] bg-[#F8FAFC] flex items-center gap-1 overflow-x-auto text-xs">
             {[
-              { id: "all", label: "All Reviews" },
-              { id: "communication_approval", label: "Comms" },
+              { id: "all", label: "All items" },
               { id: "document_problem", label: "Documents" },
               { id: "integration_recovery", label: "Integrations" },
+              { id: "communication_approval", label: "Messages" },
             ].map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setFilterType(tab.id)}
                 className={`px-2.5 py-1 rounded font-medium transition-colors whitespace-nowrap ${
                   filterType === tab.id
-                    ? "bg-blue-600 text-white"
-                    : "text-slate-600 hover:bg-slate-200/60"
+                    ? "bg-[#1648D8] text-white"
+                    : "text-[#526174] hover:bg-slate-200/60"
                 }`}
               >
                 {tab.label}
@@ -110,11 +107,11 @@ export default function ReviewsQueuePage() {
           </div>
 
           {/* List items */}
-          <div className="flex-1 overflow-y-auto divide-y" style={{ borderColor: "var(--color-border)" }}>
+          <div className="flex-1 overflow-y-auto divide-y divide-[#DCE2EA]">
             {loading ? (
-              <div className="p-8 text-center text-xs text-slate-500">Loading review items...</div>
+              <div className="p-8 text-center text-xs text-[#526174]">Loading review items…</div>
             ) : filtered.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-500">
+              <div className="p-8 text-center text-xs text-[#526174]">
                 No items pending review in this category.
               </div>
             ) : (
@@ -126,20 +123,22 @@ export default function ReviewsQueuePage() {
                     onClick={() => setSelectedReview(r)}
                     className={`p-4 cursor-pointer transition-colors ${
                       isSelected
-                        ? "bg-blue-50/70 border-l-4 border-l-blue-600"
-                        : "hover:bg-slate-50 border-l-4 border-l-transparent"
+                        ? "bg-[#EDF3FF]/70 border-l-4 border-l-[#1648D8]"
+                        : "hover:bg-[#F8FAFC] border-l-4 border-l-transparent"
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1">
-                      <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[#526174]">
                         {r.type_label}
                       </span>
-                      <span className="text-[11px] text-slate-400">{dateTime(r.created_at)}</span>
+                      <span className="text-[11px] text-[#526174]">{dateTime(r.created_at)}</span>
                     </div>
-                    <h3 className="text-xs font-semibold text-slate-900 mb-1">{r.target_name}</h3>
-                    <p className="text-xs text-slate-600 line-clamp-2 mb-2">{r.reason}</p>
-                    <div className="flex items-center justify-between text-[11px] text-slate-400">
-                      <span className="font-medium text-slate-600">Ref: {r.reference}</span>
+                    <h3 className="text-xs font-semibold text-[#172334] mb-1" title={r.target_name}>
+                      {shortFileName(r.target_name)}
+                    </h3>
+                    <p className="text-xs text-[#526174] line-clamp-2 mb-2">{r.reason}</p>
+                    <div className="flex items-center justify-between text-[11px] text-[#526174]">
+                      <span className="font-semibold text-[#1648D8]">{r.reference}</span>
                       <span>Owner: {r.owner_name}</span>
                     </div>
                   </div>
@@ -149,92 +148,99 @@ export default function ReviewsQueuePage() {
           </div>
         </div>
 
-        {/* Right detail & action pane (55%) */}
-        <div className="w-[55%] flex flex-col bg-slate-50 overflow-hidden">
+        {/* Right detail & action pane (58%) */}
+        <div className="w-[58%] flex flex-col bg-[#F5F7FA] overflow-hidden">
           {selectedReview ? (
             <div className="flex-1 flex flex-col overflow-hidden">
               {/* Item header */}
-              <div className="p-6 bg-white border-b flex-shrink-0" style={{ borderColor: "var(--color-border)" }}>
+              <div className="p-6 bg-white border-b border-[#DCE2EA] flex-shrink-0">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-medium">
+                  <span className="text-xs px-2 py-0.5 rounded bg-[#EDF3FF] text-[#1648D8] font-medium">
                     {selectedReview.type_label}
                   </span>
                   {selectedReview.enquiry_id && (
                     <Link
                       href={`/enquiries/${selectedReview.enquiry_id}`}
-                      className="text-xs font-medium text-blue-600 hover:underline flex items-center gap-1"
+                      className="text-xs font-semibold text-[#1648D8] hover:underline flex items-center gap-1"
                     >
-                      View Canonical Enquiry &rarr;
+                      Open enquiry →
                     </Link>
                   )}
                 </div>
-                <h2 className="text-base font-semibold text-slate-900">{selectedReview.target_name}</h2>
-                <div className="text-xs text-slate-500 mt-1 flex items-center gap-3">
-                  <span>Enquiry: <strong>{selectedReview.reference}</strong></span>
-                  <span>&bull;</span>
-                  <span>Owner: <strong>{selectedReview.owner_name}</strong></span>
+                <h2 className="text-base font-semibold text-[#172334]">{shortFileName(selectedReview.target_name)}</h2>
+                <div className="text-xs text-[#526174] mt-1 flex items-center gap-2.5">
+                  <span>Enquiry: <strong className="text-[#172334]">{selectedReview.reference}</strong></span>
+                  <span>·</span>
+                  <span>Owner: <strong className="text-[#172334]">{selectedReview.owner_name}</strong></span>
                 </div>
               </div>
 
               {/* Evidence & context body */}
               <div className="flex-1 overflow-y-auto p-6 space-y-4">
-                <div className="p-4 bg-white rounded border" style={{ borderColor: "var(--color-border)" }}>
-                  <h4 className="text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
-                    Review Trigger & Reason
+                <div className="p-4 bg-white rounded border border-[#DCE2EA]">
+                  <h4 className="text-xs font-semibold text-[#526174] uppercase tracking-wider mb-1.5">
+                    Summary
                   </h4>
-                  <p className="text-xs text-slate-800 leading-relaxed">{selectedReview.reason}</p>
+                  <p className="text-xs text-[#172334] font-medium leading-relaxed">{selectedReview.reason}</p>
+
+                  {selectedReview.technical_details && (
+                    <details className="mt-3 pt-2.5 border-t border-[#DCE2EA] text-[11px] text-[#526174]">
+                      <summary className="cursor-pointer font-semibold hover:text-[#172334] select-none">
+                        Technical details
+                      </summary>
+                      <div className="mt-1.5 p-2.5 rounded bg-[#F8FAFC] border border-[#DCE2EA] font-mono text-[10px] space-y-1">
+                        <div>Diagnostic: {selectedReview.technical_details}</div>
+                        <div>Target: {selectedReview.target_name}</div>
+                      </div>
+                    </details>
+                  )}
                 </div>
 
                 {selectedReview.draft_body && (
-                  <div className="p-4 bg-white rounded border" style={{ borderColor: "var(--color-border)" }}>
+                  <div className="p-4 bg-white rounded border border-[#DCE2EA]">
                     <div className="flex items-center justify-between mb-2">
-                      <h4 className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
-                        Proposed WhatsApp Customer Message
+                      <h4 className="text-xs font-semibold text-[#526174] uppercase tracking-wider">
+                        Proposed client message
                       </h4>
-                      <span className="text-[11px] text-amber-700 font-medium">Partner Approval Required</span>
+                      <span className="text-[11px] text-amber-700 font-medium">Approval required</span>
                     </div>
-                    <div className="p-3 bg-slate-50 rounded border text-xs text-slate-800 whitespace-pre-wrap font-sans leading-relaxed" style={{ borderColor: "var(--color-border)" }}>
+                    <div className="p-3 bg-[#F8FAFC] rounded border border-[#DCE2EA] text-xs text-[#172334] whitespace-pre-wrap font-sans leading-relaxed">
                       {selectedReview.draft_body}
                     </div>
-                    <p className="text-[11px] text-slate-400 mt-2">
-                      Approving will queue this message for transmission to the client's verified WhatsApp number within the 24-hour reply window.
-                    </p>
                   </div>
                 )}
 
                 {selectedReview.document_id && selectedReview.enquiry_id && (
-                  <div className="p-4 bg-white rounded border" style={{ borderColor: "var(--color-border)" }}>
-                    <h4 className="text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
-                      Document Processing Evidence
+                  <div className="p-4 bg-white rounded border border-[#DCE2EA]">
+                    <h4 className="text-xs font-semibold text-[#526174] uppercase tracking-wider mb-1.5">
+                      Uploaded document
                     </h4>
-                    <p className="text-xs text-slate-600 mb-3">
-                      This uploaded file produced an extraction fault or non-germane classification. You can inspect the binary file in the document viewer.
+                    <p className="text-xs text-[#526174] mb-3">
+                      Open the document viewer to inspect the uploaded file alongside its extracted text and preliminary reading.
                     </p>
                     <Link
                       href={`/enquiries/${selectedReview.enquiry_id}/documents/${selectedReview.document_id}`}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-700"
-                      style={{ borderColor: "var(--color-border)" }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#DCE2EA] bg-[#F8FAFC] hover:bg-slate-100 text-xs font-semibold text-[#1648D8]"
                     >
-                      <Icon name="attachment" className="w-3.5 h-3.5 text-blue-600" />
-                      Open Full Document Review Screen
+                      <Icon name="attachment" className="w-3.5 h-3.5 text-[#1648D8]" />
+                      Review document
                     </Link>
                   </div>
                 )}
               </div>
 
               {/* Action bar */}
-              <div className="p-4 bg-white border-t flex-shrink-0 space-y-3" style={{ borderColor: "var(--color-border)" }}>
+              <div className="p-4 bg-white border-t border-[#DCE2EA] flex-shrink-0 space-y-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Reviewer Decision Note (recorded in immutable audit log)
+                  <label className="block text-xs font-medium text-[#172334] mb-1">
+                    Review note
                   </label>
                   <input
                     type="text"
                     value={reviewNote}
                     onChange={(e) => setReviewNote(e.target.value)}
-                    placeholder="Enter decision rationale..."
-                    className="w-full text-xs px-3 py-2 rounded border bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-600"
-                    style={{ borderColor: "var(--color-border)" }}
+                    placeholder="Add a note for the enquiry timeline…"
+                    className="w-full text-xs px-3 py-2 rounded border border-[#CBD5E1] bg-white focus:outline-none focus:ring-1 focus:ring-[#1648D8]"
                   />
                 </div>
 
@@ -245,42 +251,42 @@ export default function ReviewsQueuePage() {
                       disabled={actionInProgress}
                       className="px-3.5 py-1.5 text-xs font-medium rounded border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-50"
                     >
-                      Reject Draft
+                      Reject draft
                     </button>
                   )}
                   {selectedReview.permitted_actions?.includes("approve_and_send") && (
                     <button
                       onClick={() => handleAction("approve_and_send")}
                       disabled={actionInProgress}
-                      className="px-4 py-1.5 text-xs font-medium rounded bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50"
+                      className="px-4 py-1.5 text-xs font-medium rounded bg-[#1648D8] hover:bg-[#1039B2] text-white disabled:opacity-50"
                     >
-                      Approve and Send
+                      Approve & send
                     </button>
                   )}
                   {selectedReview.permitted_actions?.includes("retry_filing") && (
                     <button
                       onClick={() => handleAction("retry_filing")}
                       disabled={actionInProgress}
-                      className="px-4 py-1.5 text-xs font-medium rounded bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50"
+                      className="px-4 py-1.5 text-xs font-medium rounded bg-[#1648D8] hover:bg-[#1039B2] text-white disabled:opacity-50"
                     >
-                      Retry Filing Operation
+                      Retry SharePoint upload
                     </button>
                   )}
                   {selectedReview.permitted_actions?.includes("mark_reviewed") && (
                     <button
                       onClick={() => handleAction("mark_reviewed")}
                       disabled={actionInProgress}
-                      className="px-4 py-1.5 text-xs font-medium rounded bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50"
+                      className="px-4 py-1.5 text-xs font-medium rounded bg-[#1648D8] hover:bg-[#1039B2] text-white disabled:opacity-50"
                     >
-                      Mark Reviewed
+                      Mark reviewed
                     </button>
                   )}
                 </div>
               </div>
             </div>
           ) : (
-            <div className="flex-1 flex items-center justify-center text-xs text-slate-400">
-              Select an item from the queue to view evidence and take review action.
+            <div className="flex-1 flex items-center justify-center text-xs text-[#526174]">
+              Select an item from the queue to view details.
             </div>
           )}
         </div>

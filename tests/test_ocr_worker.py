@@ -3,8 +3,8 @@
 import base64
 import io
 
-import fitz
 import pytest
+fitz = pytest.importorskip("fitz")
 from PIL import Image
 
 from apps.ocr_worker.server import ExtractRequest, decode_pages

@@ -74,17 +74,17 @@ export default function KnowledgePage() {
       {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">Approved Knowledge Base</h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Authoritative legal fee schedules, practice jurisdiction rules, and commercial guidelines for client communications.
+          <h1 className="text-xl font-semibold text-[#172334]">Knowledge Base</h1>
+          <p className="text-xs text-[#526174] mt-1">
+            Approved fee schedules, practice scope, and commercial guidelines for client communications.
           </p>
         </div>
         <button
           onClick={() => setShowAddModal(true)}
-          className="px-3.5 py-1.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium transition-colors flex items-center gap-1.5"
+          className="px-3.5 py-1.5 rounded bg-[#1648D8] hover:bg-[#1039B2] text-white text-xs font-medium transition-colors flex items-center gap-1.5"
         >
           <Icon name="link" className="w-3.5 h-3.5" />
-          Add Knowledge Source
+          Add source
         </button>
       </div>
 

@@ -172,8 +172,8 @@ function ConversationsContent() {
 
   return (
     <div className="flex h-[calc(100vh-52px)] overflow-hidden bg-white">
-      {/* COLUMN 1: THREAD LIST (~300px) */}
-      <div className="w-80 border-r border-[#DCE2EA] flex flex-col flex-shrink-0 bg-white">
+      {/* COLUMN 1: THREAD LIST */}
+      <div className="w-72 border-r border-[#DCE2EA] flex flex-col flex-shrink-0 bg-white">
         {/* Header & Search */}
         <div className="p-3 border-b border-[#DCE2EA] space-y-2 bg-[#F8FAFC]">
           <div className="flex items-center justify-between">
@@ -347,9 +347,9 @@ function ConversationsContent() {
               {selectedThread.enquiry_id && (
                 <Link
                   href={`/enquiries/${selectedThread.enquiry_id}`}
-                  className="px-2 py-0.5 rounded bg-white border border-[#1648D8] text-[#1648D8] text-[11px] font-semibold hover:bg-[#EDF3FF] transition-colors ml-auto"
+                  className="px-2.5 py-0.5 rounded bg-white border border-[#1648D8] text-[#1648D8] text-[11px] font-semibold hover:bg-[#EDF3FF] transition-colors ml-auto whitespace-nowrap"
                 >
-                  Open Canonical Record →
+                  Open enquiry →
                 </Link>
               )}
             </div>
@@ -427,9 +427,9 @@ function ConversationsContent() {
         )}
       </div>
 
-      {/* COLUMN 3: CONTEXT PANE (~300px Right Column per Dexkor Reference) */}
+      {/* COLUMN 3: CONTEXT PANE */}
       {selectedThread && (
-        <div className="w-80 border-l border-[#DCE2EA] bg-[#F8FAFC] flex flex-col flex-shrink-0 p-5 overflow-y-auto space-y-5 text-xs">
+        <div className="w-64 xl:w-72 border-l border-[#DCE2EA] bg-[#F8FAFC] flex flex-col flex-shrink-0 p-4 overflow-y-auto space-y-4 text-xs">
           {/* Contact Details */}
           <div>
             <h2 className="text-xs font-bold uppercase tracking-wider text-[#526174] mb-2">

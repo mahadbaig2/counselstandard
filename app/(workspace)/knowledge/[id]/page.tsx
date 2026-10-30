@@ -188,7 +188,7 @@ export default function KnowledgeSourceDetailPage({
         <div className="mt-6">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Approved Authoritative Text
+              Source text
             </span>
             <span className="text-xs text-slate-400">
               {source.content ? `${source.content.length} characters` : ""}
@@ -204,10 +204,10 @@ export default function KnowledgeSourceDetailPage({
       <div className="bg-white rounded border shadow-sm p-6" style={{ borderColor: "var(--color-border)" }}>
         <div className="border-b pb-3 mb-4" style={{ borderColor: "var(--color-border)" }}>
           <h2 className="text-sm font-semibold text-slate-900">
-            Source-Bound Retrieval & Question Verification
+            Test an answer
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Test how this source answers client enquiries. The assistant refuses to answer if no approved source provides explicit evidentiary backing.
+            Check how approved sources answer a client question before sending a response.
           </p>
         </div>
 
@@ -216,42 +216,42 @@ export default function KnowledgeSourceDetailPage({
             type="text"
             value={testQuery}
             onChange={(e) => setTestQuery(e.target.value)}
-            placeholder="Ask a factual enquiry question..."
+            placeholder="Ask a question against approved sources…"
             className="flex-1 text-xs px-3 py-2 rounded border bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-600"
             style={{ borderColor: "var(--color-border)" }}
           />
           <button
             onClick={handleTestSearch}
             disabled={searching}
-            className="px-4 py-2 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium disabled:opacity-50"
+            className="px-4 py-2 rounded bg-[#1648D8] hover:bg-[#1039B2] text-white text-xs font-medium disabled:opacity-50"
           >
-            {searching ? "Testing..." : "Test Retrieval"}
+            {searching ? "Testing…" : "Test answer"}
           </button>
         </div>
 
         {searchResults !== null && (
           <div className="mt-4 p-4 bg-slate-50 rounded border space-y-3" style={{ borderColor: "var(--color-border)" }}>
             <h4 className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
-              Verification Result:
+              Result
             </h4>
 
             {searchResults.length > 0 ? (
               <div className="space-y-2">
                 <p className="text-xs text-emerald-800 font-medium">
-                  Direct citation found in approved knowledge library:
+                  Matching guidance found in approved sources:
                 </p>
                 {searchResults.map((res, i) => (
                   <div key={i} className="p-3 bg-white rounded border text-xs text-slate-700 leading-relaxed font-sans" style={{ borderColor: "var(--color-border)" }}>
-                    <p className="font-semibold text-slate-900 mb-1">{res.title || "Approved Source Snippet"}</p>
+                    <p className="font-semibold text-slate-900 mb-1">{res.title || "Approved source excerpt"}</p>
                     <p>{res.content || res.snippet}</p>
                   </div>
                 ))}
               </div>
             ) : (
               <div className="p-3 bg-amber-50 border border-amber-200 rounded text-xs text-amber-900">
-                <p className="font-semibold">Evidence Limitation Policy Triggered (Scenario F):</p>
+                <p className="font-semibold">No approved guidance found for this question</p>
                 <p className="mt-1 text-[11px] text-amber-800">
-                  No approved source contains factual evidence covering this specific enquiry topic. The automated assistant will politely decline and escalate to an authorised solicitor rather than fabricate or hallucinate an unverified answer.
+                  No approved source covers this topic. The assistant will refer the question to a solicitor rather than guessing.
                 </p>
               </div>
             )}
