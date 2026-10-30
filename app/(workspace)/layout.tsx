@@ -38,7 +38,10 @@ export default function WorkspaceLayout({
         <div className="flex-1 flex min-h-0 overflow-hidden">
           <Sidebar />
 
-          <main className="flex-1 h-full overflow-y-auto bg-[#F5F7FA] min-w-0">
+          <main
+            style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+            className="flex-1 h-full overflow-y-auto no-scrollbar bg-[#F5F7FA] min-w-0"
+          >
             {children}
           </main>
 

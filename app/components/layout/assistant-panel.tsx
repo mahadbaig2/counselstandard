@@ -421,7 +421,10 @@ export function AssistantPanel({
         </div>
 
         {/* Scrollable Chat History */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 space-y-3.5">
+        <div
+          style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+          className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 py-4 space-y-3.5"
+        >
           {messages.map((msg) => {
             if (msg.role === "user") {
               return (
