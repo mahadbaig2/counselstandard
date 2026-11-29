@@ -17,10 +17,10 @@ def test_push_subscription_requires_staff_and_trusted_service(monkeypatch):
     asyncio.run(init_db())
     monkeypatch.setenv('ALLOW_TEST_AUTH','true')
     monkeypatch.setenv('PUSH_ENABLED','true')
+    monkeypatch.setenv('PUSH_VAPID_SUBJECT','https://workspace.example.test')
     sender='923'+str(uuid4().int)[:9]
     settings=configure(monkeypatch,sender=sender)
     settings.push_vapid_private_key='synthetic-private'
-    settings.push_vapid_subject='https://sak-os.vercel.app'
     endpoint='https://fcm.googleapis.com/fcm/send/'+uuid4().hex
     sub={'endpoint':endpoint,'keys':{'auth':'a'*22,'p256dh':'b'*87}}
     for bad in ['http://fcm.googleapis.com/x','https://localhost/x','https://fcm.googleapis.com.attacker.test/x']:

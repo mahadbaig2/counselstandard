@@ -165,3 +165,26 @@ def test_firm_context_requires_current_membership():
     asyncio.run(init_db())
     assert context(second_firm).status_code == 404
     assert context(first_firm).status_code == 200
+
+
+def test_unconfigured_auth_has_no_pilot_defaults(monkeypatch):
+    from apps.api.modules.staff_service import web_origin
+
+    for name in ("MCP_PUBLIC_URL", "SUPABASE_URL", "APP_PUBLIC_URL"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_fictional")
+    denied = client.get("/mcp")
+    assert denied.status_code == 401
+    assert denied.headers["WWW-Authenticate"] == "Bearer"
+    assert client.get("/.well-known/oauth-protected-resource/mcp").status_code == 503
+    assert client.get("/api/auth/config").status_code == 503
+    with pytest.raises(oauth.HTTPException) as error:
+        web_origin()
+    assert error.value.status_code == 503
+
+
+def test_mcp_origin_uses_explicit_hosts(monkeypatch):
+    monkeypatch.setenv("APP_PUBLIC_URL", "https://workspace.example.test")
+    assert rpc(**{"Origin": "https://workspace.example.test"}).status_code == 200
+    assert rpc(**{"Origin": "https://sak.example"}).status_code == 200
+    assert rpc(**{"Origin": "https://sak-os.vercel.app"}).status_code == 403

@@ -16,7 +16,7 @@ from apps.api.db.session import AsyncSessionLocal
 
 
 def web_origin():
-    value = os.environ.get("APP_PUBLIC_URL", "https://sak-os.vercel.app").rstrip("/")
+    value = os.environ.get("APP_PUBLIC_URL", "").rstrip("/")
     parsed = urlsplit(value)
     if parsed.scheme != "https" or not parsed.netloc or parsed.path or parsed.username or parsed.query or parsed.fragment:
         raise HTTPException(503, "The staff application URL is not configured correctly.")

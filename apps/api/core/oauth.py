@@ -21,7 +21,7 @@ router = APIRouter(tags=["authentication"])
 
 
 def resource_url():
-    value = os.environ.get("MCP_PUBLIC_URL", "https://sakos-production.up.railway.app/mcp")
+    value = os.environ.get("MCP_PUBLIC_URL", "")
     parsed = urlsplit(value)
     if parsed.scheme != "https" or not parsed.netloc or parsed.path != "/mcp" or parsed.username or parsed.password or parsed.query or parsed.fragment:
         raise HTTPException(503, "MCP_PUBLIC_URL must be a canonical HTTPS URL.")
@@ -29,7 +29,7 @@ def resource_url():
 
 
 def project_url():
-    value = os.environ.get("SUPABASE_URL", "https://ptfxrfzacltwercpircr.supabase.co").rstrip("/")
+    value = os.environ.get("SUPABASE_URL", "").rstrip("/")
     parsed = urlsplit(value)
     if parsed.scheme != "https" or not parsed.netloc or parsed.path or parsed.username or parsed.password or parsed.query or parsed.fragment:
         raise HTTPException(503, "SUPABASE_URL must be an HTTPS project origin.")
@@ -37,9 +37,12 @@ def project_url():
 
 
 def challenge(detail="Sign in with your staff account."):
-    origin = resource_url().rsplit("/", 1)[0]
+    authenticate = "Bearer"
+    if os.environ.get("MCP_PUBLIC_URL"):
+        origin = resource_url().rsplit("/", 1)[0]
+        authenticate = f'Bearer resource_metadata="{origin}/.well-known/oauth-protected-resource/mcp"'
     return HTTPException(401, detail, headers={
-        "WWW-Authenticate": f'Bearer resource_metadata="{origin}/.well-known/oauth-protected-resource/mcp"',
+        "WWW-Authenticate": authenticate,
         "Cache-Control": "no-store",
     })
 

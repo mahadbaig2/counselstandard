@@ -1,4 +1,6 @@
-# Vercel, Railway and Supabase deployment
+# Historical SAK OS deployment
+
+For a fresh environment, see the [Counsel Standard configuration guide](counsel-standard-configuration.md). The following instructions describe the previous pilot environment.
 
 The Next.js frontend runs on Vercel. FastAPI runs as a persistent Railway service and connects to Supabase PostgreSQL. The browser accesses CRM records through the FastAPI API; it does not query Supabase’s Data API directly.
 

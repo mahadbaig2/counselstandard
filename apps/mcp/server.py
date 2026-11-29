@@ -21,6 +21,7 @@ from apps.api.core.oauth import StaffIdentity, challenge, resolve_staff, resourc
 from apps.api.db.models import User, Role
 from apps.api.db.session import AsyncSessionLocal, get_db
 from apps.api.modules import crm_service
+from apps.api.modules.staff_service import web_origin
 from apps.api.modules.crm_service import (
     RecordNotFoundError,
     StaleUpdateError,
@@ -287,9 +288,14 @@ async def handle_jsonrpc(
     """JSON-RPC 2.0 endpoint handling MCP protocol handshake and tool execution with live CRM persistence."""
     method = request.method
     origin = http_request.headers.get("origin")
-    allowed_origins = {resource_url().rsplit("/", 1)[0], "https://sak-os.vercel.app"}
-    if origin and origin not in allowed_origins:
-        raise HTTPException(403, "Untrusted request origin.")
+    if origin:
+        allowed_origins = set()
+        if os.environ.get("MCP_PUBLIC_URL"):
+            allowed_origins.add(resource_url().rsplit("/", 1)[0])
+        if os.environ.get("APP_PUBLIC_URL"):
+            allowed_origins.add(web_origin())
+        if origin not in allowed_origins:
+            raise HTTPException(403, "Untrusted request origin.")
     protocol = http_request.headers.get("mcp-protocol-version")
     supported = {"2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"}
     if protocol and protocol not in supported:

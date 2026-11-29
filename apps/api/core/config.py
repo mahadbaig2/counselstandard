@@ -20,7 +20,7 @@ class Settings(BaseModel):
     push_enabled: bool = False
     push_vapid_private_key: str = ""
     push_vapid_public_key: str = ""
-    push_vapid_subject: str = "https://sak-os.vercel.app"
+    push_vapid_subject: str = ""
     environment: EnvironmentMode = Field(default=EnvironmentMode.STAGING)
     host: str = Field(default="0.0.0.0")
     port: int = Field(default=8000)
@@ -141,6 +141,9 @@ class Settings(BaseModel):
             if not self.agent_control_enabled:
                 raise ValueError("Public intake requires staff conversation controls.")
 
+        if self.push_enabled and not self.push_vapid_subject.startswith(("https://", "mailto:")):
+            raise ValueError("PUSH_VAPID_SUBJECT must be an HTTPS URL or mailto address when push is enabled.")
+
         # 1. Validate SECRET_KEY
         if not self.secret_key or not self.secret_key.strip():
             raise ValueError("SECRET_KEY must not be empty.")
@@ -243,7 +246,7 @@ def load_settings(env_override: Optional[dict] = None) -> Settings:
         push_enabled=env.get("PUSH_ENABLED", "false").lower() == "true",
         push_vapid_private_key=env.get("PUSH_VAPID_PRIVATE_KEY", ""),
         push_vapid_public_key=env.get("PUSH_VAPID_PUBLIC_KEY", ""),
-        push_vapid_subject=env.get("PUSH_VAPID_SUBJECT", "https://sak-os.vercel.app"),
+        push_vapid_subject=env.get("PUSH_VAPID_SUBJECT", ""),
         host=env.get("HOST", "0.0.0.0"),
         port=int(env.get("PORT", "8000")),
         log_level=env.get("LOG_LEVEL", "INFO"),
