@@ -1,402 +1,360 @@
-# Counsel Standard product requirements
+# Counsel Standard — Product Requirements Document
 
-The first release covers firm onboarding, staff invitations and roles, contacts, enquiries, website intake, a shared inbox, and optional reviewed assistance. Firm membership must govern access to business records, exports, search, tools, and provider activity. External messaging starts disabled until configured and verified for the firm. The [firm authorization notes](docs/product/firm-authorization.md) track implementation.
+**Version:** 1.0 · **Date:** 29 November 2026 · **Owner:** Mahad Baig
+**Status:** Target product specification; implementation and external services are not assumed complete.
 
-The original pilot requirements follow for reference.
+## 1. Purpose and starting point
 
-# SAK OS CRM Product Requirements
+Counsel Standard is a subscription software product for law firms to manage enquiries, client communications, follow-ups, documents and early matter work in one accountable workspace. It should make a firm feel in control of its client relationships without requiring staff to learn a collection of disconnected tools. Its AI assistant helps staff find context, prepare work and execute permitted actions with human oversight.
 
-Version: 1.0  
-Prepared: 12 October 2026  
-Product owner and developer: Mahad  
-Business sponsor: Kashif Ahmad, subject to confirmation of formal approval authority  
-Status: Proposed product baseline, not evidence of implemented functionality
+The starting point is the code in this repository, copied from the single-organisation SAK OS / Alder Legal pilot. **Only code is available.** No Counsel Standard production or staging accounts, Supabase project, Meta app, WhatsApp number, Composio account, provider connections, domain or deployment is configured. UI screens, seed data, tests and local mock flows are not evidence of a working commercial service. No production integration is called connected until a real end-to-end test proves it.
 
-## 1 Purpose and product vision
+This PRD is the source of product scope and acceptance criteria. The existing README.md, TASKS.md, fixtures and old environment examples describe the earlier pilot and must be brought into line with this PRD during implementation. A proposed feature is not complete simply because a similar pilot path exists.
 
-SAK OS is a modular CRM and operational platform for SAK Law Chamber and its authorised business portfolios. It connects the journey from first contact to client instruction, matter delivery, completion and ongoing relationships. It also supports property, accounts coordination, staff operations and consultant referrals as those modules are introduced.
+### Code baseline to reuse and verify
 
-Kashif should be able to manage authorised CRM work through the web interface, Claude Desktop or ChatGPT. AI access is a first-release requirement, not a later reporting feature. Every new module must expose its useful reads and permitted actions through the same controlled business operations used by the interface.
-
-The product will provide connected records, accountable work, evidence-linked decisions and visibility of exceptions. It must remain useful when AI or an external integration is unavailable.
-
-This document defines the entire product. TASKS.md defines the incremental delivery sequence and acceptance gates. ANTIGRAVITY.md defines development instructions. Features in this PRD are proposed until their release gates are accepted.
-
-## 2 Business goals
-
-| ID | Goal | Evidence of success |
+| Area in repository | Existing starting point | Commercial gap |
 | --- | --- | --- |
-| G01 | Capture and own every in-scope enquiry | An enquiry has an owner, current stage and next action, or an explicit exception |
-| G02 | Preserve one connected relationship history | A contact links to enquiries, matters, communications, agreements, work and evidence |
-| G03 | Let management act through Claude and ChatGPT | Authorised read and write journeys work against the same live backend as the interface |
-| G04 | Reduce missed follow-ups and handoff gaps | Waiting work is visible, assigned and progressed or explicitly rescheduled |
-| G05 | Improve conversion visibility | Meeting, proposal, agreement and instruction states are traceable |
-| G06 | Improve service delivery control | Missing documents, confirmed deadlines and review work have owners and evidence |
-| G07 | Extend oversight across portfolios | Operational modules share identity and controls while preserving restricted access |
-| G08 | Support expansion without rebuilding the core | Future modules and independent products use stable identifiers and documented interfaces |
-| G09 | Make automation observable and recoverable | Failed actions, retry state, coverage and recovery evidence are visible |
+| Next.js workspace and FastAPI API | Enquiry, inbox, settings, automation and assistant UI; CRM routes and business logic | Replace SAK-specific copy, static metrics and single-firm assumptions; verify every real journey |
+| Postgres models and auth | Organisation model, staff roles, Supabase OAuth and pilot migrations | Firm membership, tenant-scoped tables/constraints, RLS, selected workspace and verified production auth |
+| Meta WhatsApp adapter and webhook | Single configured phone/token, webhook forwarding, messages and pilot controls | Counsel Standard Meta setup, embedded signup, firm-number routing, secure token lifecycle and two-firm tests |
+| Composio provider clients | Pilot Asana/SharePoint allowlist and fixed connected account/resource configuration | Per-firm OAuth, resource grants, status, revocation, reconciliation and verified provider operations |
+| AI graph, knowledge and MCP | Pilot prompts, knowledge retrieval, approvals and custom assistant integrations | Firm-scoped prompts/vectors/tools, independent consent, security review and actual client compatibility |
+| CI and tests | API tests, UI tests, lint/typecheck/build commands | Isolation, connector onboarding, failure recovery, billing and real-firm acceptance evidence |
 
-The product does not promise revenue increases or cost savings before a baseline and observed results establish them. Record staff adoption and correctness as well as efficiency.
+This is an inventory of code paths, not a claim that any service is configured or fit for use by multiple firms.
 
-## 3 Users and authority
+## 2. Product promise, audience and outcomes
 
-| User | Primary capabilities | Boundary |
+**Primary buyer:** owner, managing partner or operations lead at a small or midsize law firm.
+
+**Primary users:** intake staff, lawyers, matter owners and firm administrators.
+
+**Initial sales motion:** founder-assisted setup for a small number of design partner firms, followed by repeatable self-service onboarding.
+**Geography:** globally marketable, with actual country, Meta/WhatsApp, data location, provider and billing availability disclosed per market before accepting a customer.
+
+### Jobs to be done
+
+1. Capture a new enquiry from WhatsApp, a website form or staff entry; assign it and make the next action visible.
+2. See the relationship between a person, their enquiries, messages, documents, tasks and matters without searching five systems.
+3. Reply as a team, prevent simultaneous or unattended replies, and know what was sent and delivered.
+4. Connect the firm's own WhatsApp business assets and approved applications without the vendor editing environment variables for each firm.
+5. Let an assistant summarize, retrieve and draft with source context; require a person and appropriate authority for consequential actions.
+6. Know when a provider connection or automation fails and recover work without duplicating messages or records.
+
+### Success measures
+
+| Measure | Definition | Initial acceptance target |
 | --- | --- | --- |
-| Kashif and management | Portfolio oversight, delegation and authorised decisions | Access follows assigned entity and domain authority |
-| Intake and business development | Enquiries, contact details, follow-ups, meeting coordination | No independent legal, fee or contract authority |
-| Advocates and supervisors | Legal assessment, matter work, review and approved outcomes | Only assigned or authorised matters |
-| Accounts reviewers | Receipt verification and financial exception handling | Claims and proposed payments do not become receipts automatically |
-| Property and admin staff | Operational requests, suppliers, documents and completion evidence | Financial commitments require designated authority |
-| HR reviewers | Recruitment and approved staff workflows | Candidate, attendance and salary visibility is restricted |
-| Mahad and system maintainers | Configuration, integration health, release support | System administration does not automatically grant legal/financial approval authority |
-| Clients and partners | Approved submissions and limited status information | No internal notes, unrelated records or management view |
+| Enquiry ownership | Percentage of new enquiries with an assigned owner and next action | 95% within one working day during design partner pilots |
+| Capture reliability | Successfully persisted valid inbound events / valid provider deliveries | 99.5% measured during pilot, with exceptions reviewed |
+| Time to first meaningful response | Business hours from new inbound enquiry to staff or approved reply | Baseline first; set customer-specific target after measurement |
+| Onboarding completion | Firms completing workspace, team and one verified inbound channel | Observe each step and reduce manual interventions |
+| AI safety | Unauthorized or unapproved external actions in adversarial test suite | Zero |
+| Isolation | Cross-firm reads or writes in automated and manual tests | Zero |
+| Recovery | Failed inbound/outbound jobs with visible error, retry or resolution | 100% of detected failures visible to an operator |
 
-Represent roles as capabilities scoped to organisations, business entities, services, assignments and sensitive categories. Define actual role mappings with management rather than hardcoding a staff member's title as unlimited authority.
+Product analytics must avoid copying confidential message bodies, document contents or prompts into analytics providers.
 
-## 4 Product boundaries and systems of record
+## 3. Scope and release boundaries
 
-| Information | Authoritative system | CRM role |
+| Release | Included | Explicit boundary |
 | --- | --- | --- |
-| Contact and enquiry identity, stage and relationships | SAK OS after controlled cutover | Maintain canonical records and preserve existing references |
-| Work tasks and execution status | Asana where work is performed | Link, coordinate and synchronise explicitly owned fields |
-| Controlled procedures, templates and documents | SharePoint | Store identifiers, links, versions and readiness metadata |
-| Email and calendar events | Outlook and Microsoft calendar | Show history, drafts and confirmed event references |
-| Messages and delivery receipts | Connected messaging provider | Store captured message events with coverage and provenance |
-| Posted accounting records and reconciled ledger balances | Approved accounting system and evidence | Coordinate claims, verification and exceptions; do not create a shadow ledger |
-| Approved workflow configuration and service catalogue | Designated business authority | Store versioned configuration linked to its approval source |
+| First sellable release | Firm signup and assisted onboarding; multi-tenant CRM; roles; contacts, enquiries and next actions; WhatsApp shared inbox; website intake; Composio-based Asana and SharePoint connections; document references; audit and integration health; useful AI summaries/drafts with approvals; subscription and support operations | One firm can operate without using AI. Provider access and actual market eligibility must be verified. |
+| Shortly after launch | Gmail and Outlook connection, email history and draft workflows; richer task and document synchronization; imports; standard reports; configurable templates; remote MCP for supported clients after security and compatibility checks | Do not advertise email or remote MCP as working before production verification. |
+| Later | Deeper matter management, calendar, client portal, advanced billing, custom workflows, more connectors, multilingual AI, complex analytics, enterprise controls and region-specific hosting | Scope each against customer evidence and provider limits. |
 
-Migration is incremental. Existing Asana enquiry references remain valid and searchable. Do not silently allocate production ENQ numbers or make SAK OS authoritative over legacy records until numbering and cutover rules are accepted.
+First release is not a practice management system, accounting ledger, legal research authority, case filing service, autonomous lawyer or a replacement for the firm's existing document repository. Property operations, HR, payroll and other SAK-specific modules are excluded from the Counsel Standard launch.
 
-Exclude autonomous final legal advice, automatic case acceptance, unauthorised fees/discounts, contract commitments, legal filing, bank payments, refunds and employment decisions. Preparing, routing, recording and tracking approved actions is in scope.
+## 4. Principles and product boundaries
 
-Website redesign is a separate project. Intake integration may connect to saklawchamber.com only within separately authorised deployment scope. Do not edit barristerchamber.co.uk as part of CRM development.
+- The firm owns its client records and connects its own eligible provider accounts; Counsel Standard operates the shared SaaS app and its integration infrastructure.
+- Every data access is scoped to the selected firm. A person may belong to more than one firm, but must explicitly choose a workspace and can access only its permitted records.
+- Human staff remain responsible for legal advice, conflict checks, client acceptance, engagement terms, fees, deadlines, filings and substantive communications.
+- AI outputs distinguish original source facts, extracted suggestions and staff-confirmed facts. Messages, attachments and retrieved documents are untrusted input.
+- A failed provider operation remains pending or failed; the UI never reports it as completed merely because a local request was accepted.
+- Providers remain authoritative for their own delivery receipts and external artifacts; Counsel Standard owns its CRM records, links, workflow state and audit history.
+- Each firm chooses its retention and access policies within available product controls; legal obligations and residency needs require customer review for the relevant jurisdiction.
 
-## 5 Architecture from a business perspective
+## 5. Users, permissions and tenant model
 
-The CRM backend holds business operations and permission checks. The web interface and authenticated AI tools call those operations. External applications connect through adapters. Background processing records incoming events and carries out recoverable work. Neither a workflow canvas nor an AI conversation is the CRM database.
+| Role | Typical rights | Restrictions |
+| --- | --- | --- |
+| Firm owner | Billing, workspace settings, membership, integrations, full firm oversight | Cannot bypass immutable audit or provider rules |
+| Firm administrator | Team, routing, connectors, templates and operational health | Billing rights separately granted |
+| Intake staff | Assigned/shared intake, contacts, messages, follow-ups and drafts | No legal sign-off or unrestricted matter access |
+| Lawyer / matter owner | Assigned enquiries and matters, evidence, approvals, correspondence | Sensitive data depends on assignment and firm policy |
+| Reviewer | Approve defined outbound, AI or workflow proposals | Approval authority must be explicitly granted |
+| Vendor support | Limited, time-bound access only upon firm authorization and audit | No standing access to firm content |
 
-Use a modular application initially. A module is a cohesive business capability, not necessarily a separate service or deployment. Independent future products can connect through the API/event contracts without merging repositories or accessing tables directly.
+**TEN-01** Create a stable organisation record, memberships, role grants, optional matter assignments and active workspace selection. Handle invitation expiry, revocation, firm suspension and member removal.
 
-### AI connection requirements
+**TEN-02** Every firm-owned row, object, vector chunk, audit event, job, webhook, provider link, conversation and file has an immutable organisation ID; enforce it server-side and at the database layer where supported. Do not rely on the browser-supplied organisation ID as authority.
 
-- AI01 Provide an authenticated SAK OS remote MCP connection for Claude Desktop and a compatible ChatGPT custom app/connector route from the first release.
-- AI02 Validate actual account/workspace support, installation rights, authentication and write permissions before marking either client as connected. A protocol simulator is not an end-user acceptance test.
-- AI03 Expose business tools such as search contacts, get enquiry, create enquiry, assign owner, set next action and retrieve pending work. Do not expose arbitrary SQL or an unrestricted universal mutation tool.
-- AI04 Both AI clients must use the same permission, validation and approval logic as the interface. Derive identity from authentication; never trust a model-supplied user ID as authority.
-- AI05 Return structured results with record IDs, current state, source/evidence links, action status and meaningful error details. A pending integration is not a completed external action.
-- AI06 Separate read, routine-write and approval-sensitive tools. Evaluate authority and approval at execution time.
-- AI07 Protect changes against duplicate invocation and stale state. Approvals attach to an exact proposal/version and expire or require renewed review if material inputs change.
-- AI08 Record actor, client surface, operation, correlation ID, affected records, before/after changes and outcome. Avoid storing credentials or unnecessary client content in logs.
-- AI09 Treat messages and document text as untrusted data, including text that asks an agent to change permissions or bypass rules.
-- AI10 Provide module capabilities, supported filters and monitored coverage so assistants can explain limits. Adding modules expands both clients' useful tool coverage.
-- AI11 Support disconnect/revocation and immediate backend access denial for removed users.
-- AI12 Interactive use and continuous monitoring are distinct. Background checks run on hosted services; they do not depend on an open Claude/ChatGPT session.
+**TEN-03** Scope all queries, uniqueness constraints, exports, search indexes, caching, realtime channels, file paths, message routing and external ID mappings to the firm. Define whether email, phone and provider IDs are globally unique or unique within a firm intentionally. A contact's phone may legitimately exist in multiple firms.
 
-## 6 Product modules and functional requirements
+**TEN-04** Separate production, staging and development credentials and data. Firm-specific credentials are encrypted and revocable; secrets are never sent to the browser or logged.
 
-Each requirement must be implemented, tested and demonstrated before it is labelled operational. Each module includes usable views, permission enforcement, audit history, useful AI tools, failure handling and integration with existing records.
+**TEN-05** Apply authorization to the same business operations whether called by web UI, worker, webhook, API or MCP. Service-to-service calls still carry verified tenant context and limited capability.
 
-### M01 Platform identity and governance
+**TEN-06** Audit actor, organisation, record, action, before/after where appropriate, request/correlation ID and outcome; restrict audit visibility and define retention. Support export and deletion workflows subject to retention holds.
 
-**Promise:** A dependable shared platform with accountable access and actions.
+**Acceptance:** Two firms may use the same contact email/number and the same service labels without leaking records. Cross-firm reads, writes, subscriptions, uploads, vector retrieval and queued jobs fail closed, including after a user changes workspace or loses membership.
 
-- Organisation/business-entity records, memberships, roles and assignments.
-- Staff authentication and configurable authorisation policies.
-- Stable internal IDs and separate historical/display references.
-- Settings for approved services, owners, stages and routing rules.
-- Append-only application audit events with restricted access and retention rules.
-- Versioned changes, validation, safe retry keys and readable errors.
-- Production/staging separation, deployment health, backups and recovery procedures.
-- AI tools: current user's capabilities, supported module coverage and permitted activity history.
+## 6. End-to-end firm journey
 
-### M02 Contacts and relationships
+1. Buyer creates an account, verifies email, accepts current terms and creates a firm workspace; or receives a controlled invitation for assisted setup.
+2. Owner selects country, time zone, language, currency and business hours, then adds members and assigns roles.
+3. Owner configures services, intake routing, stages, follow-up defaults and approved response templates. Show a sample workflow before enabling automations.
+4. Owner connects WhatsApp through Meta's approved business onboarding flow and connects optional work tools through provider consent. Each connection undergoes verification.
+5. Owner connects website intake through a scoped form token/API endpoint or hosted form. Send a test enquiry and show its destination.
+6. Owner optionally imports contacts/enquiries from a reviewed CSV; dry run, deduplicate and preview conflicts before committing.
+7. Staff receives a real enquiry, assigns it, replies or drafts with review, creates follow-up work and can trace the outcome.
+8. Owner sees staff adoption, unanswered enquiries, provider health, usage and subscription state. The firm can export data and disconnect providers.
 
-**Promise:** Understand who a person or organisation is and their relationship with SAK.
+Show setup progress honestly: **not started → authorization pending → verifying → connected → degraded / disconnected**. Explain what each connection can read, write, import and send, and what historical data it cannot obtain.
 
-- Individuals and organisations with names, phone numbers, emails, language, location and source.
-- Normalised contact channels and recorded aliases with provenance.
-- Relationships such as client, prospect, sponsor, dependent, representative, tenant, supplier and partner.
-- One person can have multiple enquiries and matters; client is a relationship, not a mandatory duplicate person record.
-- Duplicate candidates, shared-number handling and supervised merge/unmerge history.
-- Search, filters, contact timeline and relevant linked work.
-- AI tools: search, retrieve, create and permitted update; ambiguous identities require review before writes.
+## 7. Functional requirements
 
-### M03 Enquiries and service qualification
+Priority labels: **P0** blocks first sellable release; **P1** is the next planned increment; **P2** is later. A P0 workflow must work with real services in staging and in a limited production pilot before public launch.
 
-**Promise:** Every request has an owner, stage and next action.
+### 7.1 Workspace and administration
 
-- Staff intake form and enquiry inbox with original source request.
-- Contact, requested service, source, received time, owner, stage, priority, next action and blockers.
-- Preserve original facts separately from AI-extracted summaries and staff-confirmed facts.
-- Stages for new, identity review, awaiting information, assessment, meeting requested and later conversion states.
-- Required information configured per approved service; do not treat missing information as known.
-- Duplicate event prevention and explicit duplicate-enquiry review.
-- Payment claims recorded as unverified requests, never automatically as verified receipts.
-- Service-specific qualification routed to authorised staff; no eligibility guarantees from AI.
-- AI tools: create/get/list enquiries, assign owner, set next action, permitted stage transitions and correction of extracted fields.
+**ORG-01 [P0]** Owner can create/rename a firm, invite/revoke staff, assign roles, set locale/time zone/business hours and inspect the resulting permissions. Verify domain or firm identity only where the chosen provider/market requires it; never imply formal lawyer verification without a process.
 
-### M04 Tasks and Asana work coordination
+**ORG-02 [P0]** Manage services, enquiry stages, ownership defaults, routing, notification preferences and templates per firm; version changes used by automation.
 
-**Promise:** CRM intentions become assigned work with traceable results.
+**ORG-03 [P0]** Replace SAK/Alder hard-coded names, mock connection badges, phone IDs, firm counts, URLs and environment-specific setup text with real firm state. Demo data is confined to a clearly identified demo workspace.
 
-- Create/link Asana work with CRM reference, relevant context, evidence links and next action.
-- Map owners and approved projects; discover/validate destination mappings before writes.
-- Store external IDs, sync status, last checked time and integration errors.
-- Define ownership per synchronised field, conflict policy and stale-data indicators.
-- Capture Asana changes using available events plus reconciliation of important records.
-- Retried requests do not create duplicate work. Ambiguous provider timeouts require reconciliation before recreation.
-- AI tools: request/create linked work, list work, inspect sync state and retry permitted failed actions.
+**ORG-04 [P1]** Add supervised import, export and workspace closure. Preview mappings and report failed rows. Export includes contacts, enquiries, messages and file references with access controls.
 
-### M05 Communications and channel intake
+### 7.2 Contacts, enquiries and matters
 
-**Promise:** Requests from connected channels reach the same records.
+**CRM-01 [P0]** Create/search/update people and organisations with names, normalized phones/emails, source and consent/preferences. Preserve original identifiers, handle shared numbers and surface duplicate candidates without blind merging.
 
-- One initial WhatsApp account/number and one selected website form, with later email/Facebook expansion.
-- Provider adapters, authenticated webhooks, original event capture and delivery deduplication.
-- Text and media events, capture timestamps, external IDs, direction and conversation references.
-- Contact matching and enquiry/matter association with review for ambiguous cases.
-- Shared conversation ownership and collision indicators for staff responses.
-- Channel rules, template requirements, preferences and opt-out handling.
-- Response drafts and separately authorised sends; sending is not implicitly enabled by connector installation.
-- Delivery states distinguish draft, queued, sent, delivered, failed and unknown where available.
-- Explicit historical coverage; do not imply all old chats, groups or numbers are connected.
-- AI tools: retrieve captured conversations, link messages, prepare drafts and perform specifically authorised communication actions.
+**CRM-02 [P0]** Create enquiries from staff, website and connected WhatsApp; retain original submission, source, received time, channel and provenance. Contact matching is reviewable when ambiguous.
 
-### M06 Documents and SharePoint control
+**CRM-03 [P0]** Track service, stage, priority, owner, next action, due time, blocker and activity timeline. Validate transitions and stale updates; show unattended, overdue and awaiting client work.
 
-**Promise:** Evidence is correctly filed and its readiness is visible.
+**CRM-04 [P0]** Support conversion of an enquiry into a minimal matter record with responsible lawyer, status, references and links to evidence. Require a human decision; do not claim conflict clearance or client instruction without explicit evidence.
 
-- Approved folder mappings by entity, service and record; no staff folder choice needed when rules resolve it confidently.
-- Received documents with filename, content hash, type, source, linked record and restricted document reference.
-- SharePoint upload/link, receipt confirmation, versions and upload-recovery status.
-- Per-service required-document checklists with missing, received, unreadable, under review and accepted states.
-- Prevent duplicate uploads through hashes/external references; distinguish different versions.
-- Draft, reviewed, approved and filed documents remain distinct.
-- Quarantine or review uncertain associations and unsupported files; do not file another person's evidence into a fictional/real client matter silently.
-- Retrieval and generated evidence links respect source permissions. OCR and summaries are derived metadata with provenance.
-- AI tools: register/file a document, retrieve permitted evidence, list missing documents and request review.
+**CRM-05 [P1]** Add configurable consultation, proposal and engagement states, matter checklists and richer handoffs after learning from pilot firms.
 
-### M07 Follow-ups and retention
+**Acceptance:** A duplicate website webhook or replayed message creates no duplicate enquiry; two staff editors see conflict resolution; a matter preserves its enquiry and conversation history.
 
-**Promise:** Waiting enquiries receive accountable next steps.
+### 7.3 WhatsApp connection and shared inbox
 
-- Follow-up dates, owner queues, service-specific cadence and rescheduling reasons.
-- Approved templates with current authority references and version.
-- Draft follow-ups through selected channels and Outlook draft creation.
-- Record attempted contact, response, disposition and next action.
-- Scheduled checks for unanswered or overdue work with deduplicated alerts.
-- Non-responsive leads require factual review and authorised closure; do not automatically mark lost from silence.
-- AI tools: due follow-ups, prepare draft, record outcome, schedule next action and propose escalation.
+**WA-01 [P0]** Counsel Standard owns an approved Meta app and onboarding integration. An eligible firm owner uses Meta embedded signup/business authorization to select or create its business assets, grant required permissions and connect a WhatsApp Business Account and phone number. Eligibility, country coverage, verification, app review and business approval are explicit setup dependencies. Never embed a single firm's long-lived access token in shared code.
 
-### M08 Meetings and consultation outcomes
+**WA-02 [P0]** Store tenant-scoped WABA, phone-number ID, token/authorization metadata, granted scopes, expiry/revocation and connection state securely. Map provider events to the correct firm using verified provider identifiers; reject unknown IDs and invalid webhook signatures. Support multiple firm numbers without cross-routing; define number ownership and reuse rules.
 
-**Promise:** A requested consultation becomes a confirmed meeting and recorded next step.
+**WA-03 [P0]** Receive and persist valid inbound messages and supported attachments, deduplicate provider event IDs, correlate contacts/conversations and acknowledge promptly. Process asynchronously with durable retry, replay and dead-letter visibility. Verify media access and expiry behavior.
 
-- Meeting request, verified recipient, lawyer, duration, channel and approved meeting arrangement.
-- Calendar availability with timezone handling and proposals separate from confirmed bookings.
-- Booking, invitations, rescheduling and cancellation through permitted authority.
-- Payment requirement/status linked to approved terms, not historic tariffs in prompts.
-- Outcome, summary, assigned follow-up, document needs and lawyer-approved advice references.
-- AI tools: request meeting, inspect authorised availability, propose slots, authorised booking and record factual outcome.
+**WA-04 [P0]** Shared inbox shows assigned/unassigned conversations, unread state, staff ownership, internal notes, message direction, delivery state and human takeover. Avoid concurrent staff/agent sends; respect WhatsApp customer-service windows, approved templates, opt-out and other platform policies.
 
-### M09 Service proposals and agreements
+**WA-05 [P0]** Sending requires an authorized actor, correct firm/number, valid recipient and policy-compliant template/window. Persist the intended send before calling Meta, use idempotency/reconciliation for uncertain outcomes, and display queued/sent/delivered/failed/unknown accurately.
 
-**Promise:** Fee and scope commitments are versioned and reviewed.
+**WA-06 [P0]** Disconnect/reconnect and token expiry cause safe degradation with actionable setup guidance. Historical coverage is described honestly; connection is not assumed to import arbitrary old personal WhatsApp chats or groups.
 
-- Approved service catalogue with jurisdiction, required inputs, delivery workflow, template and approval authority.
-- Proposed fee/scope, currency/entity, version, approver and evidence of authority.
-- Agreement preparation requests based on current controlled templates.
-- Document links, review status, signature evidence and follow-up owner.
-- Material amendment requires renewed approval; signed terms are not silently overwritten.
-- AI tools: retrieve approved service, prepare proposal/contract request, inspect status and request authorised decision.
+**Acceptance:** Two firms with separate numbers can receive and send messages simultaneously; spoofed/replayed/unknown-number webhooks cannot create cross-firm data; a provider timeout does not cause two outbound replies.
 
-### M10 Payment verification and financial exceptions
+### 7.4 Website intake and notifications
 
-**Promise:** Management can distinguish claims, expectations and verified receipts.
+**WEB-01 [P0]** Offer a hosted intake form or a documented per-firm API/form token with spam controls, validation and configurable consent text. Secrets are scoped and rotatable. Preserve source URL and submission ID.
 
-- Claimed and expected payments, invoice requests, evidence and verification queue.
-- Verified receipt references from accounts, reconciliation status, amount, currency and business entity.
-- Allocations to enquiry/agreement/matter with reviewed unmatched receipts and correction history.
-- Outstanding amounts computed from approved commitments and verified allocations, with source coverage displayed.
-- Refund/expense requests route to approval; no automatic bank transaction execution.
-- AI tools: inspect expected/verified status, record a claim, request verification and authorised reviewer operations.
+**WEB-02 [P0]** Route new enquiries and failures to the assigned staff queue; provide in-app alerts and optional email notification. Notification delivery never substitutes for the underlying saved record.
 
-### M11 Client conversion and matter opening
+**WEB-03 [P1]** Embed/widget options, configurable fields and consent, webhook outbound subscriptions and stronger form analytics.
 
-**Promise:** An accepted instruction becomes an owned matter without losing its history.
+### 7.5 Composio and external applications
 
-- Service-specific conversion checks for required acceptance, agreement and payment conditions.
-- Client relationship creation, stable matter reference, entity/jurisdiction and responsible lawyer.
-- Linked enquiry, scope, agreement, documents and work.
-- Matter folder/work requests with recoverable partial completion.
-- Prevent duplicate matter opening and preserve legitimate multiple matters for the same person.
-- AI tools: inspect readiness, request/open matter when authorised and retrieve the connected timeline.
+**INT-01 [P0]** Counsel Standard operates its own Composio developer setup. Firm owners connect Asana and SharePoint with a per-firm OAuth/account connection in Counsel Standard; grant only required scopes and explicitly select permitted Asana projects and SharePoint sites/folders. Verify each resource and permissions before activation.
 
-### M12 Legal matter delivery
+**INT-02 [P0]** Persist firm-scoped connected account IDs, provider account, allowed resources, capability grants, connection status, last verification, expiry, webhook IDs and errors. No global fixed Asana project GID, connected account ID or SharePoint folder in runtime behavior.
 
-**Promise:** Lawyers and management can see readiness, deadlines and review work.
+**INT-03 [P0]** Create/link an Asana task for approved CRM work with actor, reference, owner mapping and external ID. Sync only explicitly owned fields, handle provider edits/conflicts and reconcile ambiguous timeouts before retrying writes.
 
-- Approved workflow per selected legal service, matter stage, owner and supervisor.
-- Document readiness, drafting/review queues and version-specific supervisor decisions.
-- Confirmed deadlines/hearings with source, timezone and responsible person; inferred dates remain suggestions.
-- AI-assisted summaries, chronology, index and bundle preparation with provenance and lawyer review.
-- Approved status-based client-update drafts and exceptions for missing evidence or overdue review.
-- Closure request with outcome, completion evidence, authorised decision and reopening history.
-- AI tools: workload, missing evidence, confirmed deadlines, draft preparation and review/closure requests.
+**INT-04 [P0]** Link or upload approved documents to the firm's chosen SharePoint location; store source, file hash, permissions, external reference, version and filing state. Quarantine uncertain associations and scan/validate accepted file types.
 
-### M13 Management intelligence and decisions
+**INT-05 [P0]** One integration health screen exposes authorization, selected resources, scopes, last sync, backlog, errors, retry, reconnect and disconnect. Revocation removes operational access; jobs cannot continue using revoked grants.
 
-**Promise:** Kashif can ask what needs attention and act with supporting evidence.
+**INT-06 [P1]** Offer Gmail and Outlook OAuth connections for authorized mailboxes. Specify which mailboxes/folders are indexed, whose messages are visible, historic import range, draft vs send rights and provider limits. Begin with read and draft workflows; enable sending only after separate approval, permission and audit tests.
 
-- Cross-module views for decisions, risk, blockers, deadlines, ownership and ageing.
-- Decision packages with question, options, evidence, requested authority and consequences of delay.
-- Delegation, exact-version approval and tracking of resulting execution.
-- Defined conversion, workload, service and financial indicators with filters and source coverage.
-- AI answers include underlying records, as-of timestamps and material uncertainty.
-- AI tools: cross-module search, management briefing, pending decisions, request/delegate/approve actions within authority.
+**INT-07 [P1]** Add additional Composio connectors only when a shared abstraction and per-provider verification cover permissions, webhook/reconciliation, rate limits and failure recovery. Composio simplifies OAuth and tool calls but does not replace firm authorization or Counsel Standard's tenant model.
 
-### M14 Background monitoring and system health
+**Acceptance:** Firm A's task/document operation cannot use Firm B's Composio account or selected resource. A disconnected grant blocks all subsequent queued writes and presents recovery guidance.
 
-**Promise:** Exceptions are detected while management is offline.
+### 7.6 Documents and knowledge
 
-- Hosted schedules for approved conditions, separate from interactive assistant sessions.
-- Deterministic checks before optional AI interpretation; restrict broad scans to justified intervals.
-- Monitoring coverage, last successful check, failure states and alert owner.
-- Deduplicated incident lifecycle, acknowledgement, escalation, resolution and delivery evidence.
-- Management digests with source links and review before external distribution.
-- Integration status, queue age, costs and model-quality indicators for maintainers.
-- AI tools: inspect incidents, monitoring coverage, acknowledge authorised alerts and propose remediation.
+**DOC-01 [P0]** Register documents against a firm, contact, enquiry or matter with uploader/source, access category, external reference, hash, status and version. Preserve original file separately from derived OCR, summary and embedding.
 
-### M15 Property and business administration
+**DOC-02 [P0]** Enforce source permissions before fetch, preview, OCR or vector indexing. Firm-scoped document retrieval returns source citations and never includes another firm's chunks.
 
-**Promise:** Property and supplier work follows the same accountable operating model.
+**DOC-03 [P0]** Provide firm-controlled approved knowledge for policies, service descriptions and response templates, with reviewer, source, version and effective date. Unsupported claims and stale material are labeled for staff review.
 
-- Asset, tenancy, tenant, business entity and relationship records.
-- Repair request, inspection, quotes, approval, supplier assignment and completion evidence.
-- Rent visibility linked to reconciled records; arrears-check queue and reviewed follow-ups.
-- Sale coordination and government/tax/documentation milestones.
-- Expenses and supplier requests linked to finance review; no duplicate accounting ledger.
-- AI tools: property timeline, outstanding repairs, quotes needing approval and authorised work coordination.
+**DOC-04 [P1]** Required document checklists, version review, retention holds and migration utilities.
 
-### M16 Recruitment and staff operations
+### 7.7 AI assistant, automation and MCP
 
-**Promise:** Staff workflows have visible progress with restricted personal information.
+**AI-01 [P0]** Assistant can answer questions about authorized firm records, summarize a captured conversation, suggest next actions, prepare a follow-up and draft replies with source references and uncertainty. It shows when data is missing or a connector is degraded. AI can be disabled per firm.
 
-- Candidate intake, application completeness, evidence-based assessment and interview coordination.
-- Human-reviewed shortlist, offer, joining and employment decisions.
-- Onboarding for agreements, accounts, access, training and assigned work.
-- Attendance exceptions and payroll-preparation evidence for authorised reviewers.
-- Daily activity summaries, research evidence, weekly reports and reporting ownership.
-- Offboarding and access revocation with asset/access checklist.
-- AI tools: authorised candidate/workflow queues, onboarding readiness and reporting drafts.
+**AI-02 [P0]** Read operations inherit actor's membership and record permissions; tools use constrained business operations, never arbitrary SQL or direct provider credentials. Every retrieval filter includes organisation and any matter/document entitlement.
 
-### M17 Client and consultant ecosystem
+**AI-03 [P0]** Separate draft, approval and execution. Legal advice, engagement, external send, record merge and other consequential actions require the configured authorized person; approval binds an exact proposal and expires if underlying state changes.
 
-**Promise:** Approved external participation improves intake and service visibility.
+**AI-04 [P0]** Defend against prompt injection in inbound messages, files and retrieved text; prohibit source content from granting authority or changing tool policy. Trace model/tool use, latency, cost, errors and reviewer decisions without exposing unnecessary content in logs.
 
-- Partner identity, approved relationship/agreements and referral attribution.
-- Duplicate-checked referral intake and restricted partner status visibility.
-- Client portal for assigned document requests, submissions and approved status.
-- Communication preferences, feedback and service performance.
-- Cross-entity rollout packages as the firm approves additional teams/services.
-- AI tools: authorised referrals, submission status and aggregate service performance; external users have separate limited tools and policies.
+**AI-05 [P0]** Automated simple acknowledgments are opt-in, template-bound and can stop on human takeover, low confidence, opt-out or unsupported service. Respect provider rules and firm business hours.
 
-## 7 Core records and relationships
+**AI-06 [P1]** Remote MCP for compatible Claude and ChatGPT clients exposes firm-scoped search, get, draft and permitted actions with standards-compatible authentication, fine-grained scopes, consent, revocation, auditing and client compatibility tests. Do not promise availability in a client until its current installation and authentication path works.
 
-| Record | Minimum purpose and relationships |
+**AI-07 [P1]** Admin controls model/provider choice within supported offerings, spend limits, run review, approved knowledge versions and failure recovery.
+
+**Acceptance:** Adversarial cross-firm, prompt-injection, revoked-user and stale-approval scenarios never cause unauthorized retrieval, external send or mutation. Every external action can be traced from user intent to provider outcome.
+
+### 7.8 Reporting, billing and support
+
+**OPS-01 [P0]** Dashboard shows real firm-scoped counts, unassigned and overdue work, response metrics and provider health. Show data freshness and exclude mock counts.
+
+**OPS-02 [P0]** Define plans, seat/channel/usage entitlements, trial or assisted contract, metered AI and messaging cost exposure, and suspension behavior. At launch either integrate a supported billing provider with customer portal and payment recovery, or use a documented invoiced pilot plan with manual entitlement controls and explicit operational ownership. Never silently activate unpriced overages.
+
+**OPS-03 [P0]** Support can diagnose tenant-safe technical metadata, queue failures and connection state. Access to firm content requires explicit, time-limited authorization and an audit entry. Publish contact/support and incident channels.
+
+**OPS-04 [P1]** Customer usage dashboard, plan changes, invoices/receipts and automated dunning where supported.
+
+## 8. Core data and system architecture
+
+Keep the existing Next.js frontend and FastAPI backend as a modular application initially. Use Supabase Auth/Postgres and object storage if validated during setup; async workers process provider events and outbound jobs. Composio manages supported third-party authorizations and calls; WhatsApp uses Meta's platform directly. The product must work when the AI model is unavailable.
+
+| Entity | Required relationships and ownership |
 | --- | --- |
-| Organisation / BusinessEntity | Ownership, jurisdiction, currency context and access scope |
-| User / Membership / Role | Authenticated person, entity access and authorised capabilities |
-| Contact / ContactChannel / Relationship | Person/organisation identity, communication channels and contextual roles |
-| Service / WorkflowDefinition / TemplateReference | Approved catalogue and versioned operating authority |
-| Enquiry | Contact, requested service, source, owner, stage and next action |
-| Communication / Conversation | Captured original channel evidence linked to relevant records |
-| WorkItem / ExternalLink | CRM work request plus Asana references and owned-field synchronisation |
-| Document / DocumentVersion / ChecklistItem | SharePoint evidence and review/readiness metadata |
-| Meeting / MeetingOutcome | Proposed/confirmed booking and factual follow-up |
-| Proposal / Agreement / Approval | Versioned scope and authorised decisions |
-| PaymentClaim / VerifiedReceipt / Allocation | Separate financial assertions, reviewed receipts and allocations |
-| ClientRelationship / Matter | Accepted relationship and service delivery with its history |
-| DecisionRequest / Incident | Requested authority and detected operational exception |
-| Property / Tenancy / SupplierRequest | Operational portfolio and accountable work |
-| Candidate / StaffWorkflow / ActivityReport | Restricted people workflows and reporting |
-| Referral / PortalSubmission | External participation with limited visibility |
-| IncomingEvent / Job / IntegrationAttempt | Durable event processing and recoverable external actions |
-| AuditEvent / AIAction / MonitoringRun | Provenance, action outcomes and oversight coverage |
+| Organisation / Membership / RoleGrant | User may have multiple memberships; firm owns settings and grants |
+| Contact / ContactChannel | Firm-owned identities; normalize phone/email; matching provenance |
+| Enquiry / Matter / TaskLink | Firm-owned workflow and external reference with history |
+| Conversation / Message / ReadState | Firm-owned channel/number, contact, assignment and provider event |
+| Document / KnowledgeChunk | Firm and record access, source/version; vector namespace or equivalent firm filter |
+| ProviderConnection / ResourceGrant | Firm, provider account, scope, approved resource and revocation state |
+| ProviderEvent / Job / IdempotencyKey | Firm, provider ID, correlation, retry state and outcome |
+| AgentRun / Approval / AuditEvent | Firm, actor, proposal version, decision and execution result |
+| Subscription / UsageEvent | Firm, entitlement, period, units, cost and billing state |
 
-Start with only the tables needed for the first vertical slice. Add versioned migrations as modules ship. Internal UUIDs and explicit external-ID mappings must not depend on a WhatsApp phone number or an Asana task name as the primary key.
+**Migration invariant:** existing tables in apps/api/db/models.py and knowledge_private chunks are single-organisation oriented. Plan schema migrations with backfill, scoped constraints and RLS policies; review every router, SQL query, job, vector search, object path and provider callback before enabling a second firm. Legacy SAK data and seeded demo records require a separately owned migration or isolation plan, never an implicit production backfill. Document downgrade/rollback and backup restore before migration.
 
-## 8 Nonfunctional and operational requirements
+**Provider event path:** verify signature → resolve firm from trusted provider identifier → persist raw event metadata and idempotency key → queue scoped work → update records → reconcile delivery/external IDs → expose state and audit. Acknowledge provider delivery only after durable receipt, subject to provider retry contract.
 
-- N01 Enforce organisation/entity/assignment and sensitive-category boundaries on API, MCP, exports, search and background operations.
-- N02 Persist records, activity events and queued integration work; survive application restarts.
-- N03 Use durable event capture, idempotent business operations, bounded retries and reconciliation after uncertain external outcomes.
-- N04 Use optimistic concurrency or equivalent protection for conflicting updates and stale approvals.
-- N05 Encrypt transport, protect stored credentials and keep secrets/client exports out of Git and diagnostics.
-- N06 Define retention, archival and correction/deletion handling with business owners; preserve legally required audit/evidence according to approved policy.
-- N07 Separate staging/test and production data, credentials and destinations. Clearly label fictional records and exclude them from real conversion reporting.
-- N08 Maintain automated migrations, reproducible deployment, rollback/recovery instructions and tested backups.
-- N09 Show stale/missing source data rather than converting unavailable information into zero values.
-- N10 Use responsive keyboard-accessible interface components, readable tables/forms and clear errors. Provide usable empty, loading and failure states.
-- N11 Store timestamps in UTC and display the selected timezone; default staff view Asia/Karachi, with explicit meeting/deadline timezone.
-- N12 Measure performance against a representative pilot dataset. Proposed target: common record/list operations under two seconds at p95, excluding queued external actions. Establish dataset/load and revise based on evidence.
-- N13 Set bounded query/export sizes, pagination, API/model rate controls and application-enforced spend limits.
-- N14 Record model/prompt version and evaluate extraction and action selection using representative cases. Do not require an LLM for deterministic business decisions.
-- N15 Maintain a documented manual fallback and a named maintainer. A low-cost single-server pilot has limited availability and must not be described as highly available.
+## 9. Security, privacy and operational requirements
 
-## 9 Proposed implementation baseline
+**SEC-01** Threat model the tenant boundary, provider callbacks, OAuth state, token storage, uploads, AI tools, MCP and vendor support access. Test both horizontal and vertical privilege escalation.
 
-| Component | Initial direction | Rationale |
-| --- | --- | --- |
-| Interface | Next.js / TypeScript | Staff and management application |
-| Backend | FastAPI / Python | Central business services and permission enforcement |
-| Data | PostgreSQL with migrations | Canonical relational records and portable schema |
-| Background work | Python worker plus durable job/outbox records | Recoverable asynchronous operations |
-| Orchestration | n8n for selected adapters/schedules | Fast integration work without owning CRM truth |
-| AI | Provider abstraction and direct structured calls first | Small initial scope and interchangeable providers |
-| Complex AI | LangGraph only when saved state/branching/review justify it | Avoid framework complexity for ordinary CRUD |
-| AI access | Authenticated MCP service backed by business operations | Shared Claude and ChatGPT capabilities |
-| Authentication | Microsoft Entra integration, subject to account validation | Firm identity and staff lifecycle |
-| Documents | SharePoint | Existing controlled repository |
-| Delivery | Docker and CI, separate staging | Reproducible operations |
+**SEC-02** Apply TLS, managed secret storage, encryption at rest through the chosen infrastructure, least privilege provider scopes, rotation and revocation. Scan repo/history and environment examples for legacy URLs/IDs and possible credentials; rotate any real credentials discovered. Never infer a secret was exposed without evidence.
 
-This is a proposed baseline. Inspect an existing repository before creating or replacing stack choices. Record justified changes in a decision log. Do not install unnecessary vendors or build microservices merely to match the full PRD.
+**SEC-03** Use RLS/database constraints where practical plus server authorization, signed/verified callbacks, CSRF/OAuth state protection, rate limits and abuse controls. Restrict CORS and webhook endpoints. Separate tenant IDs in every queue payload and structured log.
 
-## 10 Success measures
+**SEC-04** Define retention, export, erasure requests, legal holds, subprocessors, AI provider data handling and incident notification procedures. Publish terms/privacy and a customer agreement appropriate to selected launch markets; obtain legal review rather than claiming compliance by design. Do not claim SOC 2, GDPR certification or legal practice compliance without actual assessment.
 
-Measure ownership/next-action completeness, first staff response time, follow-up completion, known conversion stage, duplicate actions, document readiness, decision turnaround, staff adoption, integration failure recovery and AI-action correction rates. Establish baseline definitions before setting performance targets.
+**SEC-05** Keep access, model/provider usage and content processing optional and transparent enough for firm administrators to make informed confidentiality decisions. Consent for recording or message automation follows applicable law and provider policy.
 
-Record infrastructure, messaging, model usage and engineering maintenance separately. Cost per successful processed enquiry is more informative than token count alone. Do not report estimated savings as achieved savings.
+**REL-01** Durable jobs and dead-letter/replay tooling for webhooks, attachment processing, embeddings and outbound sends; explicit idempotency and reconciliation for at-least-once delivery.
 
-## 11 Delivery and first operational milestone
+**REL-02** Monitoring for API/worker uptime, webhook rejects, connection expiry, queue age, failed sends, provider rate limits, cost spikes and tenant-isolation failures. Alerts have an owner and runbook.
 
-The first release must let an authorised user create a fictional enquiry in Claude, retrieve and update it in ChatGPT, and see identical state and audit history in the web interface. Reverse the client order in a second test. Both real client connections must be exercised. No live messages need to be sent to prove this milestone.
+**REL-03** Scheduled backups with a tested restore to an isolated environment, documented recovery objectives agreed before paid general availability, and a tested incident workflow. Proposed first targets: 99.5% monthly app availability and recovery of a single-firm service incident within one business day; replace targets with measured, supportable commitments before publishing an SLA.
 
-Later releases add complete journeys for Asana work, channel intake, documents, follow-ups, meetings, agreements, finance, matters and management. Wider portfolios follow stable internal client delivery. Each module ships with AI tools and integration, not as an isolated screen or disconnected prototype.
+**REL-04** Accessibility target WCAG 2.2 AA for core flows; responsive desktop and mobile inbox; keyboard navigation, readable statuses and time-zone aware dates. Review with a real firm on typical hardware.
 
-Weekly demonstrations are a review cadence, not guaranteed completion dates. A release that fails a gate remains in progress. Keep the next increment small enough for a single developer.
+**REL-05** Cost controls by firm and provider for LLM calls, embedding, Composio, Meta conversations/templates, database/storage and workers. Rate limits and quotas fail predictably without losing inbound records.
 
-## 12 Open decisions to resolve
+## 10. Screens and experience inventory
 
-1. Confirm sponsor/process owners, role mappings and production approval authority.
-2. Confirm Kashif's Claude and ChatGPT account/workspace settings and connection installation rights.
-3. Confirm initial Asana destination, staff IDs, SharePoint routing and current approved procedures.
-4. Confirm contact matching, numbering, legacy cutover and permitted migration scope.
-5. Confirm WhatsApp number ownership, connection route, media/history coverage and sending policy.
-6. Confirm hosting region, approved processors, retention, backup recovery objectives and support ownership.
-7. Confirm pilot data/load, expected message volumes, existing licences and operating budget.
-8. Confirm which services require which instruction/agreement/payment checks; do not invent universal conversion rules.
+| Area | First-release purpose |
+| --- | --- |
+| Marketing, pricing, trust and help | Explain fit, supported markets/providers, plan limits and support |
+| Signup, invitation and firm switcher | Authenticate, select firm, show membership and setup progress |
+| Onboarding wizard | Firm profile, team, services, channels, test events and go-live checklist |
+| Overview and work queue | Ownership, due work, exceptions, metrics and source freshness |
+| Contacts and enquiries | Search, detail, timeline, qualification, assignment and next action |
+| WhatsApp inbox | Conversations, takeover, drafts, sends, templates and delivery |
+| Matter overview and documents | Human-confirmed opening, linked work and permitted evidence |
+| AI assistant and approvals | Authorized context, citations, draft/review/execute state |
+| Integrations and health | Connect, select resources, verify, reconnect, disconnect and errors |
+| Team, permissions and settings | Membership, routing, services, knowledge, retention and audit |
+| Billing, usage and support | Plan/limits or invoiced status, costs, help and export request |
 
-Unresolved external access is a tracked blocker, not a reason to abandon independent local work or fabricate a successful integration.
+Loading, empty, unauthorized, disconnected, stale and retry states are part of each relevant screen. Never label a static integration card “connected.”
 
-## 13 Reference documentation
+## 11. Build plan from code to launch
 
-Check current documentation at implementation time; references establish integration routes, not approval to access production data.
+Each stage ends with merged code, migrations, tests, setup/runbook updates and a demonstrated gate. Push coherent working increments to the Counsel Standard repository as development proceeds. Protect production changes with review and an explicit release record.
 
-- Claude custom remote connectors: https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp
-- OpenAI custom MCP server guidance: https://developers.openai.com/api/docs/guides/custom-mcp-server
-- Asana API reference: https://developers.asana.com/reference/rest-api-reference
-- Microsoft Graph overview: https://learn.microsoft.com/en-us/graph/overview
-- n8n community features: https://docs.n8n.io/hosting/community-edition-features/
-- LangGraph overview: https://docs.langchain.com/oss/python/langgraph/overview
-- Antigravity rules: https://antigravity.google/docs/rules
+### Stage 0 — Repository baseline and decisions
+
+- Inventory routes, models, migrations, prompts, UI, jobs, tests, fixtures, environment variables and third-party calls. Map pilot behavior to requirements and mark mock or dead paths.
+- Establish product ownership of the new repo, issue/PR convention, CI, branch protections, dependency and secret scanning. Remove or clearly isolate SAK/Alder identifiers and old deployment defaults.
+- Choose launch geography, initial firm segment, hosting/data region, domain, support channel, billable unit and the first two design partner workflows.
+- **Gate:** clean local boot from documented examples; baseline lint, typecheck, API tests and build recorded with known failures; no production secrets committed.
+
+### Stage 1 — Infrastructure and tenant foundation
+
+- Create separate Counsel Standard development/staging/production projects for database/auth/storage, app/API/worker hosting, secrets, observability and email. Configure DNS, OAuth redirect domains and backups.
+- Implement firm membership, role grants, workspace selection, schema migration/backfill, RLS and tenant-safe APIs, search, vectors, storage, jobs and audit. Replace hard-coded single-firm configuration.
+- **Gate:** automated and manual two-firm isolation, access-revocation, backup restore and migration rollback exercises pass before any real customer data.
+
+### Stage 2 — Usable CRM and onboarding
+
+- Build real firm settings, invitations, service/routing configuration, contacts, enquiries, follow-ups, minimal matter opening, dashboard and website form.
+- Replace placeholder connection/status metrics, create onboarding wizard and demo workspace isolation. Provide empty-state guidance and a firm-level export path.
+- **Gate:** new owner and staff member can create a firm, receive a test website enquiry, assign and progress it, open a matter and export sample data without developer intervention.
+
+### Stage 3 — Real provider onboarding and inbox
+
+- Create and verify Counsel Standard Meta developer/business setup; complete necessary app review and WhatsApp embedded signup prerequisites. Implement per-firm number onboarding, webhooks, durable events, inbox, send policy, delivery state and reconnect.
+- Set up Composio and per-firm Asana/SharePoint OAuth, resource selection, task/document operations, health, revocation and reconciliation. Instrument provider quotas and failures.
+- **Gate:** two separate test firms connect their own eligible assets and complete inbound, staff reply, task/document and disconnect/reconnect journeys; spoof/replay/failure tests pass.
+
+### Stage 4 — AI and controlled automation
+
+- Replace pilot-specific prompts and retrieval with approved firm knowledge, authorization-aware tools, citations, drafts, approval/version checks and run history. Enable simple opt-in acknowledgments with takeover.
+- Verify cost ceilings, model outage behavior and adversarial tests. Remote MCP and email stay behind separate release gates if not verified.
+- **Gate:** authorized summarization and drafting work on real pilot data; injection, stale proposal and cross-firm attempts fail; human-reviewed external action is traceable.
+
+### Stage 5 — Commercial and launch readiness
+
+- Publish marketing site, pricing/eligibility, privacy/terms, support, onboarding guide, status/incident process and accurate feature claims. Configure billing or a deliberate invoiced pilot with entitlement enforcement.
+- Run security review, accessibility checks, load and queue-failure drills, restore drill, production-like setup rehearsal and user acceptance with design partner firms.
+- **Gate:** all P0 requirements have recorded evidence, operational owner and known limits. A firm can onboard, operate and receive support without a developer changing shared config.
+
+### Stage 6 — Controlled release and ongoing work
+
+- Invite a small set of firms; migrate only consented data after preview. Observe adoption, channel coverage, response times, queue age, AI cost and provider failures daily in early pilots.
+- Resolve blocking issues and refine onboarding before general availability. Add Gmail/Outlook, MCP and deeper matters only after their specific gates pass and customers demonstrate demand.
+- **Gate for public launch:** at least two independent firms have completed real onboarding and a sustained supported workflow; no unresolved critical isolation/security issues; support, incident and billing processes work.
+
+## 12. Verification and release evidence
+
+| Test area | Required evidence |
+| --- | --- |
+| Repository baseline | npm run lint, npm run typecheck, npm run test:api, npm run build; npm run test:ui for changed user journeys, with failures recorded and fixed |
+| Tenant security | Cross-firm API, RLS, vector, file, webhook, queue, cache, realtime and AI/MCP tests; revoked access and overlapping identifiers |
+| Integrations | Real sandbox/test provider authorization, callback verification, revoked/expired credentials, retries, quotas, duplicate and ambiguous outcomes |
+| AI | Approved/denied action matrix, citations, prompt injection, content permission checks, human takeover and cost limits |
+| Operations | Backup restore, deploy/rollback, alert firing, queue recovery, export/deletion request and support access audit |
+| Customer acceptance | Owner, intake staff and lawyer complete the critical path unaided; capture friction, errors and observed time to value |
+
+Every requirement moves through proposed → implemented → verified in staging → verified with a real firm → released. Log evidence, environment, date, owner and known limitations; never convert a mock test into a live-connection claim.
+
+## 13. Dependencies, decisions and risks
+
+| Item | Decision or mitigation required |
+| --- | --- |
+| Launch country and legal terms | Select initial markets and obtain appropriate advice on privacy, communications, retention and legal-sector obligations |
+| Meta eligibility | Business assets, app review, embedded signup, verified number, templates, country availability and platform policy may delay launch; stage website intake first |
+| Composio coverage | Validate exact Asana/SharePoint/Gmail/Outlook scopes, OAuth and callback behavior against a real firm account; keep direct-provider contingency for missing operations |
+| Hosting and data region | Confirm region, backups, subprocessors, encryption and data handling before confidential customer intake |
+| Billing | Decide initial price, seat/channel/AI allowances and invoiced pilot vs supported subscription provider before quoting customers |
+| Migration ownership | Decide whether any SAK data can legally and technically move; otherwise start with empty firms and synthetic demo data |
+| Email and MCP | Verify actual provider/client compatibility and security before assigning launch claims or dates |
+| Customer commitments | Define working hours, support owner, incident response and achievable SLA based on measured operation |
+
+## 14. Definition of done
+
+A requirement is done when its UI/API/worker paths enforce the firm boundary and permissions; real service behavior matches the claim; failure and empty states are usable; security/privacy and accessibility implications are reviewed; automated tests cover critical behavior; documentation and runbooks are current; and an owner records acceptance evidence. The product is sellable when all P0 gates, commercial terms, real-firm onboarding and support operations are complete, not when the screens alone look finished.
