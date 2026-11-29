@@ -1,0 +1,63 @@
+"""Apply checked-in CRM migrations to a dedicated Neon database."""
+
+import hashlib
+import os
+from pathlib import Path
+
+import psycopg
+from psycopg.conninfo import conninfo_to_dict
+from psycopg.sql import Identifier, SQL
+
+
+def migrate(database_url: str) -> None:
+    host = conninfo_to_dict(database_url).get("host", "")
+    if not host.endswith(".neon.tech") or "-pooler." in host:
+        raise ValueError("Neon migrations require a direct Neon PostgreSQL URL.")
+
+    migrations = Path(__file__).resolve().parents[3] / "supabase" / "migrations"
+    files = sorted(migrations.glob("*.sql"))
+    if not files:
+        raise RuntimeError("No migrations were found.")
+
+    with psycopg.connect(database_url, sslmode="verify-full", sslrootcert="system", connect_timeout=20) as connection:
+        connection.execute("SELECT pg_advisory_xact_lock(832125739)")
+        if connection.execute(
+            "SELECT to_regclass('counsel_migrations.applied') IS NULL AND to_regclass('public.users') IS NOT NULL"
+        ).fetchone()[0]:
+            raise RuntimeError("Use an empty database or one initialized by this migration runner.")
+
+        # The historical SQL expects these Supabase roles and the extensions
+        # schema. Here the roles exist only as non-login grant targets.
+        for role in ("anon", "authenticated", "supabase_auth_admin"):
+            if connection.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (role,)).fetchone() is None:
+                connection.execute(SQL("CREATE ROLE {} NOLOGIN").format(Identifier(role)))
+        connection.execute("CREATE SCHEMA IF NOT EXISTS extensions")
+        connection.execute("CREATE SCHEMA IF NOT EXISTS counsel_migrations")
+        connection.execute(
+            "CREATE TABLE IF NOT EXISTS counsel_migrations.applied (name text PRIMARY KEY, sha256 text NOT NULL)"
+        )
+        applied = dict(connection.execute("SELECT name, sha256 FROM counsel_migrations.applied"))
+        for migration in files:
+            original = migration.read_text(encoding="utf-8")
+            checksum = hashlib.sha256(original.encode()).hexdigest()
+            if migration.name in applied:
+                if applied[migration.name] != checksum:
+                    raise RuntimeError(f"Applied migration changed: {migration.name}")
+                continue
+            statements = original.strip()
+            if statements.startswith("BEGIN;") and statements.endswith("COMMIT;"):
+                statements = statements[len("BEGIN;"):-len("COMMIT;")]
+            connection.execute(statements, prepare=False)
+            connection.execute(
+                "INSERT INTO counsel_migrations.applied (name, sha256) VALUES (%s, %s)",
+                (migration.name, checksum),
+            )
+            print(f"Applied {migration.name}", flush=True)
+
+
+if __name__ == "__main__":
+    try:
+        migrate(os.environ["DATABASE_URL"])
+    except (ValueError, KeyError, psycopg.Error, RuntimeError) as error:
+        # Cloud logs must not print a connection string or database error detail.
+        raise SystemExit(f"Neon migration failed ({type(error).__name__}).") from None
