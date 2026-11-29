@@ -33,7 +33,7 @@ const nextConfig: NextConfig = {
         source: "/api/auth/" + path,
         destination: backend + "/api/auth/" + path,
       })),
-      afterFiles: [
+      fallback: [
         {
           source: "/api/:path*",
           destination: `${backend}/api/:path*`,

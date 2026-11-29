@@ -32,3 +32,9 @@ test("signed-out visitors cannot open the demo", async ({ page }) => {
   await page.goto("/demo");
   await expect(page).toHaveURL(/\/sign-in$/);
 });
+
+test("the Neon Auth catch-all handles session requests before the backend proxy", async ({ request }) => {
+  const response = await request.get("/api/auth/get-session");
+  expect(response.status()).toBe(503);
+  expect(await response.json()).toEqual({ error: "Account access is unavailable." });
+});
