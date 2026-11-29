@@ -9,9 +9,9 @@ const roboto = Roboto({
 });
 
 export const metadata: Metadata = {
-  title: "Alder Legal · Legal Operations Workspace",
+  title: "Counsel Standard · Legal Operations Workspace",
   description:
-    "The Alder Legal operations workspace for commercial enquiries, verified documents and accountable next actions.",
+    "The Counsel Standard operations workspace for commercial enquiries, verified documents and accountable next actions.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

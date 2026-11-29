@@ -28,17 +28,23 @@ const nextConfig: NextConfig = {
         "Set API_BASE_URL to an HTTPS origin before building on Vercel.",
       );
     }
-    return [
-      {
-        source: "/api/:path*",
-        destination: `${backend}/api/:path*`,
-      },
-      {
-        source: "/mcp/:path*",
-        destination: `${backend}/mcp/:path*`,
-      },
-      { source: "/health", destination: `${backend}/health` },
-    ];
+    return {
+      beforeFiles: ["config", "staff"].map((path) => ({
+        source: "/api/auth/" + path,
+        destination: backend + "/api/auth/" + path,
+      })),
+      afterFiles: [
+        {
+          source: "/api/:path*",
+          destination: `${backend}/api/:path*`,
+        },
+        {
+          source: "/mcp/:path*",
+          destination: `${backend}/mcp/:path*`,
+        },
+        { source: "/health", destination: `${backend}/health` },
+      ],
+    };
   },
 };
 
