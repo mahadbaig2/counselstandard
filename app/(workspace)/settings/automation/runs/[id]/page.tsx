@@ -5,7 +5,7 @@ import Link from "next/link";
 import { dateTime } from "@/app/lib/crm";
 import { StatusBadge } from "@/app/components/ui/status-badge";
 import { Icon } from "@/app/components/ui";
-import { AUTOMATION_RUNS } from "../../page";
+import { AUTOMATION_RUNS } from "../../sample-runs";
 
 interface RunStep {
   name: string;
