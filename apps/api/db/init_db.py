@@ -15,12 +15,12 @@ from apps.api.db.models import (ApprovedKnowledge, Contact, ContactChannel, Conv
 from apps.api.db.session import AsyncSessionLocal, Base, engine, settings
 
 
-async def init_db(fixtures_path: str = "fixtures/pilot_fictional_records.json", seed: bool | None = None):
+async def init_db(fixtures_path: str = "fixtures/pilot_fictional_records.json", seed: bool | None = None, *, database_engine=engine, session_factory=AsyncSessionLocal):
     """Creates tables and seeds pilot fixtures."""
-    async with engine.begin() as conn:
+    async with database_engine.begin() as conn:
         # Hosted schema changes are managed through versioned Supabase migrations.
         # Local SQLite remains self-initializing for tests and development.
-        if engine.dialect.name == "sqlite":
+        if database_engine.dialect.name == "sqlite":
             await conn.run_sync(Base.metadata.create_all)
 
     if not (settings.seed_fixtures if seed is None else seed):
@@ -34,7 +34,7 @@ async def init_db(fixtures_path: str = "fixtures/pilot_fictional_records.json", 
     with open(path, "r", encoding="utf-8") as f:
         data = json.load(f)
 
-    async with AsyncSessionLocal() as session:
+    async with session_factory() as session:
         # Do not mix legacy pilot fixtures into an already-seeded Alder Legal database
         if await session.get(Organization, "org-alder-legal-001"):
             return

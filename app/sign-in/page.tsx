@@ -9,6 +9,6 @@ export default async function SignInPage() {
   const auth = getNeonAuth();
   if (!auth) return <LegacySignIn />;
   const { data: session } = await auth.getSession();
-  if (session?.user.emailVerified) redirect("/demo");
+  if (session?.user.emailVerified) redirect("/overview");
   return <NeonAccountForm />;
 }

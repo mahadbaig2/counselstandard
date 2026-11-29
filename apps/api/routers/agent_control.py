@@ -7,7 +7,7 @@ import binascii
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select, or_, case
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,8 +24,8 @@ from apps.api.routers.crm import CurrentUserContext, require_permission
 router = APIRouter(prefix="/api/agent-control", tags=["agent-control"])
 
 
-def require_agent_control():
-    if not load_settings().agent_control_enabled:
+def require_agent_control(request: Request):
+    if not getattr(request.state, "demo_engine", None) and not load_settings().agent_control_enabled:
         raise HTTPException(503, "Agent control centre is not enabled")
 
 

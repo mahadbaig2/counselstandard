@@ -1,13 +1,19 @@
 "use client";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createAuthClient } from "@neon/auth/next";
 
-type AuthSetup = { client: SupabaseClient | null; testAuthEnabled: boolean };
+export const neonClient = createAuthClient();
+
+type AuthSetup = { client: SupabaseClient | null; testAuthEnabled: boolean; neon?: boolean };
 let setup: Promise<AuthSetup> | undefined;
 
 export function browserAuth(): Promise<AuthSetup> {
-  setup ??= fetch("/api/auth/config", { cache: "no-store" })
-    .then(async (response) => {
+  setup ??= fetch("/api/workspace-auth", { cache: "no-store" })
+    .then(async (response) => response.ok && (await response.json()).neon === true)
+    .then(async (neon) => {
+      if (neon) return { client: null, testAuthEnabled: false, neon: true };
+      const response = await fetch("/api/auth/config", { cache: "no-store" });
       if (!response.ok)
         throw new Error(
           "Sign-in is temporarily unavailable. Please try again or contact management.",
@@ -68,9 +74,12 @@ export function setPresentationMode(enabled: boolean) {
 }
 
 export async function staffHeaders(testUserId?: string): Promise<Headers> {
-  const { client, testAuthEnabled } = await browserAuth();
+  const { client, testAuthEnabled, neon } = await browserAuth();
   const headers = new Headers();
-  if (testAuthEnabled) {
+  if (neon) {
+    const { data } = await neonClient.token();
+    if (data?.token) headers.set("Authorization", "NeonDemo " + data.token);
+  } else if (testAuthEnabled) {
     const rawId = testUserId || localStorage.getItem("sak-test-user");
     const id = normalizeTestUserId(rawId);
     if (rawId && LEGACY_USER_MAP[rawId]) {
@@ -87,8 +96,11 @@ export async function staffHeaders(testUserId?: string): Promise<Headers> {
 }
 
 export async function signOut() {
-  const { client } = await browserAuth();
-  if (client) {
+  const { client, neon } = await browserAuth();
+  if (neon) {
+    const { error } = await neonClient.signOut();
+    if (error) throw new Error("Sign-out could not be completed. Please retry.");
+  } else if (client) {
     const { error } = await client.auth.signOut();
     if (error)
       throw new Error("Sign-out could not be completed. Please retry.");

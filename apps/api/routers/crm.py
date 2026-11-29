@@ -7,7 +7,7 @@ idempotency headers, and structured error responses.
 import os
 from datetime import datetime
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select, desc, or_
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,6 +17,7 @@ from apps.api.db.models import (
     AgentApproval, ProviderJob, ApprovedKnowledge, Conversation
 )
 from apps.api.core.oauth import challenge, resolve_staff
+from apps.api.core.demo_workspace import DEMO_USER
 from apps.api.db.session import get_db
 from apps.api.modules import crm_service
 from apps.api.modules.crm_service import (
@@ -38,12 +39,15 @@ class CurrentUserContext(BaseModel):
 
 
 async def get_current_user(
+    request: Request,
     x_user_id: Optional[str] = Header(None, alias="X-User-Id"),
     authorization: Optional[str] = Header(None),
     session: AsyncSession = Depends(get_db),
 ) -> CurrentUserContext:
     """Resolves authenticated staff user and their permissions."""
-    if authorization and authorization.startswith("Bearer "):
+    if getattr(request.state, "demo_engine", None) is not None:
+        user_id = DEMO_USER
+    elif authorization and authorization.startswith("Bearer "):
         identity = await resolve_staff(authorization[7:], oauth=False, allow_onboarding=True)
         return CurrentUserContext(id=identity.id, name=identity.name, role_id=identity.role_id,
                                   permissions=identity.permissions, onboarding_complete=identity.onboarding_complete)

@@ -10,13 +10,14 @@ import asyncio
 import logging
 import time
 from contextlib import asynccontextmanager, suppress
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from apps.api.core.config import load_settings
 from apps.api.db.init_db import init_db
+from apps.api.core.demo_workspace import authorize_demo, demo_database
 from apps.api.routers.crm import router as crm_router
 from apps.api.db.session import engine
 from apps.mcp.server import router as mcp_router
@@ -150,7 +151,19 @@ app.include_router(notifications_router)
 
 @app.middleware("http")
 async def private_api_responses(request, call_next):
-    response = await call_next(request)
+    authorization = request.headers.get("authorization", "")
+    if authorization.startswith("NeonDemo "):
+        try:
+            subject = await authorize_demo(request, authorization[len("NeonDemo "):])
+            request.state.demo_engine = await demo_database(subject)
+        except HTTPException as error:
+            return JSONResponse({"detail": error.detail}, status_code=error.status_code)
+    try:
+        response = await call_next(request)
+    finally:
+        demo_engine = getattr(request.state, "demo_engine", None)
+        if demo_engine is not None:
+            await demo_engine.dispose()
     if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
     return response

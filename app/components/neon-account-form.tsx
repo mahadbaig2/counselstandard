@@ -6,7 +6,7 @@ import { createAuthClient } from "@neon/auth/next";
 import { Button } from "./ui";
 
 const auth = createAuthClient();
-const demoPath = "/demo";
+const demoPath = "/overview";
 
 export function NeonAccountForm({ create = false }: { create?: boolean }) {
   const [name, setName] = useState("");
@@ -81,7 +81,7 @@ export function NeonAccountForm({ create = false }: { create?: boolean }) {
       <div className="auth-intro">
         <span className="eyebrow">COUNSEL STANDARD</span>
         <h1>Explore the demo workspace.</h1>
-        <p>Review fictional enquiries and see how the workspace organizes next steps.</p>
+        <p>Review fictional enquiries, conversations, and next steps in the CRM.</p>
       </div>
       <section className="auth-card">
         <Link href="/sign-in" className="wordmark">Counsel Standard<span>Demo workspace</span></Link>

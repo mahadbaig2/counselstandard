@@ -9,7 +9,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { browserAuth, type Profile } from "../lib/auth";
+import { browserAuth, neonClient, type Profile } from "../lib/auth";
 import { request } from "../lib/crm";
 
 const StaffContext = createContext<{
@@ -46,12 +46,13 @@ export function StaffGate({
     let unsubscribe: (() => void) | undefined;
     async function load() {
       try {
-        const { client, testAuthEnabled } = await browserAuth();
+        const { client, testAuthEnabled, neon } = await browserAuth();
+        const neonUser = neon ? (await neonClient.getSession()).data?.user : null;
         const session = client
           ? (await client.auth.getSession()).data.session
           : null;
         if (
-          !session &&
+          !session && !neonUser?.emailVerified &&
           !(testAuthEnabled && localStorage.getItem("sak-test-user"))
         ) {
           if (onboarding) {
@@ -66,7 +67,8 @@ export function StaffGate({
         const profile = await request<Profile>("/api/profile");
         if (!onboarding && !profile.onboarding_complete)
           return router.replace("/onboarding");
-        if (active) setIdentity({ profile, user: profile, testMode: testAuthEnabled });
+        const displayedProfile = neonUser ? { ...profile, name: neonUser.name, email: neonUser.email } : profile;
+        if (active) setIdentity({ profile: displayedProfile, user: displayedProfile, testMode: testAuthEnabled });
         if (client && active) {
           const { data } = client.auth.onAuthStateChange((event) => {
             if (event === "SIGNED_OUT") expired();

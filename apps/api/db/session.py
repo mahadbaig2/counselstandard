@@ -4,6 +4,7 @@ Supports async SQLite for local/test and PostgreSQL for staging/production via S
 """
 
 from typing import AsyncGenerator
+from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import declarative_base
 
@@ -30,10 +31,9 @@ AsyncSessionLocal = async_sessionmaker(
 Base = declarative_base()
 
 
-async def get_db() -> AsyncGenerator[AsyncSession, None]:
+async def get_db(request: Request) -> AsyncGenerator[AsyncSession, None]:
     """Dependency that yields an async database session."""
-    async with AsyncSessionLocal() as session:
-        try:
-            yield session
-        finally:
-            await session.close()
+    demo_engine = getattr(request.state, "demo_engine", None)
+    factory = async_sessionmaker(demo_engine, expire_on_commit=False) if demo_engine else AsyncSessionLocal
+    async with factory() as session:
+        yield session
