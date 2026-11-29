@@ -60,4 +60,18 @@ if __name__ == "__main__":
         migrate(os.environ["DATABASE_URL"])
     except (ValueError, KeyError, psycopg.Error, RuntimeError) as error:
         # Cloud logs must not print a connection string or database error detail.
-        raise SystemExit(f"Neon migration failed ({type(error).__name__}).") from None
+        message = str(error).lower()
+        reason = getattr(error, "sqlstate", None) or type(error).__name__
+        if isinstance(error, psycopg.OperationalError):
+            for marker, label in (
+                ("could not translate host", "database hostname could not be resolved"),
+                ("certificate", "TLS certificate verification failed"),
+                ("password authentication failed", "database credentials were rejected"),
+                ("endpoint", "Neon endpoint connection failed"),
+                ("timeout", "database connection timed out"),
+                ("permission denied", "database permission denied"),
+            ):
+                if marker in message:
+                    reason = label
+                    break
+        raise SystemExit(f"Neon migration failed ({reason}).") from None
