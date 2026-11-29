@@ -152,9 +152,9 @@ app.include_router(notifications_router)
 @app.middleware("http")
 async def private_api_responses(request, call_next):
     authorization = request.headers.get("authorization", "")
-    if authorization.startswith("NeonDemo "):
+    if authorization == "NeonDemoSession":
         try:
-            subject = await authorize_demo(request, authorization[len("NeonDemo "):])
+            subject = await authorize_demo(request)
             request.state.demo_engine = await demo_database(subject)
         except HTTPException as error:
             return JSONResponse({"detail": error.detail}, status_code=error.status_code)

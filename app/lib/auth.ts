@@ -76,10 +76,8 @@ export function setPresentationMode(enabled: boolean) {
 export async function staffHeaders(testUserId?: string): Promise<Headers> {
   const { client, testAuthEnabled, neon } = await browserAuth();
   const headers = new Headers();
-  if (neon) {
-    const { data } = await neonClient.token();
-    if (data?.token) headers.set("Authorization", "NeonDemo " + data.token);
-  } else if (testAuthEnabled) {
+  if (neon) return headers;
+  if (testAuthEnabled) {
     const rawId = testUserId || localStorage.getItem("sak-test-user");
     const id = normalizeTestUserId(rawId);
     if (rawId && LEGACY_USER_MAP[rawId]) {

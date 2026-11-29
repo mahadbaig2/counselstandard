@@ -7,13 +7,13 @@ import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
-import jwt
+import httpx
 from fastapi import HTTPException
 from sqlalchemy.engine import URL
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-from starlette.concurrency import run_in_threadpool
 
-from apps.api.core.oauth import jwks_client
+
+
 
 DEMO_USER = "usr-test-kashif-001"
 directory = tempfile.TemporaryDirectory(prefix="counsel-demo-")
@@ -31,29 +31,39 @@ WRITE_ROUTES = {
 }
 
 
-async def authorize_demo(request, token):
+async def neon_session(auth_url, cookie):
+    try:
+        async with httpx.AsyncClient(timeout=5) as client:
+            response = await client.get(auth_url + "/get-session", headers={"Cookie": cookie})
+        if response.status_code in (401, 403):
+            return None
+        response.raise_for_status()
+        return response.json()
+    except (httpx.HTTPError, ValueError) as error:
+        raise HTTPException(503, "Neon session verification is temporarily unavailable.") from error
+
+
+async def authorize_demo(request):
     auth_url = os.environ.get("NEON_DEMO_AUTH_URL", "").rstrip("/")
     if os.environ.get("ENVIRONMENT") != "staging" or not auth_url:
         raise HTTPException(403, "Hosted demo access is disabled.")
     parsed = urlsplit(auth_url)
     if parsed.scheme != "https" or not parsed.hostname or not parsed.hostname.endswith(".neon.tech"):
         raise HTTPException(503, "Demo sign-in is unavailable.")
-    try:
-        key = await run_in_threadpool(
-            jwks_client(auth_url + "/.well-known/jwks.json").get_signing_key_from_jwt, token
-        )
-        claims = jwt.decode(
-            token, key.key, algorithms=["EdDSA"], issuer=f"https://{parsed.netloc}",
-            options={"require": ["iss", "sub", "exp"], "verify_aud": False},
-        )
-    except jwt.PyJWTError as error:
-        raise HTTPException(401, "Sign in again to open your demo workspace.") from error
-    if not claims.get("sub") or claims.get("emailVerified") is not True:
-        raise HTTPException(403, "Verify your email to open the demo workspace.")
     routes = READ_ROUTES if request.method in ("GET", "HEAD") else WRITE_ROUTES.get(request.method)
     if not routes or not routes.fullmatch(request.url.path):
         raise HTTPException(403, "This action is unavailable in the fictional workspace.")
-    return hashlib.sha256(claims["sub"].encode()).hexdigest()
+    name = "__Secure-neon-auth.session_token"
+    value = request.cookies.get(name)
+    if not value or not re.fullmatch(r"[A-Za-z0-9._%+=/-]+", value):
+        raise HTTPException(401, "Sign in again to open your demo workspace.")
+    session = await neon_session(auth_url, f"{name}={value}")
+    user = session.get("user") if isinstance(session, dict) else None
+    if not isinstance(user, dict) or not isinstance(user.get("id"), str) or not user["id"]:
+        raise HTTPException(401, "Sign in again to open your demo workspace.")
+    if user.get("emailVerified") is not True:
+        raise HTTPException(403, "Verify your email to open the demo workspace.")
+    return hashlib.sha256(user["id"].encode()).hexdigest()
 
 
 async def seed_demo_sections(factory):

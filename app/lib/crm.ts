@@ -1,4 +1,4 @@
-import { staffHeaders } from "./auth";
+import { browserAuth, staffHeaders } from "./auth";
 
 export interface StaffUser {
   id: string;
@@ -271,13 +271,15 @@ export async function request<T>(
     : `/api${path.startsWith("/") ? path : `/${path}`}`;
 
   const headers = new Headers(init.headers);
-  const auth = await staffHeaders(userId);
+  const { neon } = await browserAuth();
+  const auth = neon ? new Headers() : await staffHeaders(userId);
   auth.forEach((value, key) => {
     if (!headers.has(key)) headers.set(key, value);
   });
   if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
 
-  const response = await fetch(normalizedPath, {
+  const destination = neon ? normalizedPath.replace(/^\/api\//, "/api/fictional-crm/") : normalizedPath;
+  const response = await fetch(destination, {
     ...init,
     headers,
     cache: "no-store",

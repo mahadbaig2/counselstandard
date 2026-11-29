@@ -1,8 +1,5 @@
-import time
 from types import SimpleNamespace
 
-import jwt
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from fastapi.testclient import TestClient
 
 from apps.api.core import demo_workspace
@@ -14,22 +11,23 @@ def test_neon_demo_uses_separate_workspace_per_verified_account(monkeypatch, tmp
     monkeypatch.setenv("ENVIRONMENT", "staging")
     monkeypatch.setenv("NEON_DEMO_AUTH_URL", origin + "/neondb/auth")
     monkeypatch.setattr(demo_workspace, "directory", SimpleNamespace(name=str(tmp_path)))
-    key = Ed25519PrivateKey.generate()
-    monkeypatch.setattr(demo_workspace, "jwks_client", lambda _: SimpleNamespace(
-        get_signing_key_from_jwt=lambda _: SimpleNamespace(key=key.public_key()),
-    ))
 
-    def headers(subject, verified=True):
-        token = jwt.encode(
-            {"sub": subject, "iss": origin, "exp": int(time.time()) + 60, "emailVerified": verified},
-            key, algorithm="EdDSA",
-        )
-        return {"Authorization": "NeonDemo " + token}
+    async def auth_session(url, cookie):
+        assert url == origin + "/neondb/auth"
+        assert cookie.startswith("__Secure-neon-auth.session_token=")
+        subject = cookie.split("=", 1)[1]
+        return {"user": {"id": subject, "emailVerified": subject != "unverified"}}
+
+    monkeypatch.setattr(demo_workspace, "neon_session", auth_session)
+
+    def headers(subject):
+        return {"Authorization": "NeonDemoSession", "Cookie": "__Secure-neon-auth.session_token=" + subject}
 
     with TestClient(app) as client:
         first = headers("test-alpha")
         other = headers("test-beta")
-        assert client.get("/api/enquiries", headers=headers("unverified", False)).status_code == 403
+        assert client.get("/api/enquiries", headers={"Authorization": "NeonDemoSession"}).status_code == 401
+        assert client.get("/api/enquiries", headers=headers("unverified")).status_code == 403
         assert client.get("/api/agent-control/conversations", headers=first).json()[0]["is_test"]
         created = client.post("/api/enquiries", headers=first, json={
             "contact_name": "Fictional isolated enquiry",
