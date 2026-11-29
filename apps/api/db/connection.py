@@ -2,6 +2,8 @@
 
 import ssl
 from pathlib import Path
+
+import certifi
 from sqlalchemy.engine import make_url
 
 
@@ -17,7 +19,7 @@ def connection_options(database_url: str, root_certificate: str | None = None):
         if url.query.get("sslmode") in {"disable", "allow", "prefer"}:
             raise ValueError("Remote PostgreSQL connections must use verified TLS.")
         # libpq supports the channel_binding parameter in Neon connection URLs.
-        certificate = root_certificate or url.query.get("sslrootcert") or "system"
+        certificate = root_certificate or url.query.get("sslrootcert") or certifi.where()
         url = url.set(drivername="postgresql+psycopg").update_query_dict(
             {"sslmode": "verify-full", "sslrootcert": certificate}
         )

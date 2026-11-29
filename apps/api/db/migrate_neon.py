@@ -4,6 +4,7 @@ import hashlib
 import os
 from pathlib import Path
 
+import certifi
 import psycopg
 from psycopg.conninfo import conninfo_to_dict
 from psycopg.sql import Identifier, SQL
@@ -19,7 +20,7 @@ def migrate(database_url: str) -> None:
     if not files:
         raise RuntimeError("No migrations were found.")
 
-    with psycopg.connect(database_url, sslmode="verify-full", sslrootcert="system", connect_timeout=20) as connection:
+    with psycopg.connect(database_url, sslmode="verify-full", sslrootcert=certifi.where(), connect_timeout=20) as connection:
         connection.execute("SELECT pg_advisory_xact_lock(832125739)")
         if connection.execute(
             "SELECT to_regclass('counsel_migrations.applied') IS NULL AND to_regclass('public.users') IS NOT NULL"
@@ -65,6 +66,7 @@ if __name__ == "__main__":
         if isinstance(error, psycopg.OperationalError):
             for marker, label in (
                 ("could not translate host", "database hostname could not be resolved"),
+                ("does not match host name", "TLS certificate hostname mismatch"),
                 ("certificate", "TLS certificate verification failed"),
                 ("password authentication failed", "database credentials were rejected"),
                 ("endpoint", "Neon endpoint connection failed"),

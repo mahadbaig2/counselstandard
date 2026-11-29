@@ -1,4 +1,5 @@
 import ssl
+import certifi
 import pytest
 from apps.api.db.connection import connection_options
 
@@ -52,5 +53,5 @@ def test_neon_url_keeps_channel_binding_and_verifies_tls():
     assert url.drivername == "postgresql+psycopg"
     assert url.query["channel_binding"] == "require"
     assert url.query["sslmode"] == "verify-full"
-    assert url.query["sslrootcert"] == "system"
+    assert url.query["sslrootcert"] == certifi.where()
     assert options["pool_pre_ping"]
