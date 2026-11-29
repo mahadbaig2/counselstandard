@@ -115,7 +115,7 @@ export function NeonAccountForm({ create = false }: { create?: boolean }) {
         </form>
         {!create && step === "credentials" && <Button variant="quiet" onClick={() => { setError(""); setPassword(""); setStep("recover"); }}>Forgot password?</Button>}
         <p className="auth-note">{create ? <>Already registered? <Link href="/sign-in">Sign in</Link></> : <>New here? <Link href="/create-account">Create an account</Link></>}</p>
-        <p className="auth-legal-links"><Link href="/privacy-policy">Privacy notice</Link><span aria-hidden="true">·</span><Link href="/terms-and-conditions">Terms and conditions</Link></p>
+        {create && <p className="auth-note">Neon Auth processes your name, email, and password to create and secure your demo account.</p>}
       </section>
     </main>
   );
