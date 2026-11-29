@@ -48,12 +48,16 @@ def migrate(database_url: str) -> None:
             statements = original.strip()
             if statements.startswith("BEGIN;") and statements.endswith("COMMIT;"):
                 statements = statements[len("BEGIN;"):-len("COMMIT;")]
+            if migration.name == "20261016094827_move_agent_checkpoints_private.sql":
+                # Apply the default grants to the actual Neon owner role.
+                statements = statements.replace("ALTER DEFAULT PRIVILEGES FOR ROLE postgres", "ALTER DEFAULT PRIVILEGES")
+            print(f"Applying {migration.name}", flush=True)
             connection.execute(statements, prepare=False)
             connection.execute(
                 "INSERT INTO counsel_migrations.applied (name, sha256) VALUES (%s, %s)",
                 (migration.name, checksum),
             )
-            print(f"Applied {migration.name}", flush=True)
+    print("Neon schema is current.", flush=True)
 
 
 if __name__ == "__main__":
