@@ -1,6 +1,6 @@
 # Counsel Standard configuration
 
-Use a dedicated Counsel Standard backend, Supabase project and frontend. The current CRM still uses the pilot's single-firm access rules. Use isolated fictional data during migration and staging verification.
+The staging stack uses the Vercel frontend, Render API, and Neon PostgreSQL. The current CRM still uses the pilot's single-firm access rules. Use isolated fictional data during migration and staging verification.
 
 ## Local development
 
@@ -8,11 +8,11 @@ Run `npm run setup` and `npm run dev:all` to start the fictional demo. Keep gene
 
 ## Dedicated staging
 
-1. Create a new Supabase project. Apply the versioned migrations on an empty database and verify browser database roles cannot read CRM tables. Set the backend's `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from that project. Set `SUPABASE_SECRET_KEY` only on the backend if exercising staff provisioning.
-2. Set `ENVIRONMENT=staging` and `SEED_FIXTURES=false` for the hosted backend. Supply new random `SECRET_KEY` and `MCP_AUTH_TOKEN` values. Set the backend's `APP_PUBLIC_URL` and the Supabase Auth Site URL to the frontend's HTTPS origin. Allow the exact onboarding and recovery redirect URLs for that origin, ending in `/onboarding` and `/onboarding?recovery=1`. Use a stable preview hostname and a dedicated staging backend for staff sign-in tests.
-3. Import the repository into Vercel with the Next.js preset, repository root and Node.js 22. Set the Vercel project's server-side `API_BASE_URL` to the dedicated backend's HTTPS origin for each enabled deployment environment. Run the FastAPI container on a persistent service for the existing background workers, or replace those workers before moving the backend to request-scoped Vercel Functions. Check the frontend proxy and backend `/health` return the same result. The inherited environment sync script still targets the historical pilot. Set values directly on the dedicated services.
-4. Leave MCP OAuth unconfigured until you have configured an approved OAuth client and updated the inherited Supabase custom token hook to issue the dedicated `MCP_PUBLIC_URL` audience. The current migration's hook uses the historical pilot audience.
-5. Leave provider and messaging switches disabled during staging. Live acceptance will need a dedicated Meta app and WhatsApp business number, a Composio project with authorized Asana and SharePoint accounts, firm-specific resource mappings, and provider-specific webhook verification.
+1. Create a dedicated Neon project and a fresh database. Supply a direct Neon connection string as the Render Blueprint's `DATABASE_URL`. The Render startup command applies versioned CRM migrations under a transaction lock and uses verified TLS. Leave the Neon Data API off.
+2. Deploy the repository's `render.yaml` in Render. It creates a Free staging web service, generates application secrets, leaves fixtures and provider jobs off, and checks `/health`. Free instances can sleep. Choose an always-on service before enabling continuous jobs.
+3. In Vercel, use the Next.js preset and repository root. Set the server-side `API_BASE_URL` to the Render service's HTTPS origin in each intended environment, then deploy. Verify the direct Render `/health` and Vercel's proxied `/health` report the same connected PostgreSQL backend.
+4. Staff sign-in still uses Supabase Auth. For an isolated staff demo, configure a dedicated Auth project and set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_AUTH_DATABASE_URL`, and `APP_PUBLIC_URL` on Render. The separate database credential should have read access to the Auth session columns `id`, `user_id`, and `not_after`. Keep `SUPABASE_SECRET_KEY` on Render only if exercising staff provisioning. Set the Supabase Auth Site URL and allow the exact redirects ending in `/onboarding` and `/onboarding?recovery=1`.
+5. Leave MCP OAuth and provider messaging off until their dedicated clients, accounts, scopes, and webhook routing are configured and verified. The inherited token hook and environment sync script still target the old pilot.
 
 The inherited [pilot deployment runbook](deployment.md) records an earlier Supabase MCP credential exposure. Rotate or revoke that old credential in its owning account if rotation has not been confirmed.
 

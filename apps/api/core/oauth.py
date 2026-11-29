@@ -9,11 +9,13 @@ from uuid import UUID
 
 import httpx
 import jwt
-from sqlalchemy import select
+from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import create_async_engine
 from fastapi import APIRouter, Header, HTTPException
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
+from apps.api.db.connection import connection_options
 from apps.api.db.models import Role, StaffAccount, User
 from apps.api.db.session import AsyncSessionLocal
 
@@ -83,6 +85,30 @@ class StaffIdentity:
     onboarding_complete: bool = True
 
 
+@lru_cache(maxsize=1)
+def auth_database_engine(database_url):
+    url, options = connection_options(database_url)
+    if url.get_backend_name() != "postgresql":
+        raise ValueError("The staff session database must be PostgreSQL.")
+    return create_async_engine(url, **options)
+
+
+async def active_supabase_session(session, session_id, user_id):
+    statement = text(
+        "SELECT EXISTS (SELECT 1 FROM auth.sessions "
+        "WHERE id = CAST(:sid AS uuid) AND user_id = CAST(:uid AS uuid) "
+        "AND (not_after IS NULL OR not_after > now()))"
+    )
+    params = {"sid": session_id, "uid": user_id}
+    auth_database_url = os.environ.get("SUPABASE_AUTH_DATABASE_URL")
+    if auth_database_url:
+        async with auth_database_engine(auth_database_url).connect() as connection:
+            return await connection.scalar(statement, params)
+    if (session.bind.url.host or "").endswith(".neon.tech"):
+        raise ValueError("The separate staff session database is not configured.")
+    return await session.scalar(statement, params)
+
+
 async def resolve_staff(token, oauth=True, allow_onboarding=False):
     claims = await verify_claims(token, resource_url() if oauth else "authenticated")
     if claims.get("role") != "authenticated" or claims.get("is_anonymous"):
@@ -107,15 +133,14 @@ async def resolve_staff(token, oauth=True, allow_onboarding=False):
         if not session_id:
             raise challenge("A live staff session is required.")
         if session.bind.dialect.name == "postgresql":
-            from sqlalchemy import text
             try:
                 UUID(session_id)
                 UUID(claims["sub"])
             except (ValueError, TypeError, AttributeError):
                 raise challenge("Invalid staff session.")
             try:
-                active = await session.scalar(text("SELECT EXISTS (SELECT 1 FROM auth.sessions WHERE id = CAST(:sid AS uuid) AND user_id = CAST(:uid AS uuid) AND (not_after IS NULL OR not_after > now()))"), {"sid": session_id, "uid": claims["sub"]})
-            except SQLAlchemyError:
+                active = await active_supabase_session(session, session_id, claims["sub"])
+            except (SQLAlchemyError, ValueError):
                 raise HTTPException(503, "Staff session verification is unavailable. Contact the maintainer.")
             if not active:
                 raise challenge("This staff session has been revoked.")

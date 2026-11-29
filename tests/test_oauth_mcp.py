@@ -188,3 +188,33 @@ def test_mcp_origin_uses_explicit_hosts(monkeypatch):
     assert rpc(**{"Origin": "https://workspace.example.test"}).status_code == 200
     assert rpc(**{"Origin": "https://sak.example"}).status_code == 200
     assert rpc(**{"Origin": "https://sak-os.vercel.app"}).status_code == 403
+
+
+def test_neon_staff_sessions_require_a_separate_auth_database(monkeypatch):
+    monkeypatch.delenv("SUPABASE_AUTH_DATABASE_URL", raising=False)
+    crm_database = SimpleNamespace(bind=SimpleNamespace(url=SimpleNamespace(host="ep-firm.neon.tech")))
+    with pytest.raises(ValueError, match="separate staff session database"):
+        asyncio.run(oauth.active_supabase_session(crm_database, "session", "staff"))
+
+
+def test_staff_session_checks_the_configured_auth_database(monkeypatch):
+    monkeypatch.setenv("SUPABASE_AUTH_DATABASE_URL", "postgresql://auth.example.test/postgres")
+
+    class AuthConnection:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *error):
+            return None
+
+        async def scalar(self, statement, params):
+            assert "auth.sessions" in str(statement)
+            assert params == {"sid": "session", "uid": "staff"}
+            return True
+
+    def auth_engine(database_url):
+        assert database_url == "postgresql://auth.example.test/postgres"
+        return SimpleNamespace(connect=AuthConnection)
+
+    monkeypatch.setattr(oauth, "auth_database_engine", auth_engine)
+    assert asyncio.run(oauth.active_supabase_session(None, "session", "staff"))
