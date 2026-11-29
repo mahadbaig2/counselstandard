@@ -1,3 +1,9 @@
+# Counsel Standard product requirements
+
+The first release covers firm onboarding, staff invitations and roles, contacts, enquiries, website intake, a shared inbox, and optional reviewed assistance. Firm membership must govern access to business records, exports, search, tools, and provider activity. External messaging starts disabled until configured and verified for the firm. The [firm authorization notes](docs/product/firm-authorization.md) track implementation.
+
+The original pilot requirements follow for reference.
+
 # SAK OS CRM Product Requirements
 
 Version: 1.0  

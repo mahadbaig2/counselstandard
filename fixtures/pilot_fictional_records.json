@@ -58,6 +58,11 @@
       "is_test": true
     }
   ],
+  "firm_memberships": [
+    {"user_id": "usr-test-kashif-001", "organization_id": "org-fictional-sak-001", "role_id": "role-management"},
+    {"user_id": "usr-test-staff-001", "organization_id": "org-fictional-sak-001", "role_id": "role-intake"},
+    {"user_id": "usr-test-restricted-001", "organization_id": "org-fictional-sak-001", "role_id": "role-restricted-guest"}
+  ],
   "services": [
     {
       "id": "srv-pilot-consult-001",

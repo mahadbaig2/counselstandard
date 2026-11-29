@@ -111,3 +111,57 @@ def test_config_never_exposes_privileged_key(monkeypatch):
     assert client.get("/api/auth/config").status_code == 503
     monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_fictional")
     assert client.get("/api/auth/config").json()["publishableKey"] == "sb_publishable_fictional"
+
+
+def test_firm_context_requires_current_membership():
+    from apps.api.db.models import FirmMembership, Organization
+    from apps.api.db.session import AsyncSessionLocal
+
+    first_firm = "org-fictional-sak-001"
+    second_firm = "org-fictional-birch"
+    staff_id = "usr-test-staff-001"
+
+    async def create_second_firm():
+        async with AsyncSessionLocal() as session:
+            session.add(Organization(id=second_firm, name="Birch Legal", is_test=True))
+            session.add(FirmMembership(
+                organization_id=second_firm,
+                user_id=staff_id,
+                role_id="role-restricted-guest",
+            ))
+            await session.commit()
+
+    async def revoke_second_membership():
+        async with AsyncSessionLocal() as session:
+            await session.delete(await session.get(FirmMembership, (staff_id, second_firm)))
+            await session.commit()
+
+    def context(firm_id, subject="staff-auth-id"):
+        access = token(sub=subject, aud="authenticated", client_id=None)
+        return client.get(f"/api/firms/{firm_id}/context", headers={"Authorization": f"Bearer {access}"})
+
+    asyncio.run(create_second_firm())
+    second_path = f"/api/firms/{second_firm}/context"
+    assert client.get(second_path).status_code == 401
+    assert context(first_firm).json()["role_id"] == "role-intake"
+    selected = context(second_firm)
+    assert selected.status_code == 200
+    assert selected.json() == {
+        "organization_id": second_firm,
+        "name": "Birch Legal",
+        "role_id": "role-restricted-guest",
+    }
+    assert selected.headers["Cache-Control"] == "no-store"
+    denied = context(second_firm, "restricted-auth-id")
+    missing = context("org-does-not-exist", "restricted-auth-id")
+    assert denied.status_code == missing.status_code == 404
+    assert denied.json() == missing.json()
+    restricted_access = token(sub="restricted-auth-id", aud="authenticated", client_id=None)
+    visible = client.get("/api/firms", headers={"Authorization": f"Bearer {restricted_access}"})
+    assert visible.status_code == 200
+    assert [firm["organization_id"] for firm in visible.json()] == [first_firm]
+
+    asyncio.run(revoke_second_membership())
+    asyncio.run(init_db())
+    assert context(second_firm).status_code == 404
+    assert context(first_firm).status_code == 200

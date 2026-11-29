@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import hashlib
 from datetime import datetime, timezone
 from apps.api.db.models import (ApprovedKnowledge, Contact, ContactChannel, Conversation,
-                                ConversationMessage, Enquiry, Organization, Role, Service, User)
+                                ConversationMessage, Enquiry, FirmMembership, Organization, Role, Service, User)
 from apps.api.db.session import AsyncSessionLocal, Base, engine, settings
 
 
@@ -58,9 +58,11 @@ async def init_db(fixtures_path: str = "fixtures/pilot_fictional_records.json", 
                 ))
 
         # 3. Seed Users
+        new_user_ids = set()
         for u in data.get("users", []):
             existing = await session.get(User, u["id"])
             if not existing:
+                new_user_ids.add(u["id"])
                 session.add(User(
                     id=u["id"],
                     name=u["name"],
@@ -133,5 +135,11 @@ async def init_db(fixtures_path: str = "fixtures/pilot_fictional_records.json", 
                     version=e.get("version", 1),
                     is_test=e.get("is_test", True),
                 ))
+
+        # Explicit fixture memberships are inserted once. Revoking a membership
+        # must survive future application restarts.
+        for membership in data.get("firm_memberships", []):
+            if membership["user_id"] in new_user_ids:
+                session.add(FirmMembership(**membership))
 
         await session.commit()

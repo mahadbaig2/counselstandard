@@ -1,3 +1,7 @@
+# Counsel Standard
+
+Counsel Standard is a CRM for law firms under development. The application inherited a single-firm pilot. See [firm authorization and launch gaps](docs/product/firm-authorization.md) for current behavior. The material below describes the pilot and its former deployment.
+
 <p align="center">
   <img src="docs/assets/sak-os-banner.svg" alt="SAK OS — The connected legal workspace" width="100%" />
 </p>

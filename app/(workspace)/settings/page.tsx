@@ -3,7 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useStaff } from "../../components/staff-gate";
+import { request } from "../../lib/crm";
 import { getPresentationMode, setPresentationMode } from "../../lib/auth";
+
+type FirmMembership = { organization_id: string; name: string };
 
 export default function SettingsHubPage() {
   const { profile, testMode } = useStaff();
@@ -14,6 +17,21 @@ export default function SettingsHubPage() {
     sync();
     window.addEventListener("alder-presentation-mode-changed", sync);
     return () => window.removeEventListener("alder-presentation-mode-changed", sync);
+  }, []);
+
+  const [memberships, setMemberships] = useState<FirmMembership[]>();
+  const [membershipError, setMembershipError] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    request<FirmMembership[]>("/api/firms", { signal: controller.signal })
+      .then((firms) => {
+        if (!controller.signal.aborted) setMemberships(firms);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setMembershipError(true);
+      });
+    return () => controller.abort();
   }, []);
 
   const sections = [
@@ -100,6 +118,22 @@ export default function SettingsHubPage() {
           </p>
         </div>
       </div>
+
+      <section className="rounded-lg border border-[#DCE2EA] bg-white p-5" aria-labelledby="firm-memberships-title">
+        <h2 id="firm-memberships-title" className="text-base font-bold text-[#172334]">
+          Firm memberships
+        </h2>
+        <div className="mt-2 text-sm text-[#526174]" aria-live="polite">
+          {membershipError && <p>Could not load your firm memberships.</p>}
+          {!membershipError && !memberships && <p>Loading firm memberships…</p>}
+          {memberships?.length === 0 && <p>No firm memberships are assigned to this account.</p>}
+          {!!memberships?.length && (
+            <ul className="list-disc space-y-1 pl-5">
+              {memberships.map((firm) => <li key={firm.organization_id}>{firm.name}</li>)}
+            </ul>
+          )}
+        </div>
+      </section>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {sections.map((sec) => (

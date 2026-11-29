@@ -49,6 +49,14 @@ class User(Base):
     role = relationship("Role")
 
 
+class FirmMembership(Base):
+    __tablename__ = "firm_memberships"
+
+    user_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    organization_id = Column(String(64), ForeignKey("organizations.id", ondelete="CASCADE"), primary_key=True, index=True)
+    role_id = Column(String(64), ForeignKey("roles.id"), nullable=False)
+
+
 class StaffAccount(Base):
     """Private, administrator-owned binding shared by the web API and MCP."""
     __tablename__ = "staff_accounts"

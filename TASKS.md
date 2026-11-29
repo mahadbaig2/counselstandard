@@ -1,3 +1,9 @@
+# Counsel Standard delivery sequence
+
+Start with baseline verification and tenant authorization. Next, carry organization ownership through core records and shared operations, then ship onboarding, provider connections, WhatsApp, firm knowledge, and launch operations. Keep onboarding gated until two-firm isolation is verified across the CRM and its supporting services. See [firm authorization and release gaps](docs/product/firm-authorization.md).
+
+The original pilot milestones follow for reference.
+
 # SAK OS Build Tasks and Acceptance Gates
 
 Version: 1.0  

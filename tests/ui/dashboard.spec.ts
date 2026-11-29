@@ -425,3 +425,10 @@ test("lead record embeds WhatsApp with takeover, sending and incoming updates", 
   await expect(chat.getByRole("textbox", { name: "Message", exact: true })).toBeDisabled();
   await page.screenshot({ path: "test-results/enquiry-whatsapp-mobile.png", fullPage: true });
 });
+
+
+test("settings lists the signed-in staff member's fictional firm", async ({ page }) => {
+  await page.goto("/settings");
+  const memberships = page.getByRole("region", { name: "Firm memberships" });
+  await expect(memberships.getByRole("listitem")).toHaveText("SAK Law Chamber (Test Staging)");
+});

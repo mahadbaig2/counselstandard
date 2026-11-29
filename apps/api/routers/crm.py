@@ -13,7 +13,7 @@ from sqlalchemy import select, desc, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.db.models import (
-    Role, Service, StaffAccount, User, Contact, Enquiry, EnquiryDocument,
+    Role, Service, StaffAccount, User, Contact, Enquiry, EnquiryDocument, FirmMembership, Organization,
     AgentApproval, ProviderJob, ApprovedKnowledge, Conversation
 )
 from apps.api.core.oauth import challenge, resolve_staff
@@ -50,14 +50,19 @@ async def get_current_user(
     elif os.environ.get("ENVIRONMENT") == "test" and x_user_id:
         user_id = x_user_id
         test_user = await session.get(User, user_id)
-        if not test_user and user_id in {"usr-test-kashif-001", "usr-test-staff-001", "usr-test-restricted-001"}:
-            legacy_map = {
+        if not test_user:
+            # The browser demo and the default test fixture use different IDs.
+            fixture_aliases = {
                 "usr-test-kashif-001": "usr-alder-eleanor",
                 "usr-test-staff-001": "usr-alder-marcus",
                 "usr-test-restricted-001": "usr-alder-sophie",
+                "usr-alder-eleanor": "usr-test-kashif-001",
+                "usr-alder-marcus": "usr-test-staff-001",
+                "usr-alder-sophie": "usr-test-restricted-001",
             }
-            user_id = legacy_map[user_id]
-            test_user = await session.get(User, user_id)
+            if user_id in fixture_aliases:
+                user_id = fixture_aliases[user_id]
+                test_user = await session.get(User, user_id)
         if not test_user or not test_user.is_test:
             raise challenge()
     else:
@@ -154,6 +159,53 @@ async def intake_metrics_endpoint(
 @router.get("/me", response_model=CurrentUserContext)
 async def current_user_endpoint(user: CurrentUserContext = Depends(get_current_user)):
     return user
+
+
+class FirmContext(BaseModel):
+    organization_id: str
+    name: str
+    role_id: str
+
+
+def firm_context_query(user: CurrentUserContext):
+    if not user.onboarding_complete:
+        raise HTTPException(403, "Complete your profile onboarding first.")
+    return (
+        select(FirmMembership.organization_id, Organization.name, FirmMembership.role_id)
+        .join(Organization, Organization.id == FirmMembership.organization_id)
+        .where(FirmMembership.user_id == user.id)
+    )
+
+
+@router.get("/firms", response_model=list[FirmContext])
+async def list_firms(
+    response: Response,
+    user: CurrentUserContext = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> list[FirmContext]:
+    memberships = await session.execute(
+        firm_context_query(user).order_by(Organization.name, Organization.id)
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return [FirmContext(**row) for row in memberships.mappings()]
+
+
+@router.get("/firms/{organization_id}/context", response_model=FirmContext)
+async def get_firm_context(
+    organization_id: str,
+    response: Response,
+    user: CurrentUserContext = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> FirmContext:
+    result = await session.execute(
+        firm_context_query(user).where(FirmMembership.organization_id == organization_id)
+    )
+    row = result.mappings().one_or_none()
+    if row is None:
+        raise HTTPException(404, "Firm not found.", headers={"Cache-Control": "no-store"})
+
+    response.headers["Cache-Control"] = "no-store"
+    return FirmContext(**row)
 
 
 @router.get("/contacts")
