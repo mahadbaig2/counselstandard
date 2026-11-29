@@ -13,6 +13,17 @@ def connection_options(database_url: str, root_certificate: str | None = None):
     if url.get_backend_name() != "postgresql" and url.drivername != "postgres":
         return url, options
 
+    if url.host and url.host.endswith(".neon.tech"):
+        if url.query.get("sslmode") in {"disable", "allow", "prefer"}:
+            raise ValueError("Remote PostgreSQL connections must use verified TLS.")
+        # libpq supports the channel_binding parameter in Neon connection URLs.
+        certificate = root_certificate or url.query.get("sslrootcert") or "system"
+        url = url.set(drivername="postgresql+psycopg").update_query_dict(
+            {"sslmode": "verify-full", "sslrootcert": certificate}
+        )
+        options.update({"pool_size": 5, "max_overflow": 5, "pool_recycle": 1800})
+        return url, options
+
     url = url.set(drivername="postgresql+asyncpg")
     # Railway is a persistent process. Supabase session mode preserves the
     # prepared statements SQLAlchemy's asyncpg dialect needs between queries.

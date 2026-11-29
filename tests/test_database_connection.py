@@ -42,3 +42,15 @@ def test_local_postgres_can_use_plaintext_for_isolated_tests():
     url, options = connection_options("postgresql://test@127.0.0.1/db?sslmode=disable")
     assert "sslmode" not in url.query
     assert options["connect_args"]["ssl"] is False
+
+
+def test_neon_url_keeps_channel_binding_and_verifies_tls():
+    url, options = connection_options(
+        "postgresql://owner:example@ep-fictional.us-east-2.aws.neon.tech/neondb"
+        "?sslmode=require&channel_binding=require"
+    )
+    assert url.drivername == "postgresql+psycopg"
+    assert url.query["channel_binding"] == "require"
+    assert url.query["sslmode"] == "verify-full"
+    assert url.query["sslrootcert"] == "system"
+    assert options["pool_pre_ping"]
