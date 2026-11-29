@@ -7,7 +7,7 @@
 
 Counsel Standard is a subscription software product for law firms to manage enquiries, client communications, follow-ups, documents and early matter work in one accountable workspace. It should make a firm feel in control of its client relationships without requiring staff to learn a collection of disconnected tools. Its AI assistant helps staff find context, prepare work and execute permitted actions with human oversight.
 
-The starting point is the code in this repository, copied from the single-organisation SAK OS / Alder Legal pilot. **Only code is available.** No Counsel Standard production or staging accounts, Supabase project, Meta app, WhatsApp number, Composio account, provider connections, domain or deployment is configured. UI screens, seed data, tests and local mock flows are not evidence of a working commercial service. No production integration is called connected until a real end-to-end test proves it.
+The starting point is the code in this repository, copied from the single-organisation SAK OS / Alder Legal pilot. The user has supplied code, not verified Counsel Standard service configuration. The repository now includes an initial firm-membership boundary, a Neon Auth signup path, fictional per-account demo workspaces and a Neon/Render/Vercel staging configuration guide. These increments do not establish tenant-safe CRM records or a working commercial service. Meta, WhatsApp, Composio, customer provider connections and production deployment require separate configuration and live verification. UI screens, seed data, tests and local mock flows are not evidence of connected services.
 
 This PRD is the source of product scope and acceptance criteria. The existing README.md, TASKS.md, fixtures and old environment examples describe the earlier pilot and must be brought into line with this PRD during implementation. A proposed feature is not complete simply because a similar pilot path exists.
 
@@ -16,11 +16,11 @@ This PRD is the source of product scope and acceptance criteria. The existing RE
 | Area in repository | Existing starting point | Commercial gap |
 | --- | --- | --- |
 | Next.js workspace and FastAPI API | Enquiry, inbox, settings, automation and assistant UI; CRM routes and business logic | Replace SAK-specific copy, static metrics and single-firm assumptions; verify every real journey |
-| Postgres models and auth | Organisation model, staff roles, Supabase OAuth and pilot migrations | Firm membership, tenant-scoped tables/constraints, RLS, selected workspace and verified production auth |
+| Postgres models and auth | Organisation/staff models and initial firm-membership migration; inherited Supabase OAuth plus newer Neon Auth demo path | Tenant-scoped CRM tables/constraints, RLS, selected workspace, reconciled identity model and verified production auth |
 | Meta WhatsApp adapter and webhook | Single configured phone/token, webhook forwarding, messages and pilot controls | Counsel Standard Meta setup, embedded signup, firm-number routing, secure token lifecycle and two-firm tests |
 | Composio provider clients | Pilot Asana/SharePoint allowlist and fixed connected account/resource configuration | Per-firm OAuth, resource grants, status, revocation, reconciliation and verified provider operations |
 | AI graph, knowledge and MCP | Pilot prompts, knowledge retrieval, approvals and custom assistant integrations | Firm-scoped prompts/vectors/tools, independent consent, security review and actual client compatibility |
-| CI and tests | API tests, UI tests, lint/typecheck/build commands | Isolation, connector onboarding, failure recovery, billing and real-firm acceptance evidence |
+| CI and tests | API tests, UI tests, lint/typecheck/build commands; initial membership tests | Isolation across all record paths, connector onboarding, failure recovery, billing and real-firm acceptance evidence |
 
 This is an inventory of code paths, not a claim that any service is configured or fit for use by multiple firms.
 
@@ -224,7 +224,7 @@ Priority labels: **P0** blocks first sellable release; **P1** is the next planne
 
 ## 8. Core data and system architecture
 
-Keep the existing Next.js frontend and FastAPI backend as a modular application initially. Use Supabase Auth/Postgres and object storage if validated during setup; async workers process provider events and outbound jobs. Composio manages supported third-party authorizations and calls; WhatsApp uses Meta's platform directly. The product must work when the AI model is unavailable.
+Keep the existing Next.js frontend and FastAPI backend as a modular application initially. The current staging direction is Neon Postgres/Auth with Render API and Vercel frontend; reconcile inherited Supabase staff auth, migrations, vectors and MCP paths before adopting one production identity and storage architecture. The fictional SQLite demo is disposable and cannot host real firm data. Async workers process provider events and outbound jobs. Composio manages supported third-party authorizations and calls; WhatsApp uses Meta's platform directly. The product must work when the AI model is unavailable.
 
 | Entity | Required relationships and ownership |
 | --- | --- |
@@ -238,7 +238,7 @@ Keep the existing Next.js frontend and FastAPI backend as a modular application 
 | AgentRun / Approval / AuditEvent | Firm, actor, proposal version, decision and execution result |
 | Subscription / UsageEvent | Firm, entitlement, period, units, cost and billing state |
 
-**Migration invariant:** existing tables in apps/api/db/models.py and knowledge_private chunks are single-organisation oriented. Plan schema migrations with backfill, scoped constraints and RLS policies; review every router, SQL query, job, vector search, object path and provider callback before enabling a second firm. Legacy SAK data and seeded demo records require a separately owned migration or isolation plan, never an implicit production backfill. Document downgrade/rollback and backup restore before migration.
+**Migration invariant:** existing tables in apps/api/db/models.py and knowledge_private chunks are single-organisation oriented. The new membership lookup is only the first boundary; contacts, enquiries, jobs, provider events and retrieval remain pilot-wide. Plan schema migrations with backfill, scoped constraints and RLS policies; review every router, SQL query, job, vector search, object path and provider callback before enabling a second firm. Legacy SAK data and seeded demo records require a separately owned migration or isolation plan, never an implicit production backfill. Document downgrade/rollback and backup restore before migration.
 
 **Provider event path:** verify signature → resolve firm from trusted provider identifier → persist raw event metadata and idempotency key → queue scoped work → update records → reconcile delivery/external IDs → expose state and audit. Acknowledge provider delivery only after durable receipt, subject to provider retry contract.
 
@@ -295,7 +295,7 @@ Each stage ends with merged code, migrations, tests, setup/runbook updates and a
 
 ### Stage 1 — Infrastructure and tenant foundation
 
-- Create separate Counsel Standard development/staging/production projects for database/auth/storage, app/API/worker hosting, secrets, observability and email. Configure DNS, OAuth redirect domains and backups.
+- Validate the dedicated Neon/Render/Vercel staging guide with isolated fictional data, then create separate Counsel Standard production resources for database/auth/storage, app/API/worker hosting, secrets, observability and email. Configure DNS, OAuth redirect domains and backups; resolve inherited Supabase paths before customer onboarding.
 - Implement firm membership, role grants, workspace selection, schema migration/backfill, RLS and tenant-safe APIs, search, vectors, storage, jobs and audit. Replace hard-coded single-firm configuration.
 - **Gate:** automated and manual two-firm isolation, access-revocation, backup restore and migration rollback exercises pass before any real customer data.
 
