@@ -29,6 +29,9 @@ class Organization(Base):
     locale = Column(String(35), nullable=False, default="en", server_default="en")
     settings_version = Column(Integer, nullable=False, default=1, server_default="1")
     suspended_at = Column(DateTime(timezone=True), nullable=True)
+    country = Column(String(2), nullable=True)
+    business_hours = Column(JSON, nullable=False, default=dict, server_default="{}")
+    default_assignee = Column(String(64), ForeignKey("users.id"), nullable=True)
 
 
 class FirmSettingsAudit(Base):

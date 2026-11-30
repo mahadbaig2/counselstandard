@@ -340,7 +340,7 @@ export function FirmCrm({ firmId }: { firmId: string }) {
         </ul>}
       </section>
       {canWriteEnquiries && <FirmFollowup firmId={firmId} enquiries={enquiries}
-        canReview={capabilities.includes("firm:settings:write")} />}
+        canReview={capabilities.includes("firm:approvals:review") || capabilities.includes("firm:settings:write")} />}
       <FirmDocuments firmId={firmId}
         canUpload={canWriteEnquiries} canRestrict={capabilities.includes("firm:settings:write")}
         records={{

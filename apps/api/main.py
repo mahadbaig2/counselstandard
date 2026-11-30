@@ -26,6 +26,7 @@ from apps.api.routers.workspace_crm import router as workspace_crm_router
 from apps.api.routers.workspace_team import router as workspace_team_router
 from apps.api.routers.workspace_ai import router as workspace_ai_router
 from apps.api.routers.workspace_alerts import router as workspace_alerts_router
+from apps.api.routers.workspace_config import router as workspace_config_router
 from apps.api.routers.workspace_documents import router as workspace_documents_router
 from apps.api.routers.workspace_followup import router as workspace_followup_router
 from apps.api.routers.workspace_knowledge import router as workspace_knowledge_router
@@ -135,6 +136,7 @@ app.add_middleware(
 app.include_router(crm_router)
 app.include_router(firm_settings_router)
 app.include_router(workspaces_router)
+app.include_router(workspace_config_router)
 app.include_router(workspace_crm_router)
 app.include_router(workspace_team_router)
 app.include_router(workspace_website_router)

@@ -1,0 +1,18 @@
+# Counsel Standard — Release Evidence Log
+
+This log records verified code paths, automated test runs, and pending external/live verification gates per [PRD.md](../PRD.md) §12. Mocked tests verify code paths only and are **never** treated as live provider or production verification.
+
+## Milestone Verification Log
+
+| Milestone | Scope | Date | API Tests | Frontend Gate | Commit | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Baseline | Pre-execution baseline | 2026-11-30 | 210 passed | — | `38f0549` | Initial firm-scoped workspace preview |
+| M1 | Roles, suspension, firm settings, services, versioned templates | 2026-11-30 | 212 passed | `lint`, `typecheck`, `build` passed | Pending commit | Mocked Neon Auth session; local SQLite |
+
+## Requirement Evidence Matrix
+
+| Requirement | Status | Automated Coverage | Live / Staging Verification | Known Limits / Manual Dependencies |
+| --- | --- | --- | --- | --- |
+| TEN-01 (Memberships, roles, suspension, workspace selection) | Implemented | `tests/test_workspace_config.py`, `tests/test_workspace_registration.py` | Pending staging & two-firm check | Production Neon Auth & Postgres RLS rehearsal pending |
+| ORG-01 (Firm settings, locale, timezone, business hours, permissions) | Implemented | `tests/test_workspace_config.py`, `tests/test_firm_settings.py` | Pending staging | Domain/firm verification depends on target market |
+| ORG-02 (Services, versioned templates) | Implemented | `tests/test_workspace_config.py` | Pending staging | — |

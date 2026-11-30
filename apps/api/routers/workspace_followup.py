@@ -51,9 +51,13 @@ def base_query(organization_id):
 @router.get("")
 async def drafts(organization_id: str, session: Session, identity: Identity,
                  offset: Annotated[int, Query(ge=0)] = 0):
-    permissions = await scope(session, identity, organization_id, "firm:enquiries:write")
+    permissions = await scope(session, identity, organization_id, "firm:enquiries:read")
+    if ("firm:enquiries:write" not in permissions
+            and "firm:approvals:review" not in permissions
+            and "firm:settings:write" not in permissions):
+        raise HTTPException(403, "You do not have permission for this action.")
     query = base_query(organization_id)
-    if "firm:settings:write" not in permissions:
+    if "firm:approvals:review" not in permissions and "firm:settings:write" not in permissions:
         query = query.where(WorkspaceFollowupDraft.created_by == identity.user_id)
     rows = await session.execute(query.order_by(
         WorkspaceFollowupDraft.created_at.desc(), WorkspaceFollowupDraft.id,
@@ -86,7 +90,7 @@ async def create_draft(organization_id: str, data: DraftInput, session: Session,
 
 @router.patch("/{draft_id}/review")
 async def review(organization_id: str, draft_id: str, data: ReviewInput, session: Session, identity: Identity):
-    await scope(session, identity, organization_id, "firm:settings:write", write=True)
+    await scope(session, identity, organization_id, "firm:approvals:review", write=True)
     row = (await session.execute(base_query(organization_id).where(WorkspaceFollowupDraft.id == draft_id))).one_or_none()
     if row is None:
         raise HTTPException(404, "Draft not found.")

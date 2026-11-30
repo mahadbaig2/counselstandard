@@ -203,3 +203,42 @@ class WorkspaceAiSettings(Base):
 
     organization_id = Column(String(64), ForeignKey("organizations.id"), primary_key=True)
     enabled = Column(Boolean, nullable=False)
+
+
+class WorkspaceService(Base):
+    __tablename__ = "workspace_services"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "id"),
+        UniqueConstraint("organization_id", "code"),
+    )
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False)
+    code = Column(String(64), nullable=False)
+    name = Column(String(255), nullable=False)
+    active = Column(Boolean, nullable=False, default=True)
+    version = Column(Integer, nullable=False, default=1)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WorkspaceTemplate(Base):
+    __tablename__ = "workspace_templates"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "id"),
+        UniqueConstraint("organization_id", "supersedes_id"),
+        ForeignKeyConstraint(["organization_id", "supersedes_id"], ["workspace_templates.organization_id", "workspace_templates.id"]),
+    )
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False)
+    name = Column(String(255), nullable=False)
+    channel = Column(String(20), nullable=False)
+    body = Column(Text, nullable=False)
+    meta_template_name = Column(String(128))
+    language = Column(String(20), nullable=False, default="en")
+    version = Column(Integer, nullable=False, default=1)
+    supersedes_id = Column(String(36))
+    approved_by = Column(String(64), ForeignKey("users.id"))
+    approved_at = Column(DateTime(timezone=True))
+    created_by = Column(String(64), ForeignKey("users.id"), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)

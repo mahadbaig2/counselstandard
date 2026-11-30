@@ -13,7 +13,7 @@ from apps.api.core.workspace_identity import WorkspaceIdentity, workspace_identi
 from apps.api.db.models import FirmMembership, User
 from apps.api.db.session import get_db
 from apps.api.db.workspace_crm import WorkspaceAlert, WorkspaceContact, WorkspaceCrmAudit, WorkspaceEnquiry, WorkspaceMatter
-from apps.api.routers.workspaces import OWNER_ROLE, STAFF_ROLE, firm_access
+from apps.api.routers.workspaces import ADMIN_ROLE, LAWYER_ROLE, OWNER_ROLE, STAFF_ROLE, firm_access
 
 router = APIRouter(prefix="/api/workspaces/{organization_id}", tags=["workspace CRM"])
 Session = Annotated[AsyncSession, Depends(get_db)]
@@ -264,10 +264,13 @@ class MatterResult(BaseModel):
     status: Literal["pending_review", "open", "closed"]
 
 
+ASSIGNABLE_ROLES = (OWNER_ROLE, ADMIN_ROLE, LAWYER_ROLE, STAFF_ROLE)
+
+
 async def active_assignee(session, organization_id, user_id):
     return await session.scalar(select(User.id).join(FirmMembership, FirmMembership.user_id == User.id).where(
         FirmMembership.organization_id == organization_id, User.id == user_id, User.is_active.is_(True),
-        FirmMembership.role_id.in_((OWNER_ROLE, STAFF_ROLE)),
+        FirmMembership.role_id.in_(ASSIGNABLE_ROLES),
     ))
 
 
@@ -278,7 +281,7 @@ async def matter_assignees(organization_id: str, session: Session, identity: Ide
         FirmMembership, FirmMembership.user_id == User.id,
     ).where(
         FirmMembership.organization_id == organization_id, User.is_active.is_(True),
-        FirmMembership.role_id.in_((OWNER_ROLE, STAFF_ROLE)),
+        FirmMembership.role_id.in_(ASSIGNABLE_ROLES),
     ).order_by(User.name, User.id))
     return [{"id": row.id, "name": row.name} for row in members]
 

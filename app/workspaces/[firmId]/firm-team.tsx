@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Button } from "../../components/ui";
 
 type Team = {
-  members: { id: string; name: string; role: string }[];
+  members: { id: string; name: string; role: string; permissions?: string[] }[];
   invitations: { id: string; email: string; role: string; expires_at: string; accepted: boolean; revoked: boolean; expired: boolean }[];
 };
 
@@ -67,7 +67,12 @@ export function FirmTeam({ firmId }: { firmId: string }) {
     <h2 className="text-lg font-semibold">Team access</h2>
     {error && <p role="alert">{error}</p>}
     <ul className="divide-y">{team.members.map(member => <li key={member.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
-      <span>{member.name} · {member.role.replace("role-workspace-", "")}</span>
+      <div>
+        <span>{member.name} · {member.role.replace("role-workspace-", "")}</span>
+        {member.permissions && member.permissions.length > 0 && (
+          <p className="text-xs text-slate-600">Permissions: {member.permissions.join(", ")}</p>
+        )}
+      </div>
       {member.role !== "role-workspace-owner" && <Button disabled={busy} onClick={() => {
         if (window.confirm(`Revoke ${member.name}'s access to this firm?`)) {
           void change(`/team/${encodeURIComponent(member.id)}/revoke`, { method: "PATCH" });
@@ -79,7 +84,13 @@ export function FirmTeam({ firmId }: { firmId: string }) {
         <input id="invite-email" name="email" type="email" maxLength={255} required />
       </div>
       <div className="field"><label htmlFor="invite-role">Role</label>
-        <select id="invite-role" name="role"><option value="staff">Intake staff</option><option value="viewer">Viewer</option></select>
+        <select id="invite-role" name="role">
+          <option value="staff">Intake staff</option>
+          <option value="lawyer">Lawyer</option>
+          <option value="reviewer">Reviewer</option>
+          <option value="admin">Firm administrator</option>
+          <option value="viewer">Viewer</option>
+        </select>
       </div>
       <Button type="submit" disabled={busy}>Generate invite link</Button>
     </form>

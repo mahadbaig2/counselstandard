@@ -10,18 +10,27 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select, text, update
 
-from apps.api.db.models import FirmMembership, Organization, User, utcnow
+from apps.api.db.models import FirmMembership, Organization, Role, User, utcnow
 from apps.api.db.workspace_crm import WorkspaceEnquiry, WorkspaceInvitation
 from apps.api.routers.workspace_crm import Identity, Session, audit, scope
-from apps.api.routers.workspaces import OWNER_ROLE, active_firm, ensure_workspace_user
+from apps.api.routers.workspaces import (
+    ADMIN_ROLE, LAWYER_ROLE, OWNER_ROLE, REVIEWER_ROLE, STAFF_ROLE, VIEWER_ROLE,
+    active_firm, ensure_workspace_user,
+)
 
 router = APIRouter(prefix="/api/workspaces", tags=["workspace team"])
-TEAM_ROLES = {"staff": "role-workspace-staff", "viewer": "role-workspace-viewer"}
+TEAM_ROLES = {
+    "admin": ADMIN_ROLE,
+    "lawyer": LAWYER_ROLE,
+    "reviewer": REVIEWER_ROLE,
+    "staff": STAFF_ROLE,
+    "viewer": VIEWER_ROLE,
+}
 
 
 class InvitationInput(BaseModel):
     email: str = Field(max_length=255)
-    role: Literal["staff", "viewer"]
+    role: Literal["admin", "lawyer", "reviewer", "staff", "viewer"]
 
     @field_validator("email")
     @classmethod
@@ -39,8 +48,9 @@ class InvitationSecret(BaseModel):
 @router.get("/{organization_id}/team")
 async def list_team(organization_id: str, session: Session, identity: Identity):
     await active_firm(session, identity, organization_id, "firm:team:manage")
-    members = (await session.execute(select(User.id, User.name, FirmMembership.role_id)
+    members = (await session.execute(select(User.id, User.name, FirmMembership.role_id, Role.permissions)
         .join(FirmMembership, FirmMembership.user_id == User.id)
+        .join(Role, Role.id == FirmMembership.role_id)
         .where(FirmMembership.organization_id == organization_id)
         .order_by(User.name, User.id))).all()
     invitations = (await session.scalars(select(WorkspaceInvitation)
@@ -48,7 +58,7 @@ async def list_team(organization_id: str, session: Session, identity: Identity):
         .order_by(WorkspaceInvitation.created_at.desc(), WorkspaceInvitation.id).limit(50))).all()
     now = utcnow()
     return {
-        "members": [{"id": row.id, "name": row.name, "role": row.role_id} for row in members],
+        "members": [{"id": row.id, "name": row.name, "role": row.role_id, "permissions": row.permissions or []} for row in members],
         "invitations": [{
             "id": row.id, "email": row.email, "role": row.role_id,
             "expires_at": row.expires_at, "accepted": row.accepted_at is not None,

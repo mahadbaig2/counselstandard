@@ -3,11 +3,19 @@
 import Link from "next/link";
 import { FirmKnowledge } from "./firm-knowledge";
 import { FirmCrm } from "./firm-crm";
+import { FirmSettingsPanel } from "./firm-settings";
 import { FirmTeam } from "./firm-team";
 import { FirmWebsiteIntake } from "./firm-website-intake";
 import { useEffect, useState } from "react";
 
-type Firm = { name: string; jurisdiction: string; timezone: string; locale: string; currency: string };
+type Firm = {
+  name: string;
+  jurisdiction: string | null;
+  country?: string | null;
+  timezone: string;
+  locale: string;
+  currency: string | null;
+};
 
 export function FirmWorkspace({ firmId }: { firmId: string }) {
   const [firm, setFirm] = useState<Firm | null>(null);
@@ -31,7 +39,7 @@ export function FirmWorkspace({ firmId }: { firmId: string }) {
       <h1 className="text-2xl font-semibold">{firm.name}</h1>
       <p>Firm workspace preview. Use fictional data only.</p>
       <dl className="grid gap-4 sm:grid-cols-2">
-        <div><dt>Country</dt><dd>{firm.jurisdiction}</dd></div>
+        <div><dt>Country</dt><dd>{firm.country ?? firm.jurisdiction}</dd></div>
         <div><dt>Time zone</dt><dd>{firm.timezone}</dd></div>
         <div><dt>Locale</dt><dd>{firm.locale}</dd></div>
         <div><dt>Currency</dt><dd>{firm.currency}</dd></div>
@@ -39,6 +47,7 @@ export function FirmWorkspace({ firmId }: { firmId: string }) {
     </section>}
     {firm && <FirmCrm key={firmId} firmId={firmId} />}
     {firm && <FirmKnowledge key={firmId} firmId={firmId} />}
+    {firm && <FirmSettingsPanel key={`settings-${firmId}`} firmId={firmId} onFirmUpdated={setFirm} />}
     {firm && <FirmTeam key={firmId} firmId={firmId} />}
     {firm && <FirmWebsiteIntake key={firmId} firmId={firmId} />}
   </main>;

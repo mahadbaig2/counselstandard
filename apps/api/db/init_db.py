@@ -31,6 +31,12 @@ async def init_db(fixtures_path: str = "fixtures/demo_fictional_records.json", s
                 await conn.exec_driver_sql("ALTER TABLE organizations ADD COLUMN settings_version integer NOT NULL DEFAULT 1")
             if "suspended_at" not in columns:
                 await conn.exec_driver_sql("ALTER TABLE organizations ADD COLUMN suspended_at datetime")
+            if "country" not in columns:
+                await conn.exec_driver_sql("ALTER TABLE organizations ADD COLUMN country varchar(2)")
+            if "business_hours" not in columns:
+                await conn.exec_driver_sql("ALTER TABLE organizations ADD COLUMN business_hours text NOT NULL DEFAULT '{}'")
+            if "default_assignee" not in columns:
+                await conn.exec_driver_sql("ALTER TABLE organizations ADD COLUMN default_assignee varchar(64)")
             contact_columns = {row[1] for row in await conn.exec_driver_sql("PRAGMA table_info(workspace_contacts)")}
             if contact_columns and "version" not in contact_columns:
                 await conn.exec_driver_sql("ALTER TABLE workspace_contacts ADD COLUMN version integer NOT NULL DEFAULT 1")
