@@ -105,6 +105,7 @@ class WorkspaceWebsiteIntake(Base):
     consent_text = Column(Text, nullable=False)
     version = Column(Integer, nullable=False)
     enabled = Column(Boolean, nullable=False)
+    assigned_user_id = Column(String(64), ForeignKey("users.id"))
 
 
 class WorkspaceKnowledge(Base):
@@ -149,3 +150,29 @@ class WorkspaceDocument(Base):
     contact_id = Column(String(36))
     enquiry_id = Column(String(36))
     matter_id = Column(String(36))
+
+
+class WorkspaceAlert(Base):
+    __tablename__ = "workspace_alerts"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "id"),
+        ForeignKeyConstraint(["organization_id", "enquiry_id"], ["workspace_enquiries.organization_id", "workspace_enquiries.id"]),
+    )
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), nullable=False)
+    enquiry_id = Column(String(36), nullable=False)
+    recipient_id = Column(String(64), ForeignKey("users.id"))
+    kind = Column(String(40), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WorkspaceAlertReceipt(Base):
+    __tablename__ = "workspace_alert_receipts"
+    __table_args__ = (
+        ForeignKeyConstraint(["organization_id", "alert_id"], ["workspace_alerts.organization_id", "workspace_alerts.id"]),
+    )
+
+    organization_id = Column(String(64), primary_key=True)
+    alert_id = Column(String(36), primary_key=True)
+    user_id = Column(String(64), ForeignKey("users.id"), primary_key=True)

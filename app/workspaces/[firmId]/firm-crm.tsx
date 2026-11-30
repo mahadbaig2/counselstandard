@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { FirmAlerts } from "./firm-alerts";
 import { FirmDocuments } from "./firm-documents";
 import { Button } from "../../components/ui";
 
@@ -37,6 +38,8 @@ export function FirmCrm({ firmId }: { firmId: string }) {
   const base = `/api/firm-workspaces/${encodeURIComponent(firmId)}`;
   const [overview, setOverview] = useState<Overview | null>(null);
   const [contacts, setContacts] = useState<Contact[] | null>(null);
+  const [focusedEnquiry, setFocusedEnquiry] = useState<Enquiry | null>(null);
+  const focusPanel = useRef<HTMLDivElement>(null);
   const [queue, setQueue] = useState<keyof typeof queues>("all");
   const [enquiries, setEnquiries] = useState<Enquiry[] | null>(null);
   const [matters, setMatters] = useState<Matter[]>([]);
@@ -76,6 +79,19 @@ export function FirmCrm({ firmId }: { firmId: string }) {
     });
     return () => controller.abort();
   }, [base, queue]);
+
+  useEffect(() => {
+    if (focusedEnquiry) focusPanel.current?.focus();
+  }, [focusedEnquiry]);
+
+  async function openEnquiry(id: string) {
+    setError("");
+    try {
+      setFocusedEnquiry(await workspaceRequest<Enquiry>(base + "/enquiries/" + encodeURIComponent(id)));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to open enquiry.");
+    }
+  }
 
   async function refreshOverview() {
     try {
@@ -189,6 +205,14 @@ export function FirmCrm({ firmId }: { firmId: string }) {
       </dl>
       <p className="text-sm">Counts as of <time dateTime={overview.generated_at}>{new Date(overview.generated_at).toLocaleString()}</time></p>
     </section>}
+    {canWriteEnquiries && <FirmAlerts firmId={firmId} openEnquiry={id => void openEnquiry(id)} />}
+    {focusedEnquiry && <div ref={focusPanel} tabIndex={-1} className="space-y-2 rounded-lg border border-slate-200 bg-white p-5">
+      <h2 className="text-lg font-semibold">Enquiry details</h2>
+      <p className="whitespace-pre-wrap">{focusedEnquiry.original_request}</p>
+      <p className="capitalize">{focusedEnquiry.stage}</p>
+      {focusedEnquiry.next_action && <p>{focusedEnquiry.next_action}</p>}
+      <Button type="button" onClick={() => setFocusedEnquiry(null)}>Close enquiry details</Button>
+    </div>}
     {contacts && enquiries && <>
       <div className="grid gap-5 md:grid-cols-2">
         <section className="rounded-lg border border-slate-200 bg-white p-5">

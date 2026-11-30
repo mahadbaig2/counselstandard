@@ -11,8 +11,8 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl, StringConstraints
 from sqlalchemy import func, select
 
 from apps.api.db.models import Organization
-from apps.api.db.workspace_crm import WorkspaceContact, WorkspaceEnquiry, WorkspaceWebsiteIntake
-from apps.api.routers.workspace_crm import Identity, Session, ShortText, scope, set_firm_scope
+from apps.api.db.workspace_crm import WorkspaceAlert, WorkspaceContact, WorkspaceEnquiry, WorkspaceWebsiteIntake
+from apps.api.routers.workspace_crm import Identity, Session, ShortText, active_assignee, scope, set_firm_scope
 
 router = APIRouter(prefix="/api/workspaces/{organization_id}/website-intake", tags=["website intake"])
 ConsentText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
@@ -23,11 +23,13 @@ class IntakeConfig(BaseModel):
     consent_text: ConsentText
     enabled: bool
     version: int = Field(ge=1)
+    assigned_user_id: str | None
 
 
 class RotateIntake(BaseModel):
     consent_text: ConsentText
     expected_version: int = Field(ge=0)
+    assigned_user_id: str | None = Field(default=None, min_length=1, max_length=64)
 
 
 class Submission(BaseModel):
@@ -53,6 +55,8 @@ async def rotate(organization_id: str, data: RotateIntake, session: Session, ide
     config = await session.get(WorkspaceWebsiteIntake, organization_id)
     if data.expected_version != (config.version if config else 0):
         raise HTTPException(409, "Reload the intake settings before rotating the token.")
+    if data.assigned_user_id and not await active_assignee(session, organization_id, data.assigned_user_id):
+        raise HTTPException(422, "Choose an active firm member who can manage enquiries.")
     token = secrets.token_urlsafe(32)
     if config is None:
         config = WorkspaceWebsiteIntake(organization_id=organization_id)
@@ -61,6 +65,7 @@ async def rotate(organization_id: str, data: RotateIntake, session: Session, ide
     config.version = data.expected_version + 1
     config.consent_text = data.consent_text
     config.enabled = True
+    config.assigned_user_id = data.assigned_user_id
     await session.commit()
     return {**IntakeConfig.model_validate(config).model_dump(), "token": token}
 
@@ -119,13 +124,19 @@ async def submit(
     contact = WorkspaceContact(organization_id=organization_id, full_name=data.full_name, email=data.email)
     session.add(contact)
     await session.flush()
+    assignee = config.assigned_user_id
+    if assignee and not await active_assignee(session, organization_id, assignee):
+        assignee = None
     enquiry = WorkspaceEnquiry(
         organization_id=organization_id, contact_id=contact.id,
         original_request=data.original_request, source_channel="website",
         request_key="website:" + secrets.token_hex(24), request_hash=fingerprint,
         website_submission_id=data.submission_id, website_source_url=source_url,
-        website_consent_text=config.consent_text, next_action="Review website submission",
+        website_consent_text=config.consent_text, next_action="Review website submission", assigned_user_id=assignee,
     )
     session.add(enquiry)
+    await session.flush()
+    session.add(WorkspaceAlert(organization_id=organization_id, enquiry_id=enquiry.id,
+                               recipient_id=assignee, kind="website_received"))
     await session.commit()
     return {"submission_id": data.submission_id}

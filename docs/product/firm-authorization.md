@@ -57,3 +57,7 @@ Firm staff can register fictional UTF-8 text files up to 256 KiB and optionally 
 ## Enquiry queues
 
 Firm owners and intake staff can assign enquiries to active firm owners or intake staff and set deadlines. The queue offers Assigned to me, Unassigned, and Overdue filters for open work. The firm overview counts all open work, including enquiries beyond the first results page. Removing a staff membership unassigns their open enquiries and advances their versions so stale edits are rejected.
+
+## Staff notifications
+
+Website intake can route new enquiries and their alerts to an active default assignee. With no eligible assignee, enquiries enter the unassigned queue and alerts are visible to intake staff and owners. Reassigning an open enquiry alerts its new assignee. Staff can open the enquiry directly from an alert and mark the alert as read independently. Alerts are stored with the enquiry update and are shown in the workspace inbox.

@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from apps.api.core.workspace_identity import WorkspaceIdentity, workspace_identity
 from apps.api.db.models import FirmMembership, User
 from apps.api.db.session import get_db
-from apps.api.db.workspace_crm import WorkspaceContact, WorkspaceCrmAudit, WorkspaceEnquiry, WorkspaceMatter
+from apps.api.db.workspace_crm import WorkspaceAlert, WorkspaceContact, WorkspaceCrmAudit, WorkspaceEnquiry, WorkspaceMatter
 from apps.api.routers.workspaces import OWNER_ROLE, STAFF_ROLE, firm_access
 
 router = APIRouter(prefix="/api/workspaces/{organization_id}", tags=["workspace CRM"])
@@ -167,6 +167,17 @@ async def create_enquiry(
     return enquiry
 
 
+@router.get("/enquiries/{enquiry_id}", response_model=EnquiryResult)
+async def read_enquiry(organization_id: str, enquiry_id: str, session: Session, identity: Identity):
+    await scope(session, identity, organization_id, "firm:enquiries:read")
+    enquiry = await session.scalar(select(WorkspaceEnquiry).where(
+        WorkspaceEnquiry.organization_id == organization_id, WorkspaceEnquiry.id == enquiry_id,
+    ))
+    if enquiry is None:
+        raise HTTPException(404, "Enquiry not found.")
+    return enquiry
+
+
 @router.patch("/enquiries/{enquiry_id}", response_model=EnquiryResult)
 async def update_enquiry(
     organization_id: str, enquiry_id: str, data: EnquiryUpdate, session: Session, identity: Identity,
@@ -181,6 +192,7 @@ async def update_enquiry(
         raise HTTPException(422, "Choose an active firm member who can manage enquiries.")
     if data.due_at:
         changes["due_at"] = data.due_at.astimezone(timezone.utc)
+    previous_assignee = before.assigned_user_id
     old = EnquiryResult.model_validate(before).model_dump(mode="json", include=set(changes) | {"version"})
     result = await session.execute(update(WorkspaceEnquiry).where(
         *predicate, WorkspaceEnquiry.version == data.version,
@@ -190,6 +202,9 @@ async def update_enquiry(
     enquiry = result.scalar_one_or_none()
     if enquiry is None:
         raise HTTPException(409, "This enquiry changed. Reload before saving.")
+    if enquiry.assigned_user_id and enquiry.assigned_user_id != previous_assignee:
+        session.add(WorkspaceAlert(organization_id=organization_id, enquiry_id=enquiry.id,
+                                   recipient_id=enquiry.assigned_user_id, kind="enquiry_assigned"))
     audit(session, organization_id, identity, enquiry.id, "enquiry.updated", {
         "before": old,
         "after": EnquiryResult.model_validate(enquiry).model_dump(mode="json", include=set(changes) | {"version"}),

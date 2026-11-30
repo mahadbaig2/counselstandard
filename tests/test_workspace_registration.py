@@ -165,6 +165,7 @@ def test_workspace_invitations_bind_to_verified_email_and_revoke_access(monkeypa
         assert [row["version"] for row in client.get(knowledge, headers=viewer).json()] == [1]
         assert client.patch(knowledge + "/" + revision.json()["id"] + "/approve", headers=owner, json=dates).status_code == 200
         assert [row["version"] for row in client.get(knowledge, headers=viewer).json()] == [2]
+        assert client.get(root + "/alerts", headers=viewer).status_code == 403
         assert client.get(root + "/contacts", headers=viewer).json() == []
         assert client.post(root + "/contacts", headers=viewer, json={"full_name": "Fictional"}).status_code == 403
         assert client.post(root + "/invitations", headers=viewer, json=payload).status_code == 403
@@ -243,10 +244,26 @@ def test_website_intake_routes_to_one_firm_and_rejects_token_replay_after_rotati
         overview = client.get(root + "/overview", headers=owner).json()
         assert overview["unassigned_enquiries"] == 0 and overview["overdue_enquiries"] == 1
 
+        alerts = client.get(root + "/alerts", headers=owner).json()
+        assert {alert["kind"] for alert in alerts} == {"website_received", "enquiry_assigned"}
+        assert len(alerts) == 2
+        website_alert = next(alert for alert in alerts if alert["kind"] == "website_received")
+        read = root + "/alerts/" + website_alert["id"] + "/read"
+        assert client.get(root + "/alerts", headers=other).status_code == 404
+        assert client.patch(read, headers=other).status_code == 404
+        assert client.get(enquiry_path, headers=owner).json() == assigned.json()
+        assert client.get(enquiry_path, headers=other).status_code == 404
+        assert client.patch(read, headers=owner).json() == {"read": True}
+        assert client.patch(read, headers=owner).json() == {"read": True}
+        assert [alert["kind"] for alert in client.get(root + "/alerts", headers=owner).json()] == ["enquiry_assigned"]
         next_token = client.post(settings + "/rotate", headers=owner,
-                                 json={**config, "expected_version": 1}).json()["token"]
+                                 json={**config, "expected_version": 1, "assigned_user_id": assignee}).json()["token"]
         assert client.post(settings + "/submissions", headers=token, json=submission).status_code == 404
         assert client.post(settings + "/submissions", headers={"X-Intake-Token": next_token},
                            json={**submission, "submission_id": "fictional-002"}).status_code == 409
+        assert client.post(settings + "/submissions", headers={"X-Intake-Token": next_token},
+                           json={**submission, "submission_id": "fictional-002", "consent_version": 2}).status_code == 202
+        mine = client.get(root + "/enquiries?queue=mine", headers=owner).json()
+        assert {row["website_submission_id"] for row in mine} == {"fictional-001", "fictional-002"}
         assert client.patch(settings + "/disable", headers=owner).json()["enabled"] is False
         assert client.post(settings + "/submissions", headers={"X-Intake-Token": next_token}, json=submission).status_code == 404
