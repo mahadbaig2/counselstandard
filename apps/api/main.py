@@ -34,6 +34,7 @@ from apps.api.routers.workspace_followup import router as workspace_followup_rou
 from apps.api.routers.workspace_knowledge import router as workspace_knowledge_router
 from apps.api.routers.workspace_operations import router as workspace_operations_router
 from apps.api.routers.workspace_website import router as workspace_website_router
+from apps.api.routers.workspace_whatsapp import router as workspace_whatsapp_router, webhook_router as workspace_whatsapp_webhook_router
 from apps.api.db.session import engine
 from apps.mcp.server import router as mcp_router
 from apps.api.core.oauth import router as oauth_router
@@ -153,6 +154,8 @@ app.include_router(workspace_crm_details_router)
 app.include_router(workspace_data_ops_router)
 app.include_router(workspace_team_router)
 app.include_router(workspace_website_router)
+app.include_router(workspace_whatsapp_router)
+app.include_router(workspace_whatsapp_webhook_router)
 app.include_router(workspace_knowledge_router)
 app.include_router(workspace_documents_router)
 app.include_router(workspace_alerts_router)
@@ -180,7 +183,8 @@ async def private_api_responses(request, call_next):
     elif os.environ.get("FIRM_WORKSPACES_ENABLED") == "true":
         path = request.url.path
         if (path.startswith(("/api/", "/mcp")) and
-                path != "/api/workspaces" and not path.startswith("/api/workspaces/")):
+                path != "/api/workspaces" and not path.startswith("/api/workspaces/") and
+                path != "/api/webhooks/meta/workspace"):
             return JSONResponse({"detail": "This route is unavailable in firm mode."}, status_code=403)
     try:
         response = await call_next(request)

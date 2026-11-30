@@ -81,10 +81,12 @@ class Settings(BaseModel):
     composio_webhook_secret: Optional[str] = None
     composio_asana_trigger_slug: Optional[str] = None
     meta_webhook_app_secret: Optional[str] = None
+    meta_app_secret: Optional[str] = None
     meta_webhook_verify_token: Optional[str] = None
     meta_workflow_dispatch_token: Optional[str] = None
     meta_outbound_enabled: bool = False
     meta_graph_api_version: Optional[str] = None
+    meta_graph_version: str = "v23.0"
     meta_access_token: Optional[str] = None
     meta_media_host_suffixes: str = "lookaside.fbsbx.com,.fbcdn.net"
     whatsapp_public_intake_enabled: bool = False
@@ -305,11 +307,13 @@ def load_settings(env_override: Optional[dict] = None) -> Settings:
         knowledge_sharepoint_paths=env.get("KNOWLEDGE_SHAREPOINT_PATHS", "[]"),
         composio_webhook_secret=env.get("COMPOSIO_WEBHOOK_SECRET"),
         composio_asana_trigger_slug=env.get("COMPOSIO_ASANA_TRIGGER_SLUG"),
-        meta_webhook_app_secret=env.get("META_WEBHOOK_APP_SECRET"),
+        meta_webhook_app_secret=env.get("META_WEBHOOK_APP_SECRET") or env.get("META_APP_SECRET"),
+        meta_app_secret=env.get("META_APP_SECRET") or env.get("META_WEBHOOK_APP_SECRET"),
         meta_webhook_verify_token=env.get("META_WEBHOOK_VERIFY_TOKEN"),
         meta_workflow_dispatch_token=env.get("META_WORKFLOW_DISPATCH_TOKEN"),
         meta_outbound_enabled=env.get("META_OUTBOUND_ENABLED", "false").lower() == "true",
         meta_graph_api_version=env.get("META_GRAPH_API_VERSION"),
+        meta_graph_version=env.get("META_GRAPH_VERSION") or env.get("META_GRAPH_API_VERSION") or "v23.0",
         meta_access_token=env.get("META_ACCESS_TOKEN"),
         meta_media_host_suffixes=env.get("META_MEDIA_HOST_SUFFIXES", "lookaside.fbsbx.com,.fbcdn.net"),
         whatsapp_public_intake_enabled=env.get("WHATSAPP_PUBLIC_INTAKE_ENABLED", "false").lower() == "true",

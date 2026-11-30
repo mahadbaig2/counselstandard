@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { FirmKnowledge } from "./firm-knowledge";
 import { FirmCrm } from "./firm-crm";
+import { FirmInbox } from "./firm-inbox";
+import { FirmIntegrations } from "./firm-integrations";
 import { FirmOperations } from "./firm-operations";
 import { FirmSettingsPanel } from "./firm-settings";
 import { FirmTeam } from "./firm-team";
@@ -47,7 +49,9 @@ export function FirmWorkspace({ firmId }: { firmId: string }) {
       </dl>
     </section>}
     {firm && <FirmCrm key={firmId} firmId={firmId} />}
+    {firm && <FirmInbox key={`inbox-${firmId}`} firmId={firmId} />}
     {firm && <FirmKnowledge key={firmId} firmId={firmId} />}
+    {firm && <FirmIntegrations key={`int-${firmId}`} firmId={firmId} />}
     {firm && <FirmSettingsPanel key={`settings-${firmId}`} firmId={firmId} onFirmUpdated={setFirm} />}
     {firm && <FirmOperations key={`ops-${firmId}`} firmId={firmId} />}
     {firm && <FirmTeam key={firmId} firmId={firmId} />}

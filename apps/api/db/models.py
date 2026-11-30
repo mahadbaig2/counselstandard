@@ -32,6 +32,8 @@ class Organization(Base):
     country = Column(String(2), nullable=True)
     business_hours = Column(JSON, nullable=False, default=dict, server_default="{}")
     default_assignee = Column(String(64), ForeignKey("users.id"), nullable=True)
+    auto_ack_enabled = Column(Boolean, nullable=False, default=False, server_default="false")
+    auto_ack_template_id = Column(String(36), nullable=True)
 
 
 class FirmSettingsAudit(Base):

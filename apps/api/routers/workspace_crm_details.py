@@ -9,9 +9,9 @@ from sqlalchemy import or_, select, update
 
 from apps.api.db.models import utcnow
 from apps.api.db.workspace_crm import (
-    WorkspaceContact, WorkspaceContactMergeProposal, WorkspaceCrmAudit,
+    WorkspaceContact, WorkspaceContactMergeProposal, WorkspaceConversation, WorkspaceCrmAudit,
     WorkspaceDocument, WorkspaceEnquiry, WorkspaceFollowupDraft,
-    WorkspaceMatter, WorkspaceMatterEvidence, WorkspaceOrganisation,
+    WorkspaceMatter, WorkspaceMatterEvidence, WorkspaceMessage, WorkspaceOrganisation,
 )
 from apps.api.routers.workspace_crm import (
     ContactResult, Identity, MatterResult, Session, ShortText, audit, scope,
@@ -288,6 +288,24 @@ async def enquiry_timeline(organization_id: str, enquiry_id: str, session: Sessi
             "record_id": draft.id,
             "details": {"enquiry_version": draft.enquiry_version, "decision": draft.decision},
         })
+    conv_ids = (await session.scalars(select(WorkspaceConversation.id).where(
+        WorkspaceConversation.organization_id == organization_id,
+        WorkspaceConversation.enquiry_id == enquiry_id,
+    ))).all()
+    if conv_ids:
+        wa_messages = (await session.scalars(select(WorkspaceMessage).where(
+            WorkspaceMessage.organization_id == organization_id,
+            WorkspaceMessage.conversation_id.in_(conv_ids),
+        ))).all()
+        for msg in wa_messages:
+            events.append({
+                "timestamp": _utc(msg.created_at),
+                "kind": "whatsapp_message",
+                "action": f"whatsapp.{msg.direction}",
+                "actor_id": msg.author_id or "contact",
+                "record_id": msg.id,
+                "details": {"status": msg.status, "template_name": msg.template_name},
+            })
     events.sort(key=lambda item: (item["timestamp"], item["kind"], item["record_id"]))
     return events
 

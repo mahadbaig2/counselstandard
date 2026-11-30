@@ -37,6 +37,10 @@ async def init_db(fixtures_path: str = "fixtures/demo_fictional_records.json", s
                 await conn.exec_driver_sql("ALTER TABLE organizations ADD COLUMN business_hours text NOT NULL DEFAULT '{}'")
             if "default_assignee" not in columns:
                 await conn.exec_driver_sql("ALTER TABLE organizations ADD COLUMN default_assignee varchar(64)")
+            if "auto_ack_enabled" not in columns:
+                await conn.exec_driver_sql("ALTER TABLE organizations ADD COLUMN auto_ack_enabled boolean NOT NULL DEFAULT 0")
+            if "auto_ack_template_id" not in columns:
+                await conn.exec_driver_sql("ALTER TABLE organizations ADD COLUMN auto_ack_template_id varchar(36)")
             contact_columns = {row[1] for row in await conn.exec_driver_sql("PRAGMA table_info(workspace_contacts)")}
             if contact_columns:
                 for col_name, col_sql in (

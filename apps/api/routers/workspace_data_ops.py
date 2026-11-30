@@ -14,7 +14,7 @@ from sqlalchemy import select
 from apps.api.db.models import FirmSettingsAudit, utcnow
 from apps.api.db.workspace_crm import (
     WorkspaceClosureRequest, WorkspaceContact, WorkspaceCrmAudit, WorkspaceDocument,
-    WorkspaceEnquiry, WorkspaceExport, WorkspaceMatter, WorkspaceOrganisation,
+    WorkspaceEnquiry, WorkspaceExport, WorkspaceMatter, WorkspaceMessage, WorkspaceOrganisation,
 )
 from apps.api.routers.workspace_crm import (
     Identity, Session, audit, normalize_email, normalize_phone, scope,
@@ -82,6 +82,9 @@ async def create_export(organization_id: str, session: Session, identity: Identi
     docs = (await session.scalars(select(WorkspaceDocument).where(
         WorkspaceDocument.organization_id == organization_id,
     ))).all()
+    messages = (await session.scalars(select(WorkspaceMessage).where(
+        WorkspaceMessage.organization_id == organization_id,
+    ).order_by(WorkspaceMessage.created_at, WorkspaceMessage.id))).all()
     crm_audit = (await session.scalars(select(WorkspaceCrmAudit).where(
         WorkspaceCrmAudit.organization_id == organization_id,
     ).order_by(WorkspaceCrmAudit.created_at, WorkspaceCrmAudit.id))).all()
@@ -123,7 +126,11 @@ async def create_export(organization_id: str, session: Session, identity: Identi
             "contact_id": row.contact_id, "enquiry_id": row.enquiry_id, "matter_id": row.matter_id,
             "created_at": _iso(row.created_at),
         } for row in docs],
-        "messages": [],
+        "messages": [{
+            "id": row.id, "conversation_id": row.conversation_id, "direction": row.direction,
+            "body": row.body, "status": row.status, "template_name": row.template_name,
+            "created_at": _iso(row.created_at),
+        } for row in messages],
         "audit": [
             *[{
                 "id": row.id, "kind": "crm", "entity_id": row.entity_id, "actor_id": row.actor_id,

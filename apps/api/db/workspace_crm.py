@@ -419,3 +419,85 @@ class WorkspaceJob(Base):
     grant_id = Column(String(36))
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WorkspaceWhatsappRouting(Base):
+    __tablename__ = "workspace_whatsapp_routing"
+
+    phone_number_id = Column(String(100), primary_key=True)
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False)
+    connection_id = Column(String(36), nullable=False)
+    waba_id = Column(String(100), nullable=False)
+    active = Column(Boolean, nullable=False, default=True)
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WorkspaceConversation(Base):
+    __tablename__ = "workspace_conversations"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "id"),
+        UniqueConstraint("organization_id", "connection_id", "wa_id"),
+        ForeignKeyConstraint(
+            ["organization_id", "connection_id"],
+            ["workspace_provider_connections.organization_id", "workspace_provider_connections.id"],
+        ),
+        ForeignKeyConstraint(["organization_id", "contact_id"], ["workspace_contacts.organization_id", "workspace_contacts.id"]),
+        ForeignKeyConstraint(["organization_id", "enquiry_id"], ["workspace_enquiries.organization_id", "workspace_enquiries.id"]),
+    )
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False)
+    connection_id = Column(String(36), nullable=False)
+    contact_id = Column(String(36), nullable=False)
+    enquiry_id = Column(String(36))
+    wa_id = Column(String(64), nullable=False)
+    assigned_user_id = Column(String(64), ForeignKey("users.id"))
+    human_takeover = Column(Boolean, nullable=False, default=False)
+    contact_match = Column(String(20), nullable=False, default="matched")
+    last_inbound_at = Column(DateTime(timezone=True))
+    unread_count = Column(Integer, nullable=False, default=0)
+    version = Column(Integer, nullable=False, default=1)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WorkspaceMessage(Base):
+    __tablename__ = "workspace_messages"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "provider_message_id"),
+        UniqueConstraint("organization_id", "idempotency_key"),
+        ForeignKeyConstraint(
+            ["organization_id", "conversation_id"],
+            ["workspace_conversations.organization_id", "workspace_conversations.id"],
+        ),
+    )
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), nullable=False)
+    conversation_id = Column(String(36), nullable=False)
+    direction = Column(String(10), nullable=False)
+    body = Column(Text)
+    media = Column(JSON)
+    provider_message_id = Column(String(255))
+    status = Column(String(20), nullable=False, default="queued")
+    author_id = Column(String(64), ForeignKey("users.id"))
+    template_name = Column(String(128))
+    idempotency_key = Column(String(255))
+    error = Column(Text)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WorkspaceConversationNote(Base):
+    __tablename__ = "workspace_conversation_notes"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "conversation_id"],
+            ["workspace_conversations.organization_id", "workspace_conversations.id"],
+        ),
+    )
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), nullable=False)
+    conversation_id = Column(String(36), nullable=False)
+    author_id = Column(String(64), ForeignKey("users.id"), nullable=False)
+    body = Column(Text, nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
