@@ -72,8 +72,8 @@ def test_document_filing_recovery_and_integrity(monkeypatch, existing, mismatch)
 def test_signed_whatsapp_upload_queues_original_before_ocr_failure(monkeypatch):
     from apps.api.modules import meta_client, document_ocr
     from apps.api.modules.baidu_ocr import OCRFailure
-    from apps.api.modules.intake_service import process_one_event, NeedsReview
-    from apps.api.db.models import ProviderEvent
+    from apps.api.modules.intake_service import process_one_event
+    from apps.api.db.models import ConversationMessage, ProviderEvent
     from tests.test_agent_architecture import payload, signed_post
     sender = '923' + str(uuid4().int)[:9]
     settings = configure(monkeypatch, cpu_ocr=True, sender=sender)
@@ -81,7 +81,11 @@ def test_signed_whatsapp_upload_queues_original_before_ocr_failure(monkeypatch):
     message_id = 'wamid.' + uuid4().hex
     content = b'%PDF synthetic original'
     async def download(*args): return content
-    async def extract(*args): raise OCRFailure('Synthetic unreadable scan')
+    extraction_attempts = []
+
+    async def extract(*args):
+        extraction_attempts.append(args)
+        raise OCRFailure('Synthetic unreadable scan')
     monkeypatch.setattr(meta_client, 'download_media', download)
     monkeypatch.setattr(document_ocr, 'extract_text', extract)
     asyncio.run(init_db())
@@ -92,9 +96,12 @@ def test_signed_whatsapp_upload_queues_original_before_ocr_failure(monkeypatch):
             event = await session.scalar(select(ProviderEvent).where(ProviderEvent.resource_id == message_id))
             jobs = (await session.scalars(select(ProviderJob).where(ProviderJob.operation == 'extract_media'))).all()
             job = next(row for row in jobs if row.payload.get('event_id') == event.id)
-            for _ in range(2):
-                with pytest.raises(NeedsReview, match='unreadable'):
-                    await _run_job(session, job, settings)
+            await _run_job(session, job, settings)
+            message = await session.scalar(select(ConversationMessage).where(
+                ConversationMessage.provider_message_id == message_id))
+            assert message.state == "unreadable"
+            await _run_job(session, job, settings)
+            assert len(extraction_attempts) == 1
             docs = (await session.scalars(select(EnquiryDocument).where(EnquiryDocument.source_id == message_id))).all()
             assert len(docs) == 1
             filing_job = await session.scalar(select(ProviderJob).where(ProviderJob.job_key == f'whatsapp-file:{docs[0].id}'))

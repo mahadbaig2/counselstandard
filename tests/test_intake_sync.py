@@ -11,6 +11,7 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from apps.api.core.config import load_settings
 from apps.api.db.init_db import init_db
@@ -144,8 +145,21 @@ def test_composio_webhook_verifies_signature_account_and_task(monkeypatch):
     asyncio.run(mark_done())
 
 
-def test_synthetic_task_creates_one_enquiry_and_provider_links(monkeypatch):
-    asyncio.run(init_db())
+@pytest.fixture
+def isolated_worker_database(tmp_path, monkeypatch):
+    # These tests drain a worker queue, so unrelated jobs from the rest of the suite must be absent.
+    database = (tmp_path / "provider-jobs.db").as_posix()
+    engine = create_async_engine("sqlite+aiosqlite:///" + database)
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    monkeypatch.setattr(intake_service, "AsyncSessionLocal", factory)
+    try:
+        asyncio.run(init_db(database_engine=engine, session_factory=factory))
+        yield factory
+    finally:
+        asyncio.run(engine.dispose())
+
+
+def test_synthetic_task_creates_one_enquiry_and_provider_links(monkeypatch, isolated_worker_database):
     settings = _settings(monkeypatch)
     gid = str(uuid.uuid4().int)[:16]
     task = _task(gid)
@@ -179,14 +193,14 @@ def test_synthetic_task_creates_one_enquiry_and_provider_links(monkeypatch):
     monkeypatch.setattr(intake_service, "SharePointClient", FakeSharePoint)
 
     async def run():
-        async with AsyncSessionLocal() as session:
+        async with isolated_worker_database() as session:
             await intake_service.capture_asana_events(session, [_event(gid), _event(gid)], PROJECT)
         assert await intake_service.process_one_event(settings)
         assert not await intake_service.process_one_event(settings)
         assert await intake_service.process_one_job(settings)
         assert await intake_service.process_one_job(settings)
         assert await intake_service.process_one_job(settings)
-        async with AsyncSessionLocal() as session:
+        async with isolated_worker_database() as session:
             enquiries = (await session.execute(select(Enquiry).where(Enquiry.display_id == f"TEST-ENQ-ASANA-{gid}"))).scalars().all()
             links = (await session.execute(select(ProviderLink).where(ProviderLink.enquiry_id == enquiries[0].id))).scalars().all()
             assert len(enquiries) == 1
@@ -195,7 +209,7 @@ def test_synthetic_task_creates_one_enquiry_and_provider_links(monkeypatch):
             assert enquiries[0].next_action_due.isoformat().startswith("2026-10-14T10:30:00")
             assert {x.provider for x in links} == {"asana", "sharepoint"}
             assert all(x.sync_state == "synced" for x in links)
-        async with AsyncSessionLocal() as session:
+        async with isolated_worker_database() as session:
             await intake_service.capture_asana_events(session, [_event(gid)], PROJECT)
         assert not await intake_service.process_one_event(settings)
 
@@ -203,8 +217,7 @@ def test_synthetic_task_creates_one_enquiry_and_provider_links(monkeypatch):
     assert writes == [(gid, "crm-id-field", f"TEST-ENQ-ASANA-{gid}")]
 
 
-def test_synthetic_attachment_is_copied_once_and_linked_to_source(monkeypatch):
-    asyncio.run(init_db())
+def test_synthetic_attachment_is_copied_once_and_linked_to_source(monkeypatch, isolated_worker_database):
     settings = _settings(monkeypatch)
     gid = str(uuid.uuid4().int)[:16]
     attachment_gid = str(uuid.uuid4().int)[:16]
@@ -246,14 +259,14 @@ def test_synthetic_attachment_is_copied_once_and_linked_to_source(monkeypatch):
     monkeypatch.setattr(intake_service, "SharePointClient", FakeSharePoint)
 
     async def run():
-        async with AsyncSessionLocal() as session:
+        async with isolated_worker_database() as session:
             await intake_service.import_asana_task(session, _task(gid), settings)
             enquiry = (await session.execute(select(Enquiry).where(
                 Enquiry.display_id == f"TEST-ENQ-ASANA-{gid}"))).scalars().one()
             enquiry_id = enquiry.id
         for _ in range(20):
             processed = await intake_service.process_one_job(settings)
-            async with AsyncSessionLocal() as session:
+            async with isolated_worker_database() as session:
                 synced = (await session.execute(select(EnquiryDocument).where(
                     EnquiryDocument.source_id == attachment_gid,
                     EnquiryDocument.state == "synced"))).scalars().first()
@@ -269,7 +282,7 @@ def test_synthetic_attachment_is_copied_once_and_linked_to_source(monkeypatch):
                 break
         else:
             assert False, "synthetic attachment job was not processed"
-        async with AsyncSessionLocal() as session:
+        async with isolated_worker_database() as session:
             document = (await session.execute(select(EnquiryDocument).where(
                 EnquiryDocument.source_id == attachment_gid))).scalars().one()
             assert document.state == "synced"
