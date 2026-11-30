@@ -5,6 +5,8 @@ import { Button } from "../../components/ui";
 
 type Contact = { id: string; full_name: string; email: string | null; phone: string | null };
 type Enquiry = { id: string; contact_id: string; original_request: string; next_action: string | null; stage: string; version: number };
+type Matter = { id: string; enquiry_id: string; reference: string; evidence_reference: string | null; status: string };
+type Assignee = { id: string; name: string };
 const stages = ["new", "contacted", "qualified", "closed"];
 
 async function workspaceRequest<T>(url: string, init?: RequestInit): Promise<T> {
@@ -18,6 +20,8 @@ export function FirmCrm({ firmId }: { firmId: string }) {
   const base = `/api/firm-workspaces/${encodeURIComponent(firmId)}`;
   const [contacts, setContacts] = useState<Contact[] | null>(null);
   const [enquiries, setEnquiries] = useState<Enquiry[] | null>(null);
+  const [matters, setMatters] = useState<Matter[]>([]);
+  const [assignees, setAssignees] = useState<Assignee[]>([]);
   const [capabilities, setCapabilities] = useState<string[]>([]);
   const canWriteContacts = capabilities.includes("firm:contacts:write");
   const canWriteEnquiries = capabilities.includes("firm:enquiries:write");
@@ -32,11 +36,18 @@ export function FirmCrm({ firmId }: { firmId: string }) {
       workspaceRequest<Contact[]>(base + "/contacts", { signal: controller.signal }),
       workspaceRequest<Enquiry[]>(base + "/enquiries", { signal: controller.signal }),
       workspaceRequest<string[]>(base + "/capabilities", { signal: controller.signal }),
-    ]).then(([contactRows, enquiryRows, permissions]) => {
+      workspaceRequest<Matter[]>(base + "/matters", { signal: controller.signal }),
+    ]).then(async ([contactRows, enquiryRows, permissions, matterRows]) => {
+      const members = permissions.includes("firm:enquiries:write")
+        ? await workspaceRequest<Assignee[]>(base + "/matter-assignees", { signal: controller.signal })
+        : [];
+
       if (!controller.signal.aborted) {
         setContacts(contactRows);
         setEnquiries(enquiryRows);
         setCapabilities(permissions);
+        setMatters(matterRows);
+        setAssignees(members);
       }
     }).catch((cause) => {
       if (!controller.signal.aborted) setError(cause.message);
@@ -74,6 +85,46 @@ export function FirmCrm({ firmId }: { firmId: string }) {
       setNotice("Saved.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function convert(event: FormEvent<HTMLFormElement>, enquiry: Enquiry) {
+    event.preventDefault();
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const matter = await workspaceRequest<Matter>(base + "/enquiries/" + encodeURIComponent(enquiry.id) + "/matter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...fields, enquiry_version: enquiry.version, evidence_reference: fields.evidence_reference || null }),
+      });
+      setMatters(rows => [matter, ...rows.filter(row => row.id !== matter.id)]);
+      setNotice("Matter created for review.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to create the matter.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function changeMatterStatus(matter: Matter, status: "open" | "closed") {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const updated = await workspaceRequest<Matter>(base + "/matters/" + encodeURIComponent(matter.id), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      setMatters(rows => rows.map(row => row.id === updated.id ? updated : row));
+      setNotice("Matter status updated.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to update the matter.");
     } finally {
       setBusy(false);
     }
@@ -126,6 +177,31 @@ export function FirmCrm({ firmId }: { firmId: string }) {
               <div className="field"><label htmlFor={`action-${enquiry.id}`}>Next action</label><input id={`action-${enquiry.id}`} name="next_action" defaultValue={enquiry.next_action ?? ""} maxLength={255} /></div>
               <Button type="submit" disabled={busy}>Save enquiry</Button>
             </form> : <p className="capitalize">{enquiry.stage}{enquiry.next_action && <> · <span className="normal-case">{enquiry.next_action}</span></>}</p>}
+            {canWriteEnquiries && enquiry.stage === "qualified" && !matters.some(matter => matter.enquiry_id === enquiry.id) && <details>
+              <summary className="cursor-pointer font-medium">Convert to matter</summary>
+              <form className="space-y-2 pt-2" onSubmit={event => void convert(event, enquiry)}>
+                <label className="field">Responsible team member<select name="responsible_user_id" required>
+                  <option value="">Choose a team member</option>
+                  {assignees.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}
+                </select></label>
+                <label className="field">Matter reference<input name="reference" maxLength={255} required /></label>
+                <label className="field">Evidence reference<input name="evidence_reference" maxLength={255} /></label>
+                <p>Confirm the responsible lawyer and retain any conflict or engagement evidence separately.</p>
+                <Button type="submit" disabled={busy}>Create matter for review</Button>
+              </form>
+            </details>}
+          </li>)}
+        </ul>}
+      </section>
+      <section className="rounded-lg border border-slate-200 bg-white p-5">
+        <h2 className="mb-4 text-lg font-semibold">Matters</h2>
+        {!matters.length ? <p>No matters yet.</p> : <ul className="divide-y">
+          {matters.map(matter => <li className="space-y-1 py-3" key={matter.id}>
+            <h3 className="font-semibold">{matter.reference}</h3>
+            <p className="capitalize">{matter.status.replaceAll("_", " ")}</p>
+            {matter.evidence_reference && <p>Evidence reference {matter.evidence_reference}</p>}
+            {canWriteEnquiries && matter.status === "pending_review" && <Button type="button" disabled={busy} onClick={() => void changeMatterStatus(matter, "open")}>Mark open</Button>}
+            {canWriteEnquiries && matter.status === "open" && <Button type="button" disabled={busy} onClick={() => void changeMatterStatus(matter, "closed")}>Close matter</Button>}
           </li>)}
         </ul>}
       </section>

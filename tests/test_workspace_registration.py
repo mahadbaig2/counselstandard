@@ -67,6 +67,30 @@ def test_neon_workspace_registration_is_persistent_and_isolated(monkeypatch):
         assert client.patch(root_a + "/enquiries/" + initial["id"], headers=alice, json=update).json()["version"] == 2
         assert client.patch(root_a + "/enquiries/" + initial["id"], headers=alice, json=update).status_code == 409
 
+        conversion = root_a + "/enquiries/" + initial["id"] + "/matter"
+        assignee = client.get(root_a + "/matter-assignees", headers=alice).json()[0]["id"]
+        other_assignee = client.get(root_b + "/matter-assignees", headers=bob).json()[0]["id"]
+        draft = {"responsible_user_id": assignee, "reference": "TEST-MATTER-1", "enquiry_version": 2}
+        assert client.post(conversion, headers=alice, json=draft).status_code == 409
+        assert client.patch(root_a + "/enquiries/" + initial["id"], headers=alice,
+                            json={"stage": "qualified", "version": 2}).status_code == 200
+        assert client.post(conversion, headers=alice, json=draft).status_code == 409
+        draft["enquiry_version"] = 3
+        assert client.post(conversion, headers=alice, json={**draft, "responsible_user_id": other_assignee}).status_code == 422
+        assert client.post(conversion, headers=bob, json=draft).status_code == 404
+        converted = client.post(conversion, headers=alice, json=draft)
+        assert converted.status_code == 201, converted.text
+        assert converted.json()["status"] == "pending_review"
+        assert client.post(conversion, headers=alice, json=draft).json() == converted.json()
+        assert client.post(conversion, headers=alice, json={**draft, "reference": "DIFFERENT"}).status_code == 409
+        assert client.get(root_a + "/matters", headers=alice).json() == [converted.json()]
+        assert client.get(root_b + "/matters", headers=bob).json() == []
+        matter_path = "/matters/" + converted.json()["id"]
+        assert client.patch(root_b + matter_path, headers=bob, json={"status": "open"}).status_code == 404
+        assert client.patch(root_a + matter_path, headers=alice, json={"status": "closed"}).status_code == 409
+        assert client.patch(root_a + matter_path, headers=alice, json={"status": "open"}).json()["status"] == "open"
+        assert client.patch(root_a + matter_path, headers=alice, json={"status": "closed"}).json()["status"] == "closed"
+
     with TestClient(app) as client:
         assert client.get("/api/workspaces", headers=alice).json() == [first]
 

@@ -16,6 +16,7 @@ from apps.api.routers.firm_settings import FirmSettings, FirmSettingsFields, ser
 router = APIRouter(prefix="/api/workspaces", tags=["firm workspaces"])
 IDENTITY_ROLE = "role-workspace-identity"
 OWNER_ROLE = "role-workspace-owner"
+STAFF_ROLE = "role-workspace-staff"
 OWNER_PERMISSIONS = ["firm:settings:write", "firm:contacts:read", "firm:contacts:write",
                      "firm:enquiries:read", "firm:enquiries:write", "firm:team:manage"]
 
@@ -85,7 +86,7 @@ async def ensure_workspace_user(session, identity):
     await session.execute(insert(Role).values([
         {"id": IDENTITY_ROLE, "name": "Workspace identity", "permissions": []},
         {"id": OWNER_ROLE, "name": "Firm owner", "permissions": OWNER_PERMISSIONS},
-        {"id": "role-workspace-staff", "name": "Intake staff", "permissions": ["firm:contacts:read", "firm:contacts:write", "firm:enquiries:read", "firm:enquiries:write"]},
+        {"id": STAFF_ROLE, "name": "Intake staff", "permissions": ["firm:contacts:read", "firm:contacts:write", "firm:enquiries:read", "firm:enquiries:write"]},
         {"id": "role-workspace-viewer", "name": "Viewer", "permissions": ["firm:contacts:read", "firm:enquiries:read"]},
     ]).on_conflict_do_nothing(index_elements=[Role.id]))
     await session.execute(insert(User).values(

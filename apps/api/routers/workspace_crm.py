@@ -10,9 +10,10 @@ from sqlalchemy import or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.core.workspace_identity import WorkspaceIdentity, workspace_identity
+from apps.api.db.models import FirmMembership, User
 from apps.api.db.session import get_db
-from apps.api.db.workspace_crm import WorkspaceContact, WorkspaceCrmAudit, WorkspaceEnquiry
-from apps.api.routers.workspaces import active_firm
+from apps.api.db.workspace_crm import WorkspaceContact, WorkspaceCrmAudit, WorkspaceEnquiry, WorkspaceMatter
+from apps.api.routers.workspaces import OWNER_ROLE, STAFF_ROLE, active_firm
 
 router = APIRouter(prefix="/api/workspaces/{organization_id}", tags=["workspace CRM"])
 Session = Annotated[AsyncSession, Depends(get_db)]
@@ -165,3 +166,104 @@ async def update_enquiry(
     })
     await session.commit()
     return enquiry
+
+
+class MatterInput(BaseModel):
+    responsible_user_id: Annotated[str, StringConstraints(min_length=1, max_length=64)]
+    reference: ShortText
+    evidence_reference: ShortText | None = None
+    enquiry_version: int = Field(ge=1)
+
+
+class MatterResult(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    enquiry_id: str
+    responsible_user_id: str
+    reference: str
+    evidence_reference: str | None
+    status: Literal["pending_review", "open", "closed"]
+
+
+@router.get("/matter-assignees", response_model=list[dict[str, str]])
+async def matter_assignees(organization_id: str, session: Session, identity: Identity):
+    await scope(session, identity, organization_id, "firm:enquiries:write")
+    members = await session.execute(select(User.id, User.name).join(
+        FirmMembership, FirmMembership.user_id == User.id,
+    ).where(
+        FirmMembership.organization_id == organization_id, User.is_active.is_(True),
+        FirmMembership.role_id.in_((OWNER_ROLE, STAFF_ROLE)),
+    ).order_by(User.name, User.id))
+    return [{"id": row.id, "name": row.name} for row in members]
+
+
+@router.get("/matters", response_model=list[MatterResult])
+async def matters(organization_id: str, session: Session, identity: Identity, offset: int = Query(0, ge=0)):
+    await scope(session, identity, organization_id, "firm:enquiries:read")
+    return (await session.scalars(select(WorkspaceMatter).where(
+        WorkspaceMatter.organization_id == organization_id,
+    ).order_by(WorkspaceMatter.created_at.desc(), WorkspaceMatter.id).offset(offset).limit(50))).all()
+
+
+@router.post("/enquiries/{enquiry_id}/matter", response_model=MatterResult, status_code=201)
+async def convert_enquiry(
+    organization_id: str, enquiry_id: str, data: MatterInput, session: Session, identity: Identity,
+):
+    await scope(session, identity, organization_id, "firm:enquiries:write", write=True)
+    enquiry = await session.scalar(select(WorkspaceEnquiry).where(
+        WorkspaceEnquiry.organization_id == organization_id, WorkspaceEnquiry.id == enquiry_id,
+    ))
+    if enquiry is None:
+        raise HTTPException(404, "Enquiry not found.")
+    fields = data.model_dump(exclude={"enquiry_version"})
+    existing = await session.scalar(select(WorkspaceMatter).where(
+        WorkspaceMatter.organization_id == organization_id, WorkspaceMatter.enquiry_id == enquiry_id,
+    ))
+    if existing is not None:
+        if any(getattr(existing, field) != value for field, value in fields.items()):
+            raise HTTPException(409, "This enquiry already has a matter.")
+        return existing
+    if enquiry.version != data.enquiry_version or enquiry.stage != "qualified":
+        raise HTTPException(409, "Refresh and qualify the enquiry before converting it.")
+    assignee = await session.scalar(select(User.id).join(FirmMembership, FirmMembership.user_id == User.id).where(
+        FirmMembership.organization_id == organization_id, User.id == data.responsible_user_id, User.is_active.is_(True),
+        FirmMembership.role_id.in_((OWNER_ROLE, STAFF_ROLE)),
+    ))
+    if assignee is None:
+        raise HTTPException(422, "Choose an active firm member who can manage enquiries.")
+    if await session.scalar(select(WorkspaceMatter.id).where(
+        WorkspaceMatter.organization_id == organization_id, WorkspaceMatter.reference == data.reference,
+    )):
+        raise HTTPException(409, "This firm already uses that matter reference.")
+    matter = WorkspaceMatter(organization_id=organization_id, enquiry_id=enquiry_id, **fields)
+    session.add(matter)
+    await session.flush()
+    audit(session, organization_id, identity, matter.id, "matter.created", {"enquiry_id": enquiry_id})
+    await session.commit()
+    return matter
+
+
+class MatterStatusUpdate(BaseModel):
+    status: Literal["open", "closed"]
+
+
+@router.patch("/matters/{matter_id}", response_model=MatterResult)
+async def change_matter_status(
+    organization_id: str, matter_id: str, data: MatterStatusUpdate, session: Session, identity: Identity,
+):
+    await scope(session, identity, organization_id, "firm:enquiries:write", write=True)
+    matter = await session.scalar(select(WorkspaceMatter).where(
+        WorkspaceMatter.organization_id == organization_id, WorkspaceMatter.id == matter_id,
+    ))
+    if matter is None:
+        raise HTTPException(404, "Matter not found.")
+    if matter.status == data.status:
+        return matter
+    expected = {"open": "pending_review", "closed": "open"}[data.status]
+    if matter.status != expected:
+        raise HTTPException(409, "This matter status transition is unavailable.")
+    matter.status = data.status
+    audit(session, organization_id, identity, matter.id, "matter.status_updated", {"from": expected, "to": data.status})
+    await session.commit()
+    return matter

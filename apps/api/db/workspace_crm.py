@@ -25,6 +25,7 @@ class WorkspaceEnquiry(Base):
     __table_args__ = (
         ForeignKeyConstraint(["organization_id", "contact_id"], ["workspace_contacts.organization_id", "workspace_contacts.id"]),
         UniqueConstraint("organization_id", "request_key"),
+        UniqueConstraint("organization_id", "id"),
         Index("ix_workspace_enquiries_firm_created", "organization_id", "created_at"),
     )
 
@@ -67,3 +68,21 @@ class WorkspaceInvitation(Base):
     revoked_at = Column(DateTime(timezone=True))
     accepted_at = Column(DateTime(timezone=True))
     accepted_by = Column(String(64), ForeignKey("users.id"))
+
+
+class WorkspaceMatter(Base):
+    __tablename__ = "workspace_matters"
+    __table_args__ = (
+        ForeignKeyConstraint(["organization_id", "enquiry_id"], ["workspace_enquiries.organization_id", "workspace_enquiries.id"]),
+        UniqueConstraint("organization_id", "enquiry_id"),
+        UniqueConstraint("organization_id", "reference"),
+    )
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), nullable=False)
+    enquiry_id = Column(String(36), nullable=False)
+    responsible_user_id = Column(String(64), ForeignKey("users.id"), nullable=False)
+    reference = Column(String(255), nullable=False)
+    evidence_reference = Column(String(255))
+    status = Column(String(40), nullable=False, default="pending_review")
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
