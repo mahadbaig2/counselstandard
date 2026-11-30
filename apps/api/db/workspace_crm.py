@@ -204,16 +204,21 @@ class WorkspaceDocument(Base):
         ForeignKeyConstraint(["organization_id", "contact_id"], ["workspace_contacts.organization_id", "workspace_contacts.id"]),
         ForeignKeyConstraint(["organization_id", "enquiry_id"], ["workspace_enquiries.organization_id", "workspace_enquiries.id"]),
         ForeignKeyConstraint(["organization_id", "matter_id"], ["workspace_matters.organization_id", "workspace_matters.id"]),
+        ForeignKeyConstraint(["organization_id", "supersedes_id"], ["workspace_documents.organization_id", "workspace_documents.id"]),
     )
 
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False)
     filename = Column(String(255), nullable=False)
+    mime_type = Column(String(100), nullable=False, default="text/plain")
     original = deferred(Column(LargeBinary, nullable=False))
     sha256 = Column(String(64), nullable=False)
     uploaded_by = Column(String(64), ForeignKey("users.id"), nullable=False)
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
     access_category = Column(String(20), nullable=False)
+    version = Column(Integer, nullable=False, default=1)
+    supersedes_id = Column(String(36))
+    scan_status = Column(String(20), nullable=False, default="pending")
     contact_id = Column(String(36))
     enquiry_id = Column(String(36))
     matter_id = Column(String(36))
@@ -270,6 +275,52 @@ class WorkspaceAiSettings(Base):
 
     organization_id = Column(String(64), ForeignKey("organizations.id"), primary_key=True)
     enabled = Column(Boolean, nullable=False)
+    ai_monthly_budget = Column(Integer, nullable=False, default=1000)
+
+
+class WorkspaceDocumentText(Base):
+    __tablename__ = "workspace_document_text"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "document_id", "source"),
+        ForeignKeyConstraint(["organization_id", "document_id"], ["workspace_documents.organization_id", "workspace_documents.id"]),
+    )
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False)
+    document_id = Column(String(36), nullable=False)
+    source = Column(String(20), nullable=False)
+    text = Column(Text, nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WorkspaceKnowledgeChunk(Base):
+    __tablename__ = "workspace_knowledge_chunks"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False)
+    source_type = Column(String(20), nullable=False)
+    source_id = Column(String(36), nullable=False)
+    version = Column(Integer, nullable=False, default=1)
+    chunk_text = Column(Text, nullable=False)
+    access_category = Column(String(20), nullable=False, default="firm")
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WorkspaceAgentRun(Base):
+    __tablename__ = "workspace_agent_runs"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False)
+    actor_id = Column(String(64), ForeignKey("users.id"), nullable=False)
+    kind = Column(String(40), nullable=False)
+    model = Column(String(128), nullable=False)
+    input_tokens = Column(Integer, nullable=False, default=0)
+    output_tokens = Column(Integer, nullable=False, default=0)
+    cost_estimate = Column(Integer, nullable=False, default=0)
+    latency_ms = Column(Integer, nullable=False, default=0)
+    outcome = Column(String(20), nullable=False)
+    error = Column(String(500))
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
 
 
 class WorkspaceService(Base):

@@ -3,9 +3,19 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "../../components/ui";
 
-type Document = { id: string; filename: string; sha256: string; access_category: string };
+type Document = {
+  id: string;
+  filename: string;
+  mime_type?: string;
+  sha256: string;
+  access_category: string;
+  version?: number;
+  scan_status?: string;
+};
 type RecordOption = { id: string; label: string };
 type Records = Record<"contact" | "enquiry" | "matter", RecordOption[]>;
+
+const MAX_BYTES = 10 * 1024 * 1024;
 
 export function FirmDocuments({ firmId, records, canUpload, canRestrict }: {
   firmId: string; records: Records; canUpload: boolean; canRestrict: boolean;
@@ -37,14 +47,16 @@ export function FirmDocuments({ firmId, records, canUpload, canRestrict }: {
     const file = fields.get("original");
     setError("");
     setNotice("");
-    if (!(file instanceof File) || !file.size || file.size > 256 * 1024) {
-      setError("Choose a non-empty text file up to 256 KiB.");
+    if (!(file instanceof File) || !file.size || file.size > MAX_BYTES) {
+      setError("Choose a non-empty file (.txt, .pdf, .docx, .png, .jpeg) up to 10 MB.");
       return;
     }
     setBusy(true);
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
-      const original = btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(""));
+      let binary = "";
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      const original = btoa(binary);
       const response = await fetch(base, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -77,14 +89,18 @@ export function FirmDocuments({ firmId, records, canUpload, canRestrict }: {
     {documents?.length === 0 && <p>No documents on this page.</p>}
     {documents && <ul className="divide-y">{documents.map(document => <li className="py-2" key={document.id}>
       <a className="font-medium underline" href={base + "/" + document.id + "/original"} download>{document.filename}</a>
-      <p>{document.access_category === "owner" ? "Owners only" : "Firm members"}</p>
+      <p className="text-sm text-slate-600">
+        {document.access_category === "owner" ? "Owners only" : "Firm members"}
+        {document.version ? ` · v${document.version}` : ""}
+        {document.scan_status ? ` · Scan: ${document.scan_status}` : ""}
+      </p>
     </li>)}</ul>}
     <div className="flex gap-3">
       {offset > 0 && <Button type="button" onClick={() => setOffset(value => value - 50)}>Previous page</Button>}
       {documents?.length === 50 && <Button type="button" onClick={() => setOffset(value => value + 50)}>Next page</Button>}
     </div>
     {canUpload && <form className="space-y-2" onSubmit={event => void upload(event)}>
-      <label className="field">Original text file<input type="file" name="original" accept=".txt,text/plain" required /></label>
+      <label className="field">Document file (.txt, .pdf, .docx, .png, .jpeg)<input type="file" name="original" accept=".txt,.pdf,.docx,.png,.jpg,.jpeg" required /></label>
       {canRestrict && <label className="field">Access<select name="access_category">
         <option value="firm">Firm members</option><option value="owner">Owners only</option>
       </select></label>}

@@ -76,6 +76,7 @@ async def handle_email_notify(session: AsyncSession, job: WorkspaceJob) -> str:
 
 
 def default_handlers() -> dict[str, JobHandler]:
+    from apps.api.modules.workspace_document_jobs import handle_document_extract
     from apps.api.modules.workspace_integration_jobs import (
         handle_asana_create_task,
         handle_sharepoint_file_document,
@@ -95,6 +96,7 @@ def default_handlers() -> dict[str, JobHandler]:
         "whatsapp.media_fetch": handle_whatsapp_media_fetch,
         "asana.create_task": handle_asana_create_task,
         "sharepoint.file_document": handle_sharepoint_file_document,
+        "document.extract": handle_document_extract,
     }
 
 

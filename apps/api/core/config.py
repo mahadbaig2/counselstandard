@@ -135,6 +135,7 @@ class Settings(BaseModel):
     email_api_url: Optional[str] = None
     email_api_key: Optional[str] = None
     email_from: Optional[str] = None
+    scanner_url: Optional[str] = None
 
     @model_validator(mode="after")
     def validate_security_and_environment(self) -> "Settings":
@@ -350,4 +351,5 @@ def load_settings(env_override: Optional[dict] = None) -> Settings:
         email_api_url=env.get("EMAIL_API_URL"),
         email_api_key=env.get("EMAIL_API_KEY"),
         email_from=env.get("EMAIL_FROM"),
+        scanner_url=env.get("SCANNER_URL"),
     )

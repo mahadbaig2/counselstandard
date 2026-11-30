@@ -80,6 +80,19 @@ async def init_db(fixtures_path: str = "fixtures/demo_fictional_records.json", s
             alert_columns = {row[1] for row in await conn.exec_driver_sql("PRAGMA table_info(workspace_alerts)")}
             if alert_columns and "detail" not in alert_columns:
                 await conn.exec_driver_sql("ALTER TABLE workspace_alerts ADD COLUMN detail varchar(500)")
+            doc_columns = {row[1] for row in await conn.exec_driver_sql("PRAGMA table_info(workspace_documents)")}
+            if doc_columns:
+                for col_name, col_sql in (
+                    ("mime_type", "varchar(100) NOT NULL DEFAULT 'text/plain'"),
+                    ("version", "integer NOT NULL DEFAULT 1"),
+                    ("supersedes_id", "varchar(36)"),
+                    ("scan_status", "varchar(20) NOT NULL DEFAULT 'pending'"),
+                ):
+                    if col_name not in doc_columns:
+                        await conn.exec_driver_sql(f"ALTER TABLE workspace_documents ADD COLUMN {col_name} {col_sql}")
+            ai_columns = {row[1] for row in await conn.exec_driver_sql("PRAGMA table_info(workspace_ai_settings)")}
+            if ai_columns and "ai_monthly_budget" not in ai_columns:
+                await conn.exec_driver_sql("ALTER TABLE workspace_ai_settings ADD COLUMN ai_monthly_budget integer NOT NULL DEFAULT 1000")
 
     if not (settings.seed_fixtures if seed is None else seed):
         return

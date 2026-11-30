@@ -19,6 +19,14 @@ export function FirmFollowup({ firmId, enquiries, canReview }: {
   const [sources, setSources] = useState<Source[]>([]);
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
   const [offset, setOffset] = useState(0);
+  const [question, setQuestion] = useState("");
+  const [askAnswer, setAskAnswer] = useState<{
+    answer: string;
+    citations: { source_type: string; source_id: string; version: number }[];
+    uncertainty: string;
+    missing_data: string[];
+    degraded_connectors: string[];
+  } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -94,6 +102,27 @@ export function FirmFollowup({ firmId, enquiries, canReview }: {
     }
   }
 
+  async function askAssistant(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (question.trim().length < 2) return;
+    setError("");
+    setBusy(true);
+    try {
+      const response = await fetch(root + "/ai/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(typeof data?.detail === "string" ? data.detail : "AI unavailable; continue manually.");
+      setAskAnswer(data);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "AI unavailable; continue manually.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -149,5 +178,18 @@ export function FirmFollowup({ firmId, enquiries, canReview }: {
         disabled={busy} rows={4} maxLength={12000} required /></label>
       <Button type="submit" disabled={busy}>Submit for review</Button>
     </form>
+    {enabled && <div className="space-y-2 border-t pt-4">
+      <h3 className="font-semibold">Ask firm assistant</h3>
+      <form className="flex flex-wrap gap-2" onSubmit={event => void askAssistant(event)}>
+        <input className="flex-1 rounded border px-2 py-1" aria-label="Ask about firm records" value={question} onChange={event => setQuestion(event.target.value)} maxLength={2000} placeholder="Ask a question about authorized firm records" required />
+        <Button type="submit" disabled={busy}>Ask</Button>
+      </form>
+      {askAnswer && <div className="space-y-1 rounded border border-slate-200 p-3 text-sm">
+        <p className="whitespace-pre-wrap">{askAnswer.answer}</p>
+        <p className="text-xs text-slate-600">{askAnswer.uncertainty}</p>
+        {askAnswer.missing_data.length > 0 && <p className="text-xs text-amber-700">{askAnswer.missing_data.join(" ")}</p>}
+        {askAnswer.degraded_connectors.length > 0 && <p className="text-xs text-red-700">Degraded connectors: {askAnswer.degraded_connectors.join(", ")}</p>}
+      </div>}
+    </div>}
   </section>;
 }

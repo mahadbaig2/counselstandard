@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints, computed_field, m
 from sqlalchemy import case, or_, select
 
 from apps.api.db.workspace_crm import WorkspaceKnowledge
+from apps.api.modules.workspace_document_jobs import index_chunks
 from apps.api.routers.workspace_crm import Identity, Session, ShortText, audit, scope
 
 router = APIRouter(prefix="/api/workspaces/{organization_id}/knowledge", tags=["firm knowledge"])
@@ -116,6 +117,15 @@ async def approve(organization_id: str, entry_id: str, data: KnowledgeApproval, 
     entry.reviewed_by = identity.user_id
     entry.effective_on = data.effective_on
     entry.review_due_on = data.review_due_on
+    await index_chunks(
+        session,
+        organization_id=organization_id,
+        source_type="knowledge",
+        source_id=entry.id,
+        version=entry.version,
+        text=f"{entry.title}\n{entry.source_reference}\n{entry.body}",
+        access_category="firm",
+    )
     audit(session, organization_id, identity, entry.id, "knowledge.approved", {"version": entry.version})
     await session.commit()
     return entry
