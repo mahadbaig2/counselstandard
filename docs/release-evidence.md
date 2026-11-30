@@ -11,7 +11,8 @@ This log records verified code paths, automated test runs, and pending external/
 | M2 | Organisations, contact normalization/duplicates/merges, enquiry lifecycle/timeline, matter evidence | 2026-11-30 | 214 passed | `lint`, `typecheck`, `build` passed | `a25d417` | Mocked Neon Auth session; local SQLite |
 | M3 | Firm JSON export, supervised CSV dry-run/commit import, workspace closure requests | 2026-11-30 | 215 passed | `lint`, `typecheck`, `build` passed | `fc057ee` | Mocked Neon Auth session; local SQLite |
 | M4 | Durable jobs, Fernet credential encryption, connection/grant blocking, intake failure alerts, email notifications | 2026-11-30 | 218 passed | `lint`, `typecheck`, `build` passed | `1741035` | Mocked email provider; local SQLite |
-| M5 | Tenant-scoped WhatsApp onboarding, signed webhook routing, shared inbox, send policy, timeout reconcile, disconnect | 2026-11-30 | 219 passed | `lint`, `typecheck`, `build` passed | Pending commit | Mocked Meta Graph API; local SQLite |
+| M5 | Tenant-scoped WhatsApp onboarding, signed webhook routing, shared inbox, send policy, timeout reconcile, disconnect | 2026-11-30 | 219 passed | `lint`, `typecheck`, `build` passed | `719c94d` | Mocked Meta Graph API; local SQLite |
+| M6 | Per-firm Composio Asana & SharePoint OAuth, verified resource grants, health, revocation, reconciliation | 2026-11-30 | 221 passed | `lint`, `typecheck`, `build` passed | Pending commit | Mocked Composio REST API; local SQLite |
 
 ## Requirement Evidence Matrix
 
@@ -26,3 +27,4 @@ This log records verified code paths, automated test runs, and pending external/
 | REL-01 / TEN-04 (Durable jobs, backoff, DLQ/replay, Fernet credential encryption) | Implemented | `tests/test_workspace_jobs.py` | Pending staging | Worker runs per-firm with RLS scope |
 | WEB-02 (Website intake failure alerts, opt-in email notifications) | Implemented | `tests/test_workspace_jobs.py`, `tests/test_workspace_registration.py` | Pending staging | Email delivery mocked (`send_email`) |
 | WA-01..06 / AI-05 (Meta onboarding, per-firm routing, signed webhooks, inbox, 24h/template policy, timeout/reconcile, auto-ack) | Implemented | `tests/test_workspace_whatsapp.py` | Pending Meta app review & two live numbers | Mocked Meta Graph API (`providers/meta.py`) |
+| INT-01..05 (Per-firm Composio Asana & SharePoint, resource grants, health, revocation, reconciliation) | Implemented | `tests/test_workspace_integrations.py` | Pending live Composio auth configs & firm accounts | Mocked Composio REST API (`providers/composio.py`); static check ensures zero global pilot IDs |

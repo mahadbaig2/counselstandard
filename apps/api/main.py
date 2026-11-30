@@ -31,6 +31,7 @@ from apps.api.routers.workspace_alerts import router as workspace_alerts_router
 from apps.api.routers.workspace_config import router as workspace_config_router
 from apps.api.routers.workspace_documents import router as workspace_documents_router
 from apps.api.routers.workspace_followup import router as workspace_followup_router
+from apps.api.routers.workspace_integrations import router as workspace_integrations_router
 from apps.api.routers.workspace_knowledge import router as workspace_knowledge_router
 from apps.api.routers.workspace_operations import router as workspace_operations_router
 from apps.api.routers.workspace_website import router as workspace_website_router
@@ -156,6 +157,7 @@ app.include_router(workspace_team_router)
 app.include_router(workspace_website_router)
 app.include_router(workspace_whatsapp_router)
 app.include_router(workspace_whatsapp_webhook_router)
+app.include_router(workspace_integrations_router)
 app.include_router(workspace_knowledge_router)
 app.include_router(workspace_documents_router)
 app.include_router(workspace_alerts_router)

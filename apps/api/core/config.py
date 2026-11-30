@@ -75,6 +75,8 @@ class Settings(BaseModel):
     website_greeting_body: str = ""
 
     composio_api_key: Optional[str] = None
+    composio_asana_auth_config_id: Optional[str] = None
+    composio_sharepoint_auth_config_id: Optional[str] = None
     composio_asana_account_id: Optional[str] = None
     composio_sharepoint_account_id: Optional[str] = None
     knowledge_sharepoint_paths: str = "[]"
@@ -302,6 +304,8 @@ def load_settings(env_override: Optional[dict] = None) -> Settings:
         baidu_ocr_max_pages=int(env.get("BAIDU_OCR_MAX_PAGES", "5")),
         meta_app_id=env.get("META_APP_ID"),
         composio_api_key=env.get("COMPOSIO_API_KEY"),
+        composio_asana_auth_config_id=env.get("COMPOSIO_ASANA_AUTH_CONFIG_ID"),
+        composio_sharepoint_auth_config_id=env.get("COMPOSIO_SHAREPOINT_AUTH_CONFIG_ID"),
         composio_asana_account_id=env.get("COMPOSIO_ASANA_ACCOUNT_ID"),
         composio_sharepoint_account_id=env.get("COMPOSIO_SHAREPOINT_ACCOUNT_ID"),
         knowledge_sharepoint_paths=env.get("KNOWLEDGE_SHAREPOINT_PATHS", "[]"),

@@ -76,6 +76,10 @@ async def handle_email_notify(session: AsyncSession, job: WorkspaceJob) -> str:
 
 
 def default_handlers() -> dict[str, JobHandler]:
+    from apps.api.modules.workspace_integration_jobs import (
+        handle_asana_create_task,
+        handle_sharepoint_file_document,
+    )
     from apps.api.modules.workspace_whatsapp_jobs import (
         handle_whatsapp_inbound,
         handle_whatsapp_media_fetch,
@@ -89,6 +93,8 @@ def default_handlers() -> dict[str, JobHandler]:
         "whatsapp.status": handle_whatsapp_status,
         "whatsapp.send": handle_whatsapp_send,
         "whatsapp.media_fetch": handle_whatsapp_media_fetch,
+        "asana.create_task": handle_asana_create_task,
+        "sharepoint.file_document": handle_sharepoint_file_document,
     }
 
 

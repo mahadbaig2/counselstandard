@@ -501,3 +501,48 @@ class WorkspaceConversationNote(Base):
     author_id = Column(String(64), ForeignKey("users.id"), nullable=False)
     body = Column(Text, nullable=False)
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WorkspaceTaskLink(Base):
+    __tablename__ = "workspace_task_links"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "idempotency_key"),
+        ForeignKeyConstraint(["organization_id", "enquiry_id"], ["workspace_enquiries.organization_id", "workspace_enquiries.id"]),
+        ForeignKeyConstraint(["organization_id", "matter_id"], ["workspace_matters.organization_id", "workspace_matters.id"]),
+        ForeignKeyConstraint(["organization_id", "connection_id"], ["workspace_provider_connections.organization_id", "workspace_provider_connections.id"]),
+        ForeignKeyConstraint(["organization_id", "grant_id"], ["workspace_resource_grants.organization_id", "workspace_resource_grants.id"]),
+    )
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False)
+    enquiry_id = Column(String(36))
+    matter_id = Column(String(36))
+    connection_id = Column(String(36), nullable=False)
+    grant_id = Column(String(36), nullable=False)
+    external_id = Column(String(255), nullable=False, default="")
+    permalink_url = Column(String(2048))
+    status = Column(String(20), nullable=False, default="pending")
+    idempotency_key = Column(String(255), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WorkspaceDocumentFiling(Base):
+    __tablename__ = "workspace_document_filings"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "document_id", "grant_id"),
+        ForeignKeyConstraint(["organization_id", "document_id"], ["workspace_documents.organization_id", "workspace_documents.id"]),
+        ForeignKeyConstraint(["organization_id", "connection_id"], ["workspace_provider_connections.organization_id", "workspace_provider_connections.id"]),
+        ForeignKeyConstraint(["organization_id", "grant_id"], ["workspace_resource_grants.organization_id", "workspace_resource_grants.id"]),
+    )
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False)
+    document_id = Column(String(36), nullable=False)
+    connection_id = Column(String(36), nullable=False)
+    grant_id = Column(String(36), nullable=False)
+    external_reference = Column(String(500))
+    sha256 = Column(String(64), nullable=False)
+    version = Column(Integer, nullable=False, default=1)
+    filing_state = Column(String(20), nullable=False, default="pending")
+    last_error = Column(Text)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
