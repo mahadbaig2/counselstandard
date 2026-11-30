@@ -3,16 +3,31 @@
 import uuid
 
 from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, JSON, LargeBinary, String, Text, UniqueConstraint
-
 from sqlalchemy.orm import deferred
 
 from apps.api.db.models import utcnow
 from apps.api.db.session import Base
 
 
+class WorkspaceOrganisation(Base):
+    __tablename__ = "workspace_organisations"
+    __table_args__ = (UniqueConstraint("organization_id", "id"),)
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False)
+    name = Column(String(255), nullable=False)
+    registration_number = Column(String(100))
+    version = Column(Integer, nullable=False, default=1)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
 class WorkspaceContact(Base):
     __tablename__ = "workspace_contacts"
-    __table_args__ = (UniqueConstraint("organization_id", "id"),)
+    __table_args__ = (
+        UniqueConstraint("organization_id", "id"),
+        ForeignKeyConstraint(["organization_id", "organisation_id"], ["workspace_organisations.organization_id", "workspace_organisations.id"]),
+        ForeignKeyConstraint(["organization_id", "merged_into_id"], ["workspace_contacts.organization_id", "workspace_contacts.id"]),
+    )
 
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False)
@@ -20,6 +35,35 @@ class WorkspaceContact(Base):
     full_name = Column(String(255), nullable=False)
     email = Column(String(255))
     phone = Column(String(50))
+    organisation_id = Column(String(36))
+    preferred_channel = Column(String(30))
+    consent_whatsapp = Column(Boolean, nullable=False, default=False)
+    consent_email = Column(Boolean, nullable=False, default=False)
+    consent_updated_at = Column(DateTime(timezone=True))
+    opted_out_at = Column(DateTime(timezone=True))
+    normalized_email = Column(String(255))
+    normalized_phone = Column(String(50))
+    merged_into_id = Column(String(36))
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WorkspaceContactMergeProposal(Base):
+    __tablename__ = "workspace_contact_merge_proposals"
+    __table_args__ = (
+        ForeignKeyConstraint(["organization_id", "survivor_id"], ["workspace_contacts.organization_id", "workspace_contacts.id"]),
+        ForeignKeyConstraint(["organization_id", "merged_id"], ["workspace_contacts.organization_id", "workspace_contacts.id"]),
+    )
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False)
+    survivor_id = Column(String(36), nullable=False)
+    merged_id = Column(String(36), nullable=False)
+    survivor_version = Column(Integer, nullable=False)
+    merged_version = Column(Integer, nullable=False)
+    status = Column(String(20), nullable=False, default="pending")
+    created_by = Column(String(64), ForeignKey("users.id"), nullable=False)
+    reviewed_by = Column(String(64), ForeignKey("users.id"))
+    reviewed_at = Column(DateTime(timezone=True))
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
 
 
@@ -27,6 +71,7 @@ class WorkspaceEnquiry(Base):
     __tablename__ = "workspace_enquiries"
     __table_args__ = (
         ForeignKeyConstraint(["organization_id", "contact_id"], ["workspace_contacts.organization_id", "workspace_contacts.id"]),
+        ForeignKeyConstraint(["organization_id", "service_id"], ["workspace_services.organization_id", "workspace_services.id"]),
         UniqueConstraint("organization_id", "request_key"),
         UniqueConstraint("organization_id", "website_submission_id"),
         UniqueConstraint("organization_id", "id"),
@@ -45,6 +90,11 @@ class WorkspaceEnquiry(Base):
     next_action = Column(String(255))
     assigned_user_id = Column(String(64), ForeignKey("users.id"))
     due_at = Column(DateTime(timezone=True))
+    service_id = Column(String(36))
+    priority = Column(String(20), nullable=False, default="normal")
+    blocker = Column(Text)
+    awaiting_client = Column(Boolean, nullable=False, default=False)
+    first_response_at = Column(DateTime(timezone=True))
     version = Column(Integer, nullable=False, default=1)
     request_key = Column(String(128), nullable=False)
     request_hash = Column(String(64), nullable=False)
@@ -94,7 +144,22 @@ class WorkspaceMatter(Base):
     responsible_user_id = Column(String(64), ForeignKey("users.id"), nullable=False)
     reference = Column(String(255), nullable=False)
     evidence_reference = Column(String(255))
+    handoff_note = Column(Text)
     status = Column(String(40), nullable=False, default="pending_review")
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WorkspaceMatterEvidence(Base):
+    __tablename__ = "workspace_matter_evidence"
+    __table_args__ = (
+        ForeignKeyConstraint(["organization_id", "matter_id"], ["workspace_matters.organization_id", "workspace_matters.id"]),
+        ForeignKeyConstraint(["organization_id", "document_id"], ["workspace_documents.organization_id", "workspace_documents.id"]),
+    )
+
+    organization_id = Column(String(64), primary_key=True)
+    matter_id = Column(String(36), primary_key=True)
+    document_id = Column(String(36), primary_key=True)
+    added_by = Column(String(64), ForeignKey("users.id"), nullable=False)
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
 
 
@@ -135,6 +200,7 @@ class WorkspaceKnowledge(Base):
 class WorkspaceDocument(Base):
     __tablename__ = "workspace_documents"
     __table_args__ = (
+        UniqueConstraint("organization_id", "id"),
         ForeignKeyConstraint(["organization_id", "contact_id"], ["workspace_contacts.organization_id", "workspace_contacts.id"]),
         ForeignKeyConstraint(["organization_id", "enquiry_id"], ["workspace_enquiries.organization_id", "workspace_enquiries.id"]),
         ForeignKeyConstraint(["organization_id", "matter_id"], ["workspace_matters.organization_id", "workspace_matters.id"]),

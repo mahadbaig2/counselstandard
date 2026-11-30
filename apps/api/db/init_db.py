@@ -38,8 +38,35 @@ async def init_db(fixtures_path: str = "fixtures/demo_fictional_records.json", s
             if "default_assignee" not in columns:
                 await conn.exec_driver_sql("ALTER TABLE organizations ADD COLUMN default_assignee varchar(64)")
             contact_columns = {row[1] for row in await conn.exec_driver_sql("PRAGMA table_info(workspace_contacts)")}
-            if contact_columns and "version" not in contact_columns:
-                await conn.exec_driver_sql("ALTER TABLE workspace_contacts ADD COLUMN version integer NOT NULL DEFAULT 1")
+            if contact_columns:
+                for col_name, col_sql in (
+                    ("version", "integer NOT NULL DEFAULT 1"),
+                    ("organisation_id", "varchar(36)"),
+                    ("preferred_channel", "varchar(30)"),
+                    ("consent_whatsapp", "boolean NOT NULL DEFAULT 0"),
+                    ("consent_email", "boolean NOT NULL DEFAULT 0"),
+                    ("consent_updated_at", "datetime"),
+                    ("opted_out_at", "datetime"),
+                    ("normalized_email", "varchar(255)"),
+                    ("normalized_phone", "varchar(50)"),
+                    ("merged_into_id", "varchar(36)"),
+                ):
+                    if col_name not in contact_columns:
+                        await conn.exec_driver_sql(f"ALTER TABLE workspace_contacts ADD COLUMN {col_name} {col_sql}")
+            enquiry_columns = {row[1] for row in await conn.exec_driver_sql("PRAGMA table_info(workspace_enquiries)")}
+            if enquiry_columns:
+                for col_name, col_sql in (
+                    ("service_id", "varchar(36)"),
+                    ("priority", "varchar(20) NOT NULL DEFAULT 'normal'"),
+                    ("blocker", "text"),
+                    ("awaiting_client", "boolean NOT NULL DEFAULT 0"),
+                    ("first_response_at", "datetime"),
+                ):
+                    if col_name not in enquiry_columns:
+                        await conn.exec_driver_sql(f"ALTER TABLE workspace_enquiries ADD COLUMN {col_name} {col_sql}")
+            matter_columns = {row[1] for row in await conn.exec_driver_sql("PRAGMA table_info(workspace_matters)")}
+            if matter_columns and "handoff_note" not in matter_columns:
+                await conn.exec_driver_sql("ALTER TABLE workspace_matters ADD COLUMN handoff_note text")
 
     if not (settings.seed_fixtures if seed is None else seed):
         return

@@ -4,11 +4,49 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { FirmFollowup } from "./firm-followup";
 import { FirmAlerts } from "./firm-alerts";
 import { FirmDocuments } from "./firm-documents";
+import {
+  FirmOrganisationsAndMerges,
+  type Contact,
+  type MergeProposal,
+  type Organisation,
+} from "./firm-crm-relations";
 import { Button } from "../../components/ui";
 
-type Contact = { id: string; version: number; full_name: string; email: string | null; phone: string | null };
-type Enquiry = { assigned_user_id: string | null; due_at: string | null; id: string; contact_id: string; original_request: string; next_action: string | null; stage: string; version: number; website_submission_id: string | null; website_source_url: string | null; website_consent_text: string | null };
-type Matter = { id: string; enquiry_id: string; reference: string; evidence_reference: string | null; status: string };
+type ServiceOption = { id: string; code: string; name: string; active: boolean };
+type Enquiry = {
+  assigned_user_id: string | null;
+  due_at: string | null;
+  id: string;
+  contact_id: string;
+  original_request: string;
+  next_action: string | null;
+  stage: string;
+  version: number;
+  service_id: string | null;
+  priority: "low" | "normal" | "high" | "urgent";
+  blocker: string | null;
+  awaiting_client: boolean;
+  first_response_at: string | null;
+  website_submission_id: string | null;
+  website_source_url: string | null;
+  website_consent_text: string | null;
+};
+type Matter = {
+  id: string;
+  enquiry_id: string;
+  reference: string;
+  evidence_reference: string | null;
+  handoff_note: string | null;
+  status: string;
+};
+type TimelineEvent = {
+  timestamp: string;
+  kind: string;
+  action: string;
+  actor_id: string;
+  record_id: string;
+  details: Record<string, unknown>;
+};
 type Overview = {
   enquiries_by_stage: Record<string, number>;
   new_website_enquiries: number;
@@ -18,15 +56,22 @@ type Overview = {
   generated_at: string;
 };
 type Assignee = { id: string; name: string };
-const queues = { all: "All enquiries", mine: "Assigned to me", unassigned: "Unassigned", overdue: "Overdue" };
+
+const queues = {
+  all: "All enquiries",
+  mine: "Assigned to me",
+  unassigned: "Unassigned / unattended",
+  overdue: "Overdue",
+  awaiting_client: "Awaiting client",
+};
+const stages = ["new", "contacted", "qualified", "closed"];
+const priorities = ["low", "normal", "high", "urgent"];
 
 function localDateTime(value: string | null) {
   if (!value) return "";
   const date = new Date(value);
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
-
-const stages = ["new", "contacted", "qualified", "closed"];
 
 async function workspaceRequest<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, { ...init, cache: "no-store" });
@@ -39,7 +84,11 @@ export function FirmCrm({ firmId }: { firmId: string }) {
   const base = `/api/firm-workspaces/${encodeURIComponent(firmId)}`;
   const [overview, setOverview] = useState<Overview | null>(null);
   const [contacts, setContacts] = useState<Contact[] | null>(null);
+  const [organisations, setOrganisations] = useState<Organisation[]>([]);
+  const [proposals, setProposals] = useState<MergeProposal[]>([]);
+  const [services, setServices] = useState<ServiceOption[]>([]);
   const [focusedEnquiry, setFocusedEnquiry] = useState<Enquiry | null>(null);
+  const [timeline, setTimeline] = useState<TimelineEvent[] | null>(null);
   const focusPanel = useRef<HTMLDivElement>(null);
   const [queue, setQueue] = useState<keyof typeof queues>("all");
   const [enquiries, setEnquiries] = useState<Enquiry[] | null>(null);
@@ -48,6 +97,7 @@ export function FirmCrm({ firmId }: { firmId: string }) {
   const [capabilities, setCapabilities] = useState<string[]>([]);
   const canWriteContacts = capabilities.includes("firm:contacts:write");
   const canWriteEnquiries = capabilities.includes("firm:enquiries:write");
+  const canReview = capabilities.includes("firm:approvals:review") || capabilities.includes("firm:settings:write");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -63,7 +113,10 @@ export function FirmCrm({ firmId }: { firmId: string }) {
       workspaceRequest<Enquiry[]>(base + "/enquiries?queue=" + queue, { signal: controller.signal }),
       workspaceRequest<string[]>(base + "/capabilities", { signal: controller.signal }),
       workspaceRequest<Matter[]>(base + "/matters", { signal: controller.signal }),
-    ]).then(async ([contactRows, enquiryRows, permissions, matterRows]) => {
+      workspaceRequest<Organisation[]>(base + "/organisations", { signal: controller.signal }),
+      workspaceRequest<MergeProposal[]>(base + "/contacts/merge-proposals", { signal: controller.signal }),
+      workspaceRequest<ServiceOption[]>(base + "/services?active_only=true", { signal: controller.signal }),
+    ]).then(async ([contactRows, enquiryRows, permissions, matterRows, orgRows, proposalRows, serviceRows]) => {
       const members = permissions.includes("firm:enquiries:write")
         ? await workspaceRequest<Assignee[]>(base + "/matter-assignees", { signal: controller.signal })
         : [];
@@ -73,6 +126,9 @@ export function FirmCrm({ firmId }: { firmId: string }) {
         setEnquiries(enquiryRows);
         setCapabilities(permissions);
         setMatters(matterRows);
+        setOrganisations(orgRows);
+        setProposals(proposalRows);
+        setServices(serviceRows);
         setAssignees(members);
       }
     }).catch((cause) => {
@@ -87,8 +143,14 @@ export function FirmCrm({ firmId }: { firmId: string }) {
 
   async function openEnquiry(id: string) {
     setError("");
+    setTimeline(null);
     try {
-      setFocusedEnquiry(await workspaceRequest<Enquiry>(base + "/enquiries/" + encodeURIComponent(id)));
+      const [detail, events] = await Promise.all([
+        workspaceRequest<Enquiry>(base + "/enquiries/" + encodeURIComponent(id)),
+        workspaceRequest<TimelineEvent[]>(base + "/enquiries/" + encodeURIComponent(id) + "/timeline"),
+      ]);
+      setFocusedEnquiry(detail);
+      setTimeline(events);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to open enquiry.");
     }
@@ -96,7 +158,7 @@ export function FirmCrm({ firmId }: { firmId: string }) {
 
   async function editContact(event: FormEvent<HTMLFormElement>, contact: Contact) {
     event.preventDefault();
-    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    const form = new FormData(event.currentTarget);
     setBusy(true);
     setError("");
     setNotice("");
@@ -104,7 +166,17 @@ export function FirmCrm({ firmId }: { firmId: string }) {
       const updated = await workspaceRequest<Contact>(base + "/contacts/" + encodeURIComponent(contact.id), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...fields, email: fields.email || null, phone: fields.phone || null, version: contact.version }),
+        body: JSON.stringify({
+          full_name: form.get("full_name"),
+          email: form.get("email") || null,
+          phone: form.get("phone") || null,
+          organisation_id: form.get("organisation_id") || null,
+          preferred_channel: form.get("preferred_channel") || null,
+          consent_whatsapp: form.get("consent_whatsapp") === "on",
+          consent_email: form.get("consent_email") === "on",
+          opted_out: form.get("opted_out") === "on",
+          version: contact.version,
+        }),
       });
       setContacts(rows => (rows ?? []).map(row => row.id === updated.id ? updated : row));
       setNotice("Contact updated.");
@@ -126,13 +198,28 @@ export function FirmCrm({ firmId }: { firmId: string }) {
   async function submit(event: FormEvent<HTMLFormElement>, section: "contacts" | "enquiries", item?: Enquiry) {
     event.preventDefault();
     const form = event.currentTarget;
-    const data = Object.fromEntries(new FormData(form));
-    if (data.next_action === "") delete data.next_action;
-    const body = JSON.stringify(item ? {
-      ...data, version: item.version, next_action: data.next_action || null,
-      assigned_user_id: data.assigned_user_id || null,
-      due_at: data.due_at ? new Date(String(data.due_at)).toISOString() : null,
-    } : data);
+    const raw = new FormData(form);
+    const data: Record<string, unknown> = Object.fromEntries(raw);
+    if (section === "contacts") {
+      data.email = raw.get("email") || null;
+      data.phone = raw.get("phone") || null;
+      data.organisation_id = raw.get("organisation_id") || null;
+      data.preferred_channel = raw.get("preferred_channel") || null;
+      data.consent_whatsapp = raw.get("consent_whatsapp") === "on";
+      data.consent_email = raw.get("consent_email") === "on";
+      data.opted_out = raw.get("opted_out") === "on";
+    } else {
+      data.next_action = raw.get("next_action") || null;
+      data.service_id = raw.get("service_id") || null;
+      data.blocker = raw.get("blocker") || null;
+      data.awaiting_client = raw.get("awaiting_client") === "on";
+      if (item) {
+        data.version = item.version;
+        data.assigned_user_id = raw.get("assigned_user_id") || null;
+        data.due_at = raw.get("due_at") ? new Date(String(raw.get("due_at"))).toISOString() : null;
+      }
+    }
+    const body = JSON.stringify(data);
     const headers = new Headers({ "Content-Type": "application/json" });
     if (section === "enquiries" && !item) {
       if (pendingEnquiry.current?.body !== body) pendingEnquiry.current = { body, key: crypto.randomUUID() };
@@ -176,7 +263,12 @@ export function FirmCrm({ firmId }: { firmId: string }) {
       const matter = await workspaceRequest<Matter>(base + "/enquiries/" + encodeURIComponent(enquiry.id) + "/matter", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...fields, enquiry_version: enquiry.version, evidence_reference: fields.evidence_reference || null }),
+        body: JSON.stringify({
+          ...fields,
+          enquiry_version: enquiry.version,
+          evidence_reference: fields.evidence_reference || null,
+          handoff_note: fields.handoff_note || null,
+        }),
       });
       setMatters(rows => [matter, ...rows.filter(row => row.id !== matter.id)]);
       setNotice("Matter created for review.");
@@ -228,11 +320,20 @@ export function FirmCrm({ firmId }: { firmId: string }) {
       <p className="text-sm">Counts as of <time dateTime={overview.generated_at}>{new Date(overview.generated_at).toLocaleString()}</time></p>
     </section>}
     {canWriteEnquiries && <FirmAlerts firmId={firmId} openEnquiry={id => void openEnquiry(id)} />}
-    {focusedEnquiry && <div ref={focusPanel} tabIndex={-1} className="space-y-2 rounded-lg border border-slate-200 bg-white p-5">
+    {focusedEnquiry && <div ref={focusPanel} tabIndex={-1} className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
       <h2 className="text-lg font-semibold">Enquiry details</h2>
       <p className="whitespace-pre-wrap">{focusedEnquiry.original_request}</p>
-      <p className="capitalize">{focusedEnquiry.stage}</p>
-      {focusedEnquiry.next_action && <p>{focusedEnquiry.next_action}</p>}
+      <p className="capitalize">{focusedEnquiry.stage} · Priority: {focusedEnquiry.priority}{focusedEnquiry.awaiting_client ? " · Awaiting client" : ""}</p>
+      {focusedEnquiry.blocker && <p>Blocker: {focusedEnquiry.blocker}</p>}
+      {focusedEnquiry.next_action && <p>Next action: {focusedEnquiry.next_action}</p>}
+      {timeline && <div className="space-y-2 border-t pt-3">
+        <h3 className="font-medium">Timeline</h3>
+        {timeline.length === 0 ? <p>No timeline activity recorded.</p> : <ul className="divide-y text-sm">
+          {timeline.map((event, index) => <li key={`${event.record_id}-${index}`} className="py-1">
+            <time dateTime={event.timestamp}>{new Date(event.timestamp).toLocaleString()}</time> · {event.action}
+          </li>)}
+        </ul>}
+      </div>}
       <Button type="button" onClick={() => setFocusedEnquiry(null)}>Close enquiry details</Button>
     </div>}
     {contacts && enquiries && <>
@@ -243,12 +344,33 @@ export function FirmCrm({ firmId }: { firmId: string }) {
             {contacts.map(contact => <li key={contact.id} className="py-2">
               <strong>{contact.full_name}</strong>
               {(contact.email || contact.phone) && <p>{[contact.email, contact.phone].filter(Boolean).join(" · ")}</p>}
+              <p className="text-xs text-slate-600">
+                {contact.preferred_channel ? `Preferred: ${contact.preferred_channel} · ` : ""}
+                {contact.consent_whatsapp ? "WhatsApp consent · " : ""}
+                {contact.consent_email ? "Email consent · " : ""}
+                {contact.opted_out_at ? "Opted out" : ""}
+              </p>
               {canWriteContacts && <details>
                 <summary className="cursor-pointer">Edit contact</summary>
                 <form key={contact.version} className="space-y-2 pt-2" onSubmit={event => void editContact(event, contact)}>
                   <label className="field">Full name<input name="full_name" defaultValue={contact.full_name} maxLength={255} required /></label>
                   <label className="field">Email<input name="email" type="email" defaultValue={contact.email ?? ""} maxLength={255} /></label>
                   <label className="field">Phone<input name="phone" type="tel" defaultValue={contact.phone ?? ""} maxLength={50} /></label>
+                  <label className="field">Organisation<select name="organisation_id" defaultValue={contact.organisation_id ?? ""}>
+                    <option value="">None</option>
+                    {organisations.map(org => <option key={org.id} value={org.id}>{org.name}</option>)}
+                  </select></label>
+                  <label className="field">Preferred channel<select name="preferred_channel" defaultValue={contact.preferred_channel ?? ""}>
+                    <option value="">Not set</option>
+                    <option value="whatsapp">WhatsApp</option>
+                    <option value="email">Email</option>
+                    <option value="phone">Phone</option>
+                  </select></label>
+                  <div className="flex flex-wrap gap-3 text-sm">
+                    <label className="flex items-center gap-1"><input type="checkbox" name="consent_whatsapp" defaultChecked={contact.consent_whatsapp} /> WhatsApp consent</label>
+                    <label className="flex items-center gap-1"><input type="checkbox" name="consent_email" defaultChecked={contact.consent_email} /> Email consent</label>
+                    <label className="flex items-center gap-1"><input type="checkbox" name="opted_out" defaultChecked={Boolean(contact.opted_out_at)} /> Opted out</label>
+                  </div>
                   <Button type="submit" disabled={busy}>Save contact</Button>
                 </form>
               </details>}
@@ -258,6 +380,21 @@ export function FirmCrm({ firmId }: { firmId: string }) {
             <div className="field"><label htmlFor="crm-contact-name">Full name</label><input id="crm-contact-name" name="full_name" maxLength={255} required /></div>
             <div className="field"><label htmlFor="crm-contact-email">Email</label><input id="crm-contact-email" type="email" name="email" maxLength={255} /></div>
             <div className="field"><label htmlFor="crm-contact-phone">Phone</label><input id="crm-contact-phone" type="tel" name="phone" maxLength={50} /></div>
+            <div className="field"><label htmlFor="crm-contact-org">Organisation</label><select id="crm-contact-org" name="organisation_id">
+              <option value="">None</option>
+              {organisations.map(org => <option key={org.id} value={org.id}>{org.name}</option>)}
+            </select></div>
+            <div className="field"><label htmlFor="crm-contact-channel">Preferred channel</label><select id="crm-contact-channel" name="preferred_channel">
+              <option value="">Not set</option>
+              <option value="whatsapp">WhatsApp</option>
+              <option value="email">Email</option>
+              <option value="phone">Phone</option>
+            </select></div>
+            <div className="flex flex-wrap gap-3 py-2 text-sm">
+              <label className="flex items-center gap-1"><input type="checkbox" name="consent_whatsapp" /> WhatsApp consent</label>
+              <label className="flex items-center gap-1"><input type="checkbox" name="consent_email" /> Email consent</label>
+              <label className="flex items-center gap-1"><input type="checkbox" name="opted_out" /> Opted out</label>
+            </div>
             <Button type="submit" disabled={busy}>Add contact</Button>
           </form>}
         </section>
@@ -268,12 +405,37 @@ export function FirmCrm({ firmId }: { firmId: string }) {
               <option value="">Choose a contact</option>
               {contacts.map(contact => <option key={contact.id} value={contact.id}>{contact.full_name}</option>)}
             </select></div>
+            <div className="field"><label htmlFor="crm-enquiry-service">Service</label><select id="crm-enquiry-service" name="service_id">
+              <option value="">Unspecified</option>
+              {services.map(svc => <option key={svc.id} value={svc.id}>{svc.code} · {svc.name}</option>)}
+            </select></div>
+            <div className="field"><label htmlFor="crm-enquiry-priority">Priority</label><select id="crm-enquiry-priority" name="priority" defaultValue="normal">
+              {priorities.map(p => <option key={p} value={p}>{p[0].toUpperCase() + p.slice(1)}</option>)}
+            </select></div>
             <div className="field"><label htmlFor="crm-enquiry-request">Original request</label><textarea id="crm-enquiry-request" name="original_request" maxLength={12000} required /></div>
             <div className="field"><label htmlFor="crm-enquiry-action">Next action</label><input id="crm-enquiry-action" name="next_action" maxLength={255} /></div>
+            <div className="field"><label htmlFor="crm-enquiry-blocker">Blocker</label><input id="crm-enquiry-blocker" name="blocker" maxLength={2000} /></div>
+            <label className="flex items-center gap-2 py-1 text-sm"><input type="checkbox" name="awaiting_client" /> Awaiting client</label>
             <Button type="submit" disabled={busy}>Create enquiry</Button>
           </form>}
         </section>}
       </div>
+      <FirmOrganisationsAndMerges
+        base={base}
+        organisations={organisations}
+        contacts={contacts}
+        proposals={proposals}
+        canWriteContacts={canWriteContacts}
+        canReview={canReview}
+        onOrganisationCreated={org => setOrganisations(rows => [...rows, org])}
+        onProposalCreated={proposal => setProposals(rows => [proposal, ...rows])}
+        onProposalReviewed={proposal => {
+          setProposals(rows => rows.map(row => row.id === proposal.id ? proposal : row));
+          if (proposal.status === "approved") {
+            setContacts(rows => (rows ?? []).filter(row => row.id !== proposal.merged_id));
+          }
+        }}
+      />
       <section className="rounded-lg border border-slate-200 bg-white p-5">
         <h2 className="mb-4 text-lg font-semibold">Enquiries</h2>
         <label className="field">Queue<select value={queue} disabled={busy} onChange={event => setQueue(event.target.value as keyof typeof queues)}>
@@ -283,7 +445,10 @@ export function FirmCrm({ firmId }: { firmId: string }) {
           <p role="status" className="mb-3">New website submissions awaiting review</p>}
         {enquiries.length === 0 ? <p>No enquiries yet.</p> : <ul className="divide-y">
           {enquiries.map(enquiry => <li key={enquiry.id} className="space-y-2 py-4">
-            <h3 className="font-semibold">{contacts.find(contact => contact.id === enquiry.contact_id)?.full_name ?? "Enquiry"}</h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-semibold">{contacts.find(contact => contact.id === enquiry.contact_id)?.full_name ?? "Enquiry"}</h3>
+              <Button type="button" onClick={() => void openEnquiry(enquiry.id)}>Timeline</Button>
+            </div>
             <p>{enquiry.original_request}</p>
             {enquiry.website_submission_id && <details>
               <summary className="cursor-pointer">Website submission details</summary>
@@ -297,7 +462,16 @@ export function FirmCrm({ firmId }: { firmId: string }) {
               <div className="field"><label htmlFor={`stage-${enquiry.id}`}>Stage</label><select id={`stage-${enquiry.id}`} name="stage" defaultValue={enquiry.stage}>
                 {stages.map(stage => <option key={stage} value={stage}>{stage[0].toUpperCase() + stage.slice(1)}</option>)}
               </select></div>
+              <div className="field"><label htmlFor={`priority-${enquiry.id}`}>Priority</label><select id={`priority-${enquiry.id}`} name="priority" defaultValue={enquiry.priority}>
+                {priorities.map(p => <option key={p} value={p}>{p[0].toUpperCase() + p.slice(1)}</option>)}
+              </select></div>
+              <div className="field"><label htmlFor={`service-${enquiry.id}`}>Service</label><select id={`service-${enquiry.id}`} name="service_id" defaultValue={enquiry.service_id ?? ""}>
+                <option value="">Unspecified</option>
+                {services.map(svc => <option key={svc.id} value={svc.id}>{svc.code}</option>)}
+              </select></div>
               <div className="field"><label htmlFor={`action-${enquiry.id}`}>Next action</label><input id={`action-${enquiry.id}`} name="next_action" defaultValue={enquiry.next_action ?? ""} maxLength={255} /></div>
+              <div className="field"><label htmlFor={`blocker-${enquiry.id}`}>Blocker</label><input id={`blocker-${enquiry.id}`} name="blocker" defaultValue={enquiry.blocker ?? ""} maxLength={2000} /></div>
+              <label className="flex items-center gap-1 text-sm"><input type="checkbox" name="awaiting_client" defaultChecked={enquiry.awaiting_client} /> Awaiting client</label>
               <label className="field">Assigned to<select name="assigned_user_id" defaultValue={enquiry.assigned_user_id ?? ""}>
                 <option value="">Unassigned</option>
                 {assignees.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}
@@ -320,6 +494,7 @@ export function FirmCrm({ firmId }: { firmId: string }) {
                 </select></label>
                 <label className="field">Matter reference<input name="reference" maxLength={255} required /></label>
                 <label className="field">Evidence reference<input name="evidence_reference" maxLength={255} /></label>
+                <label className="field">Handoff note<textarea name="handoff_note" rows={2} maxLength={4000} /></label>
                 <p>Confirm the responsible lawyer and retain any conflict or engagement evidence separately.</p>
                 <Button type="submit" disabled={busy}>Create matter for review</Button>
               </form>
@@ -334,13 +509,14 @@ export function FirmCrm({ firmId }: { firmId: string }) {
             <h3 className="font-semibold">{matter.reference}</h3>
             <p className="capitalize">{matter.status.replaceAll("_", " ")}</p>
             {matter.evidence_reference && <p>Evidence reference {matter.evidence_reference}</p>}
+            {matter.handoff_note && <p className="text-sm">{matter.handoff_note}</p>}
             {canWriteEnquiries && matter.status === "pending_review" && <Button type="button" disabled={busy} onClick={() => void changeMatterStatus(matter, "open")}>Mark open</Button>}
             {canWriteEnquiries && matter.status === "open" && <Button type="button" disabled={busy} onClick={() => void changeMatterStatus(matter, "closed")}>Close matter</Button>}
           </li>)}
         </ul>}
       </section>
       {canWriteEnquiries && <FirmFollowup firmId={firmId} enquiries={enquiries}
-        canReview={capabilities.includes("firm:approvals:review") || capabilities.includes("firm:settings:write")} />}
+        canReview={canReview} />}
       <FirmDocuments firmId={firmId}
         canUpload={canWriteEnquiries} canRestrict={capabilities.includes("firm:settings:write")}
         records={{

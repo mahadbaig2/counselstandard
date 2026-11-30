@@ -12,7 +12,7 @@ from sqlalchemy import func, select
 
 from apps.api.db.models import Organization
 from apps.api.db.workspace_crm import WorkspaceAlert, WorkspaceContact, WorkspaceEnquiry, WorkspaceWebsiteIntake
-from apps.api.routers.workspace_crm import Identity, Session, ShortText, active_assignee, scope, set_firm_scope
+from apps.api.routers.workspace_crm import Identity, Session, ShortText, active_assignee, normalize_email, scope, set_firm_scope
 
 router = APIRouter(prefix="/api/workspaces/{organization_id}/website-intake", tags=["website intake"])
 ConsentText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
@@ -121,7 +121,10 @@ async def submit(
     ))
     if total >= 100:
         raise HTTPException(429, "The daily submission limit has been reached.")
-    contact = WorkspaceContact(organization_id=organization_id, full_name=data.full_name, email=data.email)
+    contact = WorkspaceContact(
+        organization_id=organization_id, full_name=data.full_name, email=data.email,
+        normalized_email=normalize_email(data.email),
+    )
     session.add(contact)
     await session.flush()
     assignee = config.assigned_user_id

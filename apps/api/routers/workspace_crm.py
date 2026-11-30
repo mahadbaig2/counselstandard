@@ -1,4 +1,4 @@
-"""Contact and enquiry operations for explicit firm workspaces."""
+"""Contact, enquiry, and matter operations for explicit firm workspaces."""
 
 import hashlib
 from datetime import datetime, timezone
@@ -10,9 +10,12 @@ from sqlalchemy import func, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.core.workspace_identity import WorkspaceIdentity, workspace_identity
-from apps.api.db.models import FirmMembership, User
+from apps.api.db.models import FirmMembership, User, utcnow
 from apps.api.db.session import get_db
-from apps.api.db.workspace_crm import WorkspaceAlert, WorkspaceContact, WorkspaceCrmAudit, WorkspaceEnquiry, WorkspaceMatter
+from apps.api.db.workspace_crm import (
+    WorkspaceAlert, WorkspaceContact, WorkspaceCrmAudit, WorkspaceEnquiry,
+    WorkspaceMatter, WorkspaceOrganisation, WorkspaceService,
+)
 from apps.api.routers.workspaces import ADMIN_ROLE, LAWYER_ROLE, OWNER_ROLE, STAFF_ROLE, firm_access
 
 router = APIRouter(prefix="/api/workspaces/{organization_id}", tags=["workspace CRM"])
@@ -20,22 +23,83 @@ Session = Annotated[AsyncSession, Depends(get_db)]
 Identity = Annotated[WorkspaceIdentity, Depends(workspace_identity)]
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
 Stage = Literal["new", "contacted", "qualified", "closed"]
+Priority = Literal["low", "normal", "high", "urgent"]
+PreferredChannel = Literal["whatsapp", "email", "phone"]
+ASSIGNABLE_ROLES = (OWNER_ROLE, ADMIN_ROLE, LAWYER_ROLE, STAFF_ROLE)
+ALLOWED_STAGE_TRANSITIONS = {
+    "new": {"contacted", "closed"},
+    "contacted": {"qualified", "closed"},
+    "qualified": {"closed"},
+}
+
+
+def normalize_email(value: str | None) -> str | None:
+    if not value:
+        return None
+    cleaned = value.strip().lower()
+    return cleaned or None
+
+
+def normalize_phone(value: str | None) -> str | None:
+    if not value:
+        return None
+    stripped = value.strip()
+    digits = "".join(ch for ch in stripped if ch.isdigit())
+    if not digits:
+        return None
+    return ("+" if stripped.startswith("+") else "") + digits
+
+
+def _utc(value: datetime | None) -> datetime | None:
+    if value is None:
+        return None
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
 
 
 class ContactInput(BaseModel):
     full_name: ShortText
     email: Annotated[str, StringConstraints(strip_whitespace=True, max_length=255)] | None = None
     phone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=50)] | None = None
+    organisation_id: Annotated[str, StringConstraints(min_length=36, max_length=36)] | None = None
+    preferred_channel: PreferredChannel | None = None
+    consent_whatsapp: bool = False
+    consent_email: bool = False
+    opted_out: bool = False
 
 
-class ContactResult(ContactInput):
+class ContactResult(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: str
     version: int
+    full_name: str
+    email: str | None
+    phone: str | None
+    organisation_id: str | None = None
+    preferred_channel: str | None = None
+    consent_whatsapp: bool = False
+    consent_email: bool = False
+    consent_updated_at: datetime | None = None
+    opted_out_at: datetime | None = None
+    normalized_email: str | None = None
+    normalized_phone: str | None = None
+    merged_into_id: str | None = None
+
+    @field_validator("consent_updated_at", "opted_out_at")
+    @classmethod
+    def _normalize_contact_dt(cls, value):
+        return _utc(value)
 
 
-class ContactUpdate(ContactInput):
+class ContactUpdate(BaseModel):
+    full_name: ShortText
+    email: Annotated[str, StringConstraints(strip_whitespace=True, max_length=255)] | None = None
+    phone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=50)] | None = None
+    organisation_id: Annotated[str, StringConstraints(min_length=36, max_length=36)] | None = None
+    preferred_channel: PreferredChannel | None = None
+    consent_whatsapp: bool | None = None
+    consent_email: bool | None = None
+    opted_out: bool | None = None
     version: int = Field(ge=1)
 
 
@@ -43,6 +107,10 @@ class EnquiryInput(BaseModel):
     contact_id: Annotated[str, StringConstraints(min_length=1, max_length=36)]
     original_request: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=12000)]
     next_action: ShortText | None = None
+    service_id: Annotated[str, StringConstraints(min_length=36, max_length=36)] | None = None
+    priority: Priority = "normal"
+    blocker: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] | None = None
+    awaiting_client: bool = False
 
 
 class EnquiryResult(EnquiryInput):
@@ -58,13 +126,12 @@ class EnquiryResult(EnquiryInput):
     created_at: datetime
     assigned_user_id: str | None
     due_at: datetime | None
+    first_response_at: datetime | None = None
 
-    @field_validator("created_at", "due_at")
+    @field_validator("created_at", "due_at", "first_response_at")
     @classmethod
     def normalize_created_at(cls, value):
-        if value is None:
-            return None
-        return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+        return _utc(value)
 
 
 class EnquiryUpdate(BaseModel):
@@ -73,6 +140,10 @@ class EnquiryUpdate(BaseModel):
     version: int = Field(ge=1)
     assigned_user_id: Annotated[str, StringConstraints(min_length=1, max_length=64)] | None = None
     due_at: AwareDatetime | None = None
+    service_id: Annotated[str, StringConstraints(min_length=36, max_length=36)] | None = None
+    priority: Priority | None = None
+    blocker: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] | None = None
+    awaiting_client: bool | None = None
 
 
 async def scope(session, identity, organization_id, permission, *, write=False):
@@ -99,10 +170,15 @@ def audit(session, organization_id, identity, record_id, action, changes):
 
 
 @router.get("/contacts", response_model=list[ContactResult])
-async def contacts(organization_id: str, session: Session, identity: Identity,
-                   query: str = Query("", max_length=255), offset: int = Query(0, ge=0)):
+async def contacts(
+    organization_id: str, session: Session, identity: Identity,
+    query: str = Query("", max_length=255), offset: int = Query(0, ge=0),
+    include_merged: bool = Query(False),
+):
     await scope(session, identity, organization_id, "firm:contacts:read")
     statement = select(WorkspaceContact).where(WorkspaceContact.organization_id == organization_id)
+    if not include_merged:
+        statement = statement.where(WorkspaceContact.merged_into_id.is_(None))
     if query.strip():
         value = query.strip()
         statement = statement.where(or_(
@@ -117,7 +193,23 @@ async def contacts(organization_id: str, session: Session, identity: Identity,
 @router.post("/contacts", response_model=ContactResult, status_code=201)
 async def create_contact(organization_id: str, data: ContactInput, session: Session, identity: Identity):
     await scope(session, identity, organization_id, "firm:contacts:write", write=True)
-    contact = WorkspaceContact(organization_id=organization_id, **data.model_dump())
+    if data.organisation_id:
+        org_exists = await session.scalar(select(WorkspaceOrganisation.id).where(
+            WorkspaceOrganisation.organization_id == organization_id,
+            WorkspaceOrganisation.id == data.organisation_id,
+        ))
+        if org_exists is None:
+            raise HTTPException(422, "Choose an organisation belonging to this firm.")
+    now = utcnow()
+    fields = data.model_dump(exclude={"opted_out"})
+    contact = WorkspaceContact(
+        organization_id=organization_id,
+        normalized_email=normalize_email(data.email),
+        normalized_phone=normalize_phone(data.phone),
+        consent_updated_at=now if (data.consent_whatsapp or data.consent_email or data.preferred_channel) else None,
+        opted_out_at=now if data.opted_out else None,
+        **fields,
+    )
     session.add(contact)
     await session.flush()
     audit(session, organization_id, identity, contact.id, "contact.created", {})
@@ -132,14 +224,34 @@ async def update_contact(organization_id: str, contact_id: str, data: ContactUpd
     before = await session.scalar(select(WorkspaceContact).where(*predicate))
     if before is None:
         raise HTTPException(404, "Contact not found.")
+    if before.merged_into_id is not None:
+        raise HTTPException(409, "This contact was merged into another record.")
     if before.version != data.version:
         raise HTTPException(409, "This contact changed. Reload before saving.")
     values = data.model_dump(exclude={"version"}, exclude_unset=True)
+    if "organisation_id" in values and values["organisation_id"] is not None:
+        org_exists = await session.scalar(select(WorkspaceOrganisation.id).where(
+            WorkspaceOrganisation.organization_id == organization_id,
+            WorkspaceOrganisation.id == values["organisation_id"],
+        ))
+        if org_exists is None:
+            raise HTTPException(422, "Choose an organisation belonging to this firm.")
+    if "email" in values:
+        values["normalized_email"] = normalize_email(values["email"])
+    if "phone" in values:
+        values["normalized_phone"] = normalize_phone(values["phone"])
+    now = utcnow()
+    if "consent_whatsapp" in values or "consent_email" in values:
+        values["consent_updated_at"] = now
+    if "opted_out" in values:
+        opted_out = values.pop("opted_out")
+        values["opted_out_at"] = now if opted_out else None
+
     changed = [field for field, value in values.items() if getattr(before, field) != value]
     if not changed:
         return before
     result = await session.execute(update(WorkspaceContact).where(
-        *predicate, WorkspaceContact.version == data.version,
+        *predicate, WorkspaceContact.version == data.version, WorkspaceContact.merged_into_id.is_(None),
     ).values(**values, version=data.version + 1).returning(WorkspaceContact),
         execution_options={"populate_existing": True},
     )
@@ -154,15 +266,19 @@ async def update_contact(organization_id: str, contact_id: str, data: ContactUpd
 
 
 @router.get("/enquiries", response_model=list[EnquiryResult])
-async def enquiries(organization_id: str, session: Session, identity: Identity, offset: int = Query(0, ge=0),
-                    queue: Literal["all", "mine", "unassigned", "overdue"] = "all"):
+async def enquiries(
+    organization_id: str, session: Session, identity: Identity, offset: int = Query(0, ge=0),
+    queue: Literal["all", "mine", "unassigned", "unattended", "overdue", "awaiting_client"] = "all",
+):
     await scope(session, identity, organization_id, "firm:enquiries:read")
     statement = select(WorkspaceEnquiry).where(WorkspaceEnquiry.organization_id == organization_id)
     if queue != "all":
         criteria = {
             "mine": WorkspaceEnquiry.assigned_user_id == identity.user_id,
             "unassigned": WorkspaceEnquiry.assigned_user_id.is_(None),
+            "unattended": WorkspaceEnquiry.assigned_user_id.is_(None),
             "overdue": WorkspaceEnquiry.due_at < datetime.now(timezone.utc),
+            "awaiting_client": WorkspaceEnquiry.awaiting_client.is_(True),
         }
         statement = statement.where(WorkspaceEnquiry.stage != "closed", criteria[queue])
     return (await session.scalars(statement.order_by(
@@ -187,9 +303,16 @@ async def create_enquiry(
 
     contact_id = await session.scalar(select(WorkspaceContact.id).where(
         WorkspaceContact.organization_id == organization_id, WorkspaceContact.id == data.contact_id,
+        WorkspaceContact.merged_into_id.is_(None),
     ))
     if contact_id is None:
         raise HTTPException(404, "Contact not found.")
+    if data.service_id:
+        svc = await session.scalar(select(WorkspaceService.id).where(
+            WorkspaceService.organization_id == organization_id, WorkspaceService.id == data.service_id,
+        ))
+        if svc is None:
+            raise HTTPException(422, "Choose a service belonging to this firm.")
     enquiry = WorkspaceEnquiry(
         organization_id=organization_id, request_key=request_key, request_hash=digest, **data.model_dump(),
     )
@@ -215,18 +338,35 @@ async def read_enquiry(organization_id: str, enquiry_id: str, session: Session, 
 async def update_enquiry(
     organization_id: str, enquiry_id: str, data: EnquiryUpdate, session: Session, identity: Identity,
 ):
-    await scope(session, identity, organization_id, "firm:enquiries:write", write=True)
+    permissions = await scope(session, identity, organization_id, "firm:enquiries:write", write=True)
     predicate = (WorkspaceEnquiry.organization_id == organization_id, WorkspaceEnquiry.id == enquiry_id)
     before = await session.scalar(select(WorkspaceEnquiry).where(*predicate))
     if before is None:
         raise HTTPException(404, "Enquiry not found.")
+    if data.stage != before.stage:
+        if before.stage == "closed" and data.stage == "new":
+            if "firm:settings:write" not in permissions:
+                raise HTTPException(403, "Only firm managers can reopen a closed enquiry.")
+        elif data.stage not in ALLOWED_STAGE_TRANSITIONS.get(before.stage, set()):
+            raise HTTPException(422, f"Cannot move enquiry from {before.stage} to {data.stage}.")
+
     changes = data.model_dump(exclude={"version"}, exclude_unset=True)
     if data.assigned_user_id and not await active_assignee(session, organization_id, data.assigned_user_id):
         raise HTTPException(422, "Choose an active firm member who can manage enquiries.")
+    if "service_id" in changes and changes["service_id"] is not None:
+        svc = await session.scalar(select(WorkspaceService.id).where(
+            WorkspaceService.organization_id == organization_id, WorkspaceService.id == changes["service_id"],
+        ))
+        if svc is None:
+            raise HTTPException(422, "Choose a service belonging to this firm.")
     if data.due_at:
         changes["due_at"] = data.due_at.astimezone(timezone.utc)
+    if before.stage == "new" and data.stage != "new" and before.first_response_at is None:
+        changes["first_response_at"] = utcnow()
+
     previous_assignee = before.assigned_user_id
-    old = EnquiryResult.model_validate(before).model_dump(mode="json", include=set(changes) | {"version"})
+    tracked = set(changes) - {"first_response_at"}
+    old = EnquiryResult.model_validate(before).model_dump(mode="json", include=tracked | {"version"})
     result = await session.execute(update(WorkspaceEnquiry).where(
         *predicate, WorkspaceEnquiry.version == data.version,
     ).values(**changes, version=data.version + 1).returning(WorkspaceEnquiry),
@@ -240,7 +380,7 @@ async def update_enquiry(
                                    recipient_id=enquiry.assigned_user_id, kind="enquiry_assigned"))
     audit(session, organization_id, identity, enquiry.id, "enquiry.updated", {
         "before": old,
-        "after": EnquiryResult.model_validate(enquiry).model_dump(mode="json", include=set(changes) | {"version"}),
+        "after": EnquiryResult.model_validate(enquiry).model_dump(mode="json", include=tracked | {"version"}),
     })
     await session.commit()
     return enquiry
@@ -250,6 +390,7 @@ class MatterInput(BaseModel):
     responsible_user_id: Annotated[str, StringConstraints(min_length=1, max_length=64)]
     reference: ShortText
     evidence_reference: ShortText | None = None
+    handoff_note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)] | None = None
     enquiry_version: int = Field(ge=1)
 
 
@@ -261,10 +402,8 @@ class MatterResult(BaseModel):
     responsible_user_id: str
     reference: str
     evidence_reference: str | None
+    handoff_note: str | None = None
     status: Literal["pending_review", "open", "closed"]
-
-
-ASSIGNABLE_ROLES = (OWNER_ROLE, ADMIN_ROLE, LAWYER_ROLE, STAFF_ROLE)
 
 
 async def active_assignee(session, organization_id, user_id):
@@ -288,10 +427,11 @@ async def matter_assignees(organization_id: str, session: Session, identity: Ide
 
 @router.get("/matters", response_model=list[MatterResult])
 async def matters(organization_id: str, session: Session, identity: Identity, offset: int = Query(0, ge=0)):
-    await scope(session, identity, organization_id, "firm:enquiries:read")
-    return (await session.scalars(select(WorkspaceMatter).where(
-        WorkspaceMatter.organization_id == organization_id,
-    ).order_by(WorkspaceMatter.created_at.desc(), WorkspaceMatter.id).offset(offset).limit(50))).all()
+    permissions = await scope(session, identity, organization_id, "firm:enquiries:read")
+    statement = select(WorkspaceMatter).where(WorkspaceMatter.organization_id == organization_id)
+    if "firm:settings:write" not in permissions and "firm:matters:write" in permissions:
+        statement = statement.where(WorkspaceMatter.responsible_user_id == identity.user_id)
+    return (await session.scalars(statement.order_by(WorkspaceMatter.created_at.desc(), WorkspaceMatter.id).offset(offset).limit(50))).all()
 
 
 @router.post("/enquiries/{enquiry_id}/matter", response_model=MatterResult, status_code=201)
@@ -336,11 +476,12 @@ class MatterStatusUpdate(BaseModel):
 async def change_matter_status(
     organization_id: str, matter_id: str, data: MatterStatusUpdate, session: Session, identity: Identity,
 ):
-    await scope(session, identity, organization_id, "firm:enquiries:write", write=True)
+    permissions = await scope(session, identity, organization_id, "firm:enquiries:write", write=True)
     matter = await session.scalar(select(WorkspaceMatter).where(
         WorkspaceMatter.organization_id == organization_id, WorkspaceMatter.id == matter_id,
     ))
-    if matter is None:
+    if matter is None or ("firm:settings:write" not in permissions and "firm:matters:write" in permissions
+                          and matter.responsible_user_id != identity.user_id):
         raise HTTPException(404, "Matter not found.")
     if matter.status == data.status:
         return matter
@@ -352,17 +493,18 @@ async def change_matter_status(
     await session.commit()
     return matter
 
+
 @router.get("/overview")
 async def firm_overview(organization_id: str, session: Session, identity: Identity):
     await scope(session, identity, organization_id, "firm:enquiries:read")
-    enquiries = await session.execute(select(
+    enquiries_rows = await session.execute(select(
         WorkspaceEnquiry.stage, WorkspaceEnquiry.source_channel, func.count(),
     ).where(WorkspaceEnquiry.organization_id == organization_id).group_by(
         WorkspaceEnquiry.stage, WorkspaceEnquiry.source_channel,
     ))
     stages = {stage: 0 for stage in ("new", "contacted", "qualified", "closed")}
     new_website_enquiries = 0
-    for stage, source, count in enquiries:
+    for stage, source, count in enquiries_rows:
         stages[stage] += count
         if stage == "new" and source == "website":
             new_website_enquiries += count
