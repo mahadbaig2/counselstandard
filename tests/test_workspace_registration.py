@@ -97,6 +97,7 @@ def test_workspace_invitations_bind_to_verified_email_and_revoke_access(monkeypa
         assert client.post(accept, headers=outsider, json=token).status_code == 404
         assert client.post(accept, headers=viewer, json=token).json() == {"organization_id": firm["organization_id"]}
         assert client.post(accept, headers=viewer, json=token).status_code == 404
+        assert client.get(root + "/capabilities", headers=viewer).json() == ["firm:contacts:read", "firm:enquiries:read"]
         assert client.get(root + "/contacts", headers=viewer).json() == []
         assert client.post(root + "/contacts", headers=viewer, json={"full_name": "Fictional"}).status_code == 403
         assert client.post(root + "/invitations", headers=viewer, json=payload).status_code == 403

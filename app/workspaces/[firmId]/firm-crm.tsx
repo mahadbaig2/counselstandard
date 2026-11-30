@@ -18,6 +18,9 @@ export function FirmCrm({ firmId }: { firmId: string }) {
   const base = `/api/firm-workspaces/${encodeURIComponent(firmId)}`;
   const [contacts, setContacts] = useState<Contact[] | null>(null);
   const [enquiries, setEnquiries] = useState<Enquiry[] | null>(null);
+  const [capabilities, setCapabilities] = useState<string[]>([]);
+  const canWriteContacts = capabilities.includes("firm:contacts:write");
+  const canWriteEnquiries = capabilities.includes("firm:enquiries:write");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -28,10 +31,12 @@ export function FirmCrm({ firmId }: { firmId: string }) {
     Promise.all([
       workspaceRequest<Contact[]>(base + "/contacts", { signal: controller.signal }),
       workspaceRequest<Enquiry[]>(base + "/enquiries", { signal: controller.signal }),
-    ]).then(([contactRows, enquiryRows]) => {
+      workspaceRequest<string[]>(base + "/capabilities", { signal: controller.signal }),
+    ]).then(([contactRows, enquiryRows, permissions]) => {
       if (!controller.signal.aborted) {
         setContacts(contactRows);
         setEnquiries(enquiryRows);
+        setCapabilities(permissions);
       }
     }).catch((cause) => {
       if (!controller.signal.aborted) setError(cause.message);
@@ -88,14 +93,14 @@ export function FirmCrm({ firmId }: { firmId: string }) {
               {(contact.email || contact.phone) && <p>{[contact.email, contact.phone].filter(Boolean).join(" · ")}</p>}
             </li>)}
           </ul>}
-          <form onSubmit={event => void submit(event, "contacts")}>
+          {canWriteContacts && <form onSubmit={event => void submit(event, "contacts")}>
             <div className="field"><label htmlFor="crm-contact-name">Full name</label><input id="crm-contact-name" name="full_name" maxLength={255} required /></div>
             <div className="field"><label htmlFor="crm-contact-email">Email</label><input id="crm-contact-email" type="email" name="email" maxLength={255} /></div>
             <div className="field"><label htmlFor="crm-contact-phone">Phone</label><input id="crm-contact-phone" type="tel" name="phone" maxLength={50} /></div>
             <Button type="submit" disabled={busy}>Add contact</Button>
-          </form>
+          </form>}
         </section>
-        <section className="rounded-lg border border-slate-200 bg-white p-5">
+        {canWriteEnquiries && <section className="rounded-lg border border-slate-200 bg-white p-5">
           <h2 className="mb-4 text-lg font-semibold">New enquiry</h2>
           {contacts.length === 0 ? <p>Add a contact before creating an enquiry.</p> : <form onSubmit={event => void submit(event, "enquiries")}>
             <div className="field"><label htmlFor="crm-enquiry-contact">Contact</label><select id="crm-enquiry-contact" name="contact_id" required>
@@ -106,7 +111,7 @@ export function FirmCrm({ firmId }: { firmId: string }) {
             <div className="field"><label htmlFor="crm-enquiry-action">Next action</label><input id="crm-enquiry-action" name="next_action" maxLength={255} /></div>
             <Button type="submit" disabled={busy}>Create enquiry</Button>
           </form>}
-        </section>
+        </section>}
       </div>
       <section className="rounded-lg border border-slate-200 bg-white p-5">
         <h2 className="mb-4 text-lg font-semibold">Enquiries</h2>
@@ -114,13 +119,13 @@ export function FirmCrm({ firmId }: { firmId: string }) {
           {enquiries.map(enquiry => <li key={enquiry.id} className="space-y-2 py-4">
             <h3 className="font-semibold">{contacts.find(contact => contact.id === enquiry.contact_id)?.full_name ?? "Enquiry"}</h3>
             <p>{enquiry.original_request}</p>
-            <form key={enquiry.version} className="flex flex-wrap items-end gap-3" onSubmit={event => void submit(event, "enquiries", enquiry)}>
+            {canWriteEnquiries ? <form key={enquiry.version} className="flex flex-wrap items-end gap-3" onSubmit={event => void submit(event, "enquiries", enquiry)}>
               <div className="field"><label htmlFor={`stage-${enquiry.id}`}>Stage</label><select id={`stage-${enquiry.id}`} name="stage" defaultValue={enquiry.stage}>
                 {stages.map(stage => <option key={stage} value={stage}>{stage[0].toUpperCase() + stage.slice(1)}</option>)}
               </select></div>
               <div className="field"><label htmlFor={`action-${enquiry.id}`}>Next action</label><input id={`action-${enquiry.id}`} name="next_action" defaultValue={enquiry.next_action ?? ""} maxLength={255} /></div>
               <Button type="submit" disabled={busy}>Save enquiry</Button>
-            </form>
+            </form> : <p className="capitalize">{enquiry.stage}{enquiry.next_action && <> · <span className="normal-case">{enquiry.next_action}</span></>}</p>}
           </li>)}
         </ul>}
       </section>

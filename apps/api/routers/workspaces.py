@@ -38,7 +38,7 @@ async def list_workspaces(
     return [serialize_settings(firm) for firm in firms]
 
 
-async def active_firm(session, identity, organization_id, permission=None, *, for_update=False):
+async def firm_access(session, identity, organization_id, *, for_update=False):
     statement = (
         select(Organization, Role.permissions)
         .join(FirmMembership, FirmMembership.organization_id == Organization.id)
@@ -53,7 +53,12 @@ async def active_firm(session, identity, organization_id, permission=None, *, fo
     if row is None:
         raise HTTPException(404, "Firm not found.")
     firm, permissions = row
-    if permission and permission not in (permissions or []):
+    return firm, permissions or []
+
+
+async def active_firm(session, identity, organization_id, permission=None, *, for_update=False):
+    firm, permissions = await firm_access(session, identity, organization_id, for_update=for_update)
+    if permission and permission not in permissions:
         raise HTTPException(403, "You do not have permission for this action.")
     return firm
 
@@ -64,6 +69,15 @@ async def read_workspace(
     session: AsyncSession = Depends(get_db),
 ):
     return serialize_settings(await active_firm(session, identity, organization_id))
+
+
+@router.get("/{organization_id}/capabilities", response_model=list[str])
+async def workspace_capabilities(
+    organization_id: str, identity: WorkspaceIdentity = Depends(workspace_identity),
+    session: AsyncSession = Depends(get_db),
+):
+    _, permissions = await firm_access(session, identity, organization_id)
+    return permissions
 
 
 async def ensure_workspace_user(session, identity):
