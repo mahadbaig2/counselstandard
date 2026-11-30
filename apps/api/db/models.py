@@ -25,6 +25,21 @@ class Organization(Base):
     currency = Column(String(10), default="PKR")
     is_test = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), default=utcnow)
+    timezone = Column(String(100), nullable=False, default="UTC", server_default="UTC")
+    locale = Column(String(35), nullable=False, default="en", server_default="en")
+    settings_version = Column(Integer, nullable=False, default=1, server_default="1")
+    suspended_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class FirmSettingsAudit(Base):
+    __tablename__ = "firm_settings_audit"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False, index=True)
+    actor_id = Column(String(64), nullable=False)
+    before_state = Column(JSON, nullable=False)
+    after_state = Column(JSON, nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
 
 
 class Role(Base):

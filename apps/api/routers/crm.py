@@ -177,7 +177,7 @@ def firm_context_query(user: CurrentUserContext):
     return (
         select(FirmMembership.organization_id, Organization.name, FirmMembership.role_id)
         .join(Organization, Organization.id == FirmMembership.organization_id)
-        .where(FirmMembership.user_id == user.id)
+        .where(FirmMembership.user_id == user.id, Organization.suspended_at.is_(None))
     )
 
 

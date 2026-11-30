@@ -22,6 +22,15 @@ async def init_db(fixtures_path: str = "fixtures/demo_fictional_records.json", s
         # Local SQLite remains self-initializing for tests and development.
         if database_engine.dialect.name == "sqlite":
             await conn.run_sync(Base.metadata.create_all)
+            columns = {row[1] for row in await conn.exec_driver_sql("PRAGMA table_info(organizations)")}
+            if "timezone" not in columns:
+                await conn.exec_driver_sql("ALTER TABLE organizations ADD COLUMN timezone varchar(100) NOT NULL DEFAULT 'UTC'")
+            if "locale" not in columns:
+                await conn.exec_driver_sql("ALTER TABLE organizations ADD COLUMN locale varchar(35) NOT NULL DEFAULT 'en'")
+            if "settings_version" not in columns:
+                await conn.exec_driver_sql("ALTER TABLE organizations ADD COLUMN settings_version integer NOT NULL DEFAULT 1")
+            if "suspended_at" not in columns:
+                await conn.exec_driver_sql("ALTER TABLE organizations ADD COLUMN suspended_at datetime")
 
     if not (settings.seed_fixtures if seed is None else seed):
         return

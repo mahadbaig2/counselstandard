@@ -19,6 +19,7 @@ from apps.api.core.config import load_settings
 from apps.api.db.init_db import init_db
 from apps.api.core.demo_workspace import authorize_demo, demo_database
 from apps.api.routers.crm import router as crm_router
+from apps.api.routers.firm_settings import router as firm_settings_router
 from apps.api.db.session import engine
 from apps.mcp.server import router as mcp_router
 from apps.api.core.oauth import router as oauth_router
@@ -119,6 +120,7 @@ app.add_middleware(
 
 # Mount Routes
 app.include_router(crm_router)
+app.include_router(firm_settings_router)
 app.include_router(mcp_router)
 app.include_router(oauth_router)
 app.include_router(staff_router)
