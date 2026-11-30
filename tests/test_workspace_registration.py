@@ -55,6 +55,14 @@ def test_neon_workspace_registration_is_persistent_and_isolated(monkeypatch):
         assert [row["id"] for row in client.get(root_b + "/contacts?query=same", headers=bob).json()] == [bob_id]
         assert client.get(root_a + "/contacts", headers=bob).status_code == 404
 
+        edit = {"full_name": "Updated fictional contact", "version": 1, "phone": None}
+        assert client.patch(root_a + "/contacts/" + alice_id, headers=bob, json=edit).status_code == 404
+        updated_contact = client.patch(root_a + "/contacts/" + alice_id, headers=alice, json=edit)
+        assert updated_contact.status_code == 200, updated_contact.text
+        assert updated_contact.json()["version"] == 2 and updated_contact.json()["phone"] is None
+        assert updated_contact.json()["email"] == contact_payload["email"]
+        assert client.patch(root_a + "/contacts/" + alice_id, headers=alice, json=edit).status_code == 409
+
         request = {"contact_id": alice_id, "original_request": "Fictional consultation", "next_action": "Arrange a call"}
         retry_key = "fictional-request-01"
         alice_retry, bob_retry = ({**headers, "Idempotency-Key": retry_key} for headers in (alice, bob))

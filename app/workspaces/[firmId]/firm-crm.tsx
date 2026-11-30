@@ -6,7 +6,7 @@ import { FirmAlerts } from "./firm-alerts";
 import { FirmDocuments } from "./firm-documents";
 import { Button } from "../../components/ui";
 
-type Contact = { id: string; full_name: string; email: string | null; phone: string | null };
+type Contact = { id: string; version: number; full_name: string; email: string | null; phone: string | null };
 type Enquiry = { assigned_user_id: string | null; due_at: string | null; id: string; contact_id: string; original_request: string; next_action: string | null; stage: string; version: number; website_submission_id: string | null; website_source_url: string | null; website_consent_text: string | null };
 type Matter = { id: string; enquiry_id: string; reference: string; evidence_reference: string | null; status: string };
 type Overview = {
@@ -91,6 +91,27 @@ export function FirmCrm({ firmId }: { firmId: string }) {
       setFocusedEnquiry(await workspaceRequest<Enquiry>(base + "/enquiries/" + encodeURIComponent(id)));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to open enquiry.");
+    }
+  }
+
+  async function editContact(event: FormEvent<HTMLFormElement>, contact: Contact) {
+    event.preventDefault();
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const updated = await workspaceRequest<Contact>(base + "/contacts/" + encodeURIComponent(contact.id), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...fields, email: fields.email || null, phone: fields.phone || null, version: contact.version }),
+      });
+      setContacts(rows => (rows ?? []).map(row => row.id === updated.id ? updated : row));
+      setNotice("Contact updated.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to update the contact.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -222,6 +243,15 @@ export function FirmCrm({ firmId }: { firmId: string }) {
             {contacts.map(contact => <li key={contact.id} className="py-2">
               <strong>{contact.full_name}</strong>
               {(contact.email || contact.phone) && <p>{[contact.email, contact.phone].filter(Boolean).join(" · ")}</p>}
+              {canWriteContacts && <details>
+                <summary className="cursor-pointer">Edit contact</summary>
+                <form key={contact.version} className="space-y-2 pt-2" onSubmit={event => void editContact(event, contact)}>
+                  <label className="field">Full name<input name="full_name" defaultValue={contact.full_name} maxLength={255} required /></label>
+                  <label className="field">Email<input name="email" type="email" defaultValue={contact.email ?? ""} maxLength={255} /></label>
+                  <label className="field">Phone<input name="phone" type="tel" defaultValue={contact.phone ?? ""} maxLength={50} /></label>
+                  <Button type="submit" disabled={busy}>Save contact</Button>
+                </form>
+              </details>}
             </li>)}
           </ul>}
           {canWriteContacts && <form onSubmit={event => void submit(event, "contacts")}>

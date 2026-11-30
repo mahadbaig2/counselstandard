@@ -32,6 +32,11 @@ class ContactResult(ContactInput):
     model_config = ConfigDict(from_attributes=True)
 
     id: str
+    version: int
+
+
+class ContactUpdate(ContactInput):
+    version: int = Field(ge=1)
 
 
 class EnquiryInput(BaseModel):
@@ -116,6 +121,34 @@ async def create_contact(organization_id: str, data: ContactInput, session: Sess
     session.add(contact)
     await session.flush()
     audit(session, organization_id, identity, contact.id, "contact.created", {})
+    await session.commit()
+    return contact
+
+
+@router.patch("/contacts/{contact_id}", response_model=ContactResult)
+async def update_contact(organization_id: str, contact_id: str, data: ContactUpdate, session: Session, identity: Identity):
+    await scope(session, identity, organization_id, "firm:contacts:write", write=True)
+    predicate = (WorkspaceContact.organization_id == organization_id, WorkspaceContact.id == contact_id)
+    before = await session.scalar(select(WorkspaceContact).where(*predicate))
+    if before is None:
+        raise HTTPException(404, "Contact not found.")
+    if before.version != data.version:
+        raise HTTPException(409, "This contact changed. Reload before saving.")
+    values = data.model_dump(exclude={"version"}, exclude_unset=True)
+    changed = [field for field, value in values.items() if getattr(before, field) != value]
+    if not changed:
+        return before
+    result = await session.execute(update(WorkspaceContact).where(
+        *predicate, WorkspaceContact.version == data.version,
+    ).values(**values, version=data.version + 1).returning(WorkspaceContact),
+        execution_options={"populate_existing": True},
+    )
+    contact = result.scalar_one_or_none()
+    if contact is None:
+        raise HTTPException(409, "This contact changed. Reload before saving.")
+    audit(session, organization_id, identity, contact.id, "contact.updated", {
+        "fields": changed, "version": contact.version,
+    })
     await session.commit()
     return contact
 

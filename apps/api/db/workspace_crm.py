@@ -16,6 +16,7 @@ class WorkspaceContact(Base):
 
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False)
+    version = Column(Integer, nullable=False, default=1)
     full_name = Column(String(255), nullable=False)
     email = Column(String(255))
     phone = Column(String(50))
