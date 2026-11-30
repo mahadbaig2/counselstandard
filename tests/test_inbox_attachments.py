@@ -38,7 +38,7 @@ def test_attachment_original_and_internal_ocr_separation(monkeypatch,kind,mime,n
             await db.commit()
             return conversation.id, message.id, conversation.enquiry_id
     cid, msgid, eid = asyncio.run(setup())
-    headers = {'X-User-ID':'usr-test-kashif-001'}
+    headers = {'X-User-ID':'usr-test-manager-001'}
     route = f'/api/agent-control/conversations/{cid}/messages'
     response = client.get(route,headers=headers)
     assert response.status_code == 200

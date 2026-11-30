@@ -124,7 +124,7 @@ async def resolve_staff(token, oauth=True, allow_onboarding=False):
         # Existing deployments retain access during the one-time binding migration.
         staff_id = account.user_id if account else admin_mapping("SUPABASE_STAFF_MAPPING").get(claims["sub"])
         if not staff_id:
-            raise HTTPException(403, "This account has not been assigned a SAK OS staff role.")
+            raise HTTPException(403, "This account has not been assigned a Counsel Standard staff role.")
         if account and account.status != "ready":
             raise HTTPException(403, "Your account setup is incomplete. Ask management to retry setup.")
         if account and not account.onboarded_at and not allow_onboarding:

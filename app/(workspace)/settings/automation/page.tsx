@@ -70,13 +70,13 @@ export default function AutomationSettingsPage() {
         <div>
           <h1 className="text-xl font-semibold text-[#172334]">Automation</h1>
           <p className="text-xs text-[#526174] mt-1">
-            Background workflows for enquiry intake, document processing, task sync, and SharePoint filing.
+            Fictional workflow examples. Runtime activation and provider connections are not verified for a firm.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 font-medium border border-emerald-200 flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            {AUTOMATION_WORKFLOWS.length} workflows active
+            {AUTOMATION_WORKFLOWS.length} examples
           </span>
         </div>
       </div>
@@ -93,7 +93,7 @@ export default function AutomationSettingsPage() {
                 <span className="text-[11px] font-semibold text-[#1648D8] uppercase tracking-wider">
                   {wf.category}
                 </span>
-                <StatusBadge status="verified" label="Active" />
+                <StatusBadge status="example" label="Example" />
               </div>
               <h3 className="text-sm font-semibold text-[#172334]">{wf.name}</h3>
               <p className="text-xs text-[#526174] mt-1 leading-relaxed">{wf.description}</p>
@@ -101,7 +101,7 @@ export default function AutomationSettingsPage() {
 
             <div className="pt-3 border-t border-[#DCE2EA] flex items-center justify-between text-xs text-[#526174]">
               <span>Trigger: <strong className="font-medium text-[#172334]">{wf.trigger}</strong></span>
-              <span>Last run: {dateTime(wf.last_run)}</span>
+              <span>Example timestamp: {dateTime(wf.last_run)}</span>
             </div>
           </div>
         ))}
@@ -111,9 +111,9 @@ export default function AutomationSettingsPage() {
       <div className="bg-white rounded border border-[#DCE2EA] shadow-2xs overflow-hidden">
         <div className="px-6 py-4 border-b border-[#DCE2EA] flex items-center justify-between">
           <div>
-            <h2 className="text-sm font-semibold text-[#172334]">Recent workflow runs</h2>
+            <h2 className="text-sm font-semibold text-[#172334]">Sample workflow runs</h2>
             <p className="text-xs text-[#526174] mt-0.5">
-              Recent executions across intake, document reading, and external integrations.
+              Fictional walkthroughs. These entries are not live provider activity.
             </p>
           </div>
         </div>
@@ -153,7 +153,7 @@ export default function AutomationSettingsPage() {
                 <td className="py-3 px-4">
                   <StatusBadge
                     status={r.status === "completed" ? "verified" : "failed"}
-                    label={r.status === "completed" ? "Completed" : "Needs retry"}
+                    label={r.status === "completed" ? "Example: completed" : "Example: interrupted"}
                   />
                 </td>
                 <td className="py-3 px-4 font-mono text-[#526174]">{r.duration}</td>

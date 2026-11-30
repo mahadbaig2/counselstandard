@@ -432,7 +432,7 @@ export function ActionDrawer({
           {selectedAction === "confirm_meeting" && (
             <div className="space-y-3">
               <div>
-                <label className="font-medium text-[#172334] mb-1 block">Confirmed Consultation Time * (London Time)</label>
+                <label className="font-medium text-[#172334] mb-1 block">Confirmed consultation time (local) *</label>
                 <input
                   type="datetime-local"
                   value={meetingDate}

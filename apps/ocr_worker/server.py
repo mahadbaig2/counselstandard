@@ -110,7 +110,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="SAK OS OCR worker", docs_url=None, redoc_url=None, lifespan=lifespan)
+app = FastAPI(title="Counsel Standard OCR worker", docs_url=None, redoc_url=None, lifespan=lifespan)
 
 
 @app.get("/health")

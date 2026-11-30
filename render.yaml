@@ -12,7 +12,7 @@ services:
       - key: ENVIRONMENT
         value: staging
       - key: NEON_DEMO_AUTH_URL
-        value: https://ep-winter-tooth-beovn6ic.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth
+        sync: false
       - key: SEED_FIXTURES
         value: "false"
       - key: PROVIDER_SYNC_ENABLED

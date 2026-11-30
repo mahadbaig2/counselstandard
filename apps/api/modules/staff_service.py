@@ -89,7 +89,7 @@ def serialize(user, account, role):
         "is_test": user.is_test, "status": account.status if account else "legacy",
         "delivery": account.delivery if account else None,
         "last_error": account.last_error if account else None,
-        "timezone": account.timezone if account else "Asia/Karachi",
+        "timezone": account.timezone if account else "UTC",
         "onboarding_complete": account.onboarded_at is not None if account else True,
         "version": account.version if account else 0}
 

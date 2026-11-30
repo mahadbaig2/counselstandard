@@ -53,7 +53,7 @@ def test_staff_reply_ownership_window_idempotency_and_takeover(monkeypatch):
     data["entry"][0]["changes"][0]["value"]["messages"][0]["timestamp"] = str(int(datetime.now(timezone.utc).timestamp()))
     assert signed_post(data).status_code == 200
     asyncio.run(process_one_event(settings, mid))
-    user = SimpleNamespace(id="usr-test-kashif-001", name="Test manager")
+    user = SimpleNamespace(id="usr-test-manager-001", name="Test manager")
 
     async def verify():
         async with AsyncSessionLocal() as db:
@@ -122,26 +122,8 @@ def test_upload_requires_management(monkeypatch):
     assert client.post("/api/agent-control/knowledge/preview-upload", json=body,
                        headers={"X-User-Id": "usr-test-staff-001"}).status_code == 403
     result = client.post("/api/agent-control/knowledge/preview-upload", json=body,
-                         headers={"X-User-Id": "usr-test-kashif-001"})
+                         headers={"X-User-Id": "usr-test-manager-001"})
     assert result.status_code == 200 and result.json()["state"] == "preview"
-
-
-def test_pack_import_rejects_tampering_and_excludes_other_entities(tmp_path):
-    import hashlib
-    import json
-    from scripts.import_knowledge_pack import validate_pack
-    folder = tmp_path / "03-Import"
-    folder.mkdir()
-    card = {"entity": "SAK_PK", "audience": "customer", "state": "draft", "title": "Synthetic company",
-            "source_path": "curated:sak-synthetic", "content": "Fictional test knowledge",
-            "content_sha256": hashlib.sha256(b"Fictional test knowledge").hexdigest()}
-    manifest = folder / "candidate-records.json"
-    manifest.write_text(json.dumps([card, {**card, "entity": "CAB_UK"}, {**card, "audience": "internal"}]))
-    selected, excluded = validate_pack(tmp_path)
-    assert len(selected) == 1 and excluded == 2
-    manifest.write_text(json.dumps([{**card, "content": "Changed after review"}]))
-    with pytest.raises(ValueError, match="hash"):
-        validate_pack(tmp_path)
 
 
 def test_search_hints_never_include_internal_review_material():
@@ -185,7 +167,7 @@ def test_asana_intake_updates_preserve_staff_notes_and_project_scope(monkeypatch
             job = ProviderJob(provider="asana", operation="sync_intake_summary", enquiry_id=row.id, payload={})
             await _run_job(db, job, settings)
             await _run_job(db, job, settings)
-            assert task["notes"].count("[SAK OS intake summary]") == 1
+            assert task["notes"].count("[Counsel Standard intake summary]") == 1
             assert "Staff note must survive" in task["notes"]
             task["memberships"].append({"project": {"gid": "999999"}})
             with pytest.raises(NeedsReview, match="project"):
@@ -205,7 +187,7 @@ def test_chat_retry_requires_confirmation_and_cannot_queue_twice(monkeypatch):
     data['entry'][0]['changes'][0]['value']['messages'][0]['timestamp'] = str(int(datetime.now(timezone.utc).timestamp()))
     assert signed_post(data).status_code == 200
     asyncio.run(process_one_event(settings, mid))
-    user = SimpleNamespace(id='usr-test-kashif-001', name='Test manager')
+    user = SimpleNamespace(id='usr-test-manager-001', name='Test manager')
     async def verify():
         async with AsyncSessionLocal() as db:
             c = await db.scalar(select(Conversation).where(Conversation.wa_id == sender))
@@ -293,7 +275,7 @@ def test_service_overview_is_grounded_and_model_options_are_compatible(monkeypat
     from apps.api.modules.reply_policy import select_reply
     from apps.api.modules.model_options import chat_options
     settings = configure(monkeypatch)
-    passage = {'source_path': 'website:sak-services-overview', 'source_id': 'source', 'content_sha256': 'hash', 'is_mock': False, 'content': 'Approved company services.'}
+    passage = {'source_path': 'website:counsel-services-overview', 'source_id': 'source', 'content_sha256': 'hash', 'is_mock': False, 'content': 'Approved company services.'}
     result = asyncio.run(select_reply(settings, 'What services do you offer?', [], [passage]))
     assert result['body'].startswith(passage['content']) and not result['escalate']
     assert result['sources'][0]['source_id'] == 'source'
@@ -312,7 +294,7 @@ def test_roman_urdu_refusal_and_contextual_fee_followup(monkeypatch):
     query = retrieval_question('How much do you charge', fields)
     assert 'UK Visa refusal' in query
     assert retrieval_question('How much for a student visa?', fields) == 'How much for a student visa?'
-    source = {'source_path':'curated:sak-fees','content':'Fees depend on scope; confirmed after review.', 'source_id':'fees','content_sha256':'hash','is_mock':False}
+    source = {'source_path':'curated:counsel-fees','content':'Fees depend on scope; confirmed after review.', 'source_id':'fees','content_sha256':'hash','is_mock':False}
     result = asyncio.run(select_reply(configure(monkeypatch), 'How much do you charge', [], [source], fields))
     assert not result['escalate'] and 'UK Visa refusal' in result['body']
     assert len(result['body'].split()) < 70 and 'When did you receive' in result['body']
@@ -346,7 +328,7 @@ def test_refusal_progress_is_saved_in_crm_and_visible_in_record(monkeypatch):
             return enquiry.id
     eid = asyncio.run(check())
     monkeypatch.setenv('ALLOW_TEST_AUTH', 'true')
-    response = client.get(f'/api/agent-control/enquiries/{eid}/conversation', headers={'X-User-Id':'usr-test-kashif-001'})
+    response = client.get(f'/api/agent-control/enquiries/{eid}/conversation', headers={'X-User-Id':'usr-test-manager-001'})
     assert response.status_code == 200
     assert {'label':'Country','value':'UK'} in response.json()['facts']
     assert response.json()['messages'][0]['body'] == 'Mera UK ka visa refuse hogya hai'

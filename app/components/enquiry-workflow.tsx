@@ -129,7 +129,7 @@ export function EnquiryWorkflow({ enquiry, userId, canWrite, onUpdated }: {
   }
 
   return <>
-    <section className="sak-panel">
+    <section className="counsel-panel">
       <h3>Enquiry journey</h3>
       <p className="cell-meta">Stage changes are recorded in the CRM and require the evidence shown below.</p>
       <label htmlFor="workflow-stage">Stage</label>
@@ -178,7 +178,7 @@ export function EnquiryWorkflow({ enquiry, userId, canWrite, onUpdated }: {
       </>}
       <Button disabled={!canWrite || busy || stage === enquiry.stage} onClick={saveStage}>{busy ? "Saving…" : stage === "decision_engagement" && decisionOutcome === "approved" && notifyProposal ? "Approve & queue WhatsApp proposal" : "Update stage"}</Button>
     </section>
-    <section className="sak-panel">
+    <section className="counsel-panel">
       <h3>Contact attempts</h3>
       {attempts.length ? <ol className="timeline">{attempts.map((attempt) => <li key={attempt.id}>
         <div><strong>{label(attempt.outcome)} · {label(attempt.channel)}</strong><span>{attempt.note || "No note"}</span>
@@ -199,11 +199,11 @@ export function EnquiryWorkflow({ enquiry, userId, canWrite, onUpdated }: {
         <Button type="submit" disabled={busy || !nextAction.trim() || !due}>{busy ? "Saving…" : "Record attempt"}</Button>
       </form>}
     </section>
-    <section className="sak-panel">
+    <section className="counsel-panel">
       <h3>Connected records</h3>
       <Button onClick={refreshAsanaStatus} disabled={busy}>Refresh status</Button>
       {canWrite && enquiry.is_test && enquiry.stage !== "closed" && <>
-        <p className="cell-meta">Alder Legal CRM automatically queues the next action for the Asana matter board once the owner and due time are saved. One task is created per enquiry. Use this control to queue it immediately.</p>
+        <p className="cell-meta">Counsel Standard CRM automatically queues the next action for the Asana matter board once the owner and due time are saved. One task is created per enquiry. Use this control to queue it immediately.</p>
         <Button onClick={sendAsanaWork} disabled={busy || !enquiry.owner_id || !enquiry.next_action || !enquiry.next_action_due ||
           !!status?.jobs.some((job) => job.operation === "create_work_task") ||
           !!status?.links.some((link) => link.resource_type === "work_task")}>Queue now</Button>

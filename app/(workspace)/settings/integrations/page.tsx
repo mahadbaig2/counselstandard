@@ -2,19 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { request, dateTime } from "@/app/lib/crm";
-import { StatusBadge } from "@/app/components/ui/status-badge";
+import { request } from "@/app/lib/crm";
 
 interface IntegrationCard {
   id: string;
   providerKey: string;
   name: string;
   provider: string;
-  connectionStatus: string;
   description: string;
-  summaryDetails: Record<string, string>;
-  technicalDetails: Record<string, string>;
-  last_verified: string;
 }
 
 const integrationCards: IntegrationCard[] = [
@@ -23,58 +18,21 @@ const integrationCards: IntegrationCard[] = [
     providerKey: "whatsapp",
     name: "WhatsApp Business",
     provider: "Meta Cloud API",
-    connectionStatus: "Connected",
-    description:
-      "Captures inbound client messages, enforces the 24-hour reply window, and delivers approved staff replies.",
-    summaryDetails: {
-      "Channel": "Client intake & messaging",
-      "Reply window": "24-hour session rule active",
-      "Approval gate": "Required for fee & legal proposals",
-    },
-    technicalDetails: {
-      "Webhook signature": "HMAC-SHA256 verified",
-      "Phone number ID": "34918204918204",
-      "Outbound mode": "Queued delivery",
-    },
-    last_verified: "2026-10-29T13:45:00Z",
+    description: "Firm-owned WhatsApp Business number. Connection and verification are not available in this demo.",
   },
   {
     id: "composio-asana",
     providerKey: "asana",
     name: "Asana Matter Board",
     provider: "Asana Workspace",
-    connectionStatus: "Connected",
-    description:
-      "Synchronises enquiry stage, assigned owner, next action, and due dates with the firm's commercial matter board.",
-    summaryDetails: {
-      "Project board": "Alder Legal · Inbound Matters 2026",
-      "Sync direction": "Two-way stage & owner sync",
-      "Matter closure": "Completes task when enquiry closes",
-    },
-    technicalDetails: {
-      "Adapter": "Composio Asana Connector",
-      "Task mapping": "1-to-1 by enquiry ID",
-    },
-    last_verified: "2026-10-29T13:52:00Z",
+    description: "Select your own Asana account and approved project when per-firm authorization is available.",
   },
   {
     id: "composio-sharepoint",
     providerKey: "sharepoint",
     name: "SharePoint Document Library",
     provider: "Microsoft 365",
-    connectionStatus: "Connected",
-    description:
-      "Files uploaded client documents and approved consultation reports into each matter's SharePoint folder.",
-    summaryDetails: {
-      "Destination library": "AlderLegal / Shared Documents / Matters",
-      "Folder structure": "One folder per enquiry reference",
-      "Retry handling": "Automatic queue with manual retry",
-    },
-    technicalDetails: {
-      "Adapter": "Microsoft Graph / Composio",
-      "Integrity check": "SHA-256 digest recorded on upload",
-    },
-    last_verified: "2026-10-29T13:40:00Z",
+    description: "Select your own Microsoft 365 account and document library when per-firm authorization is available.",
   },
 ];
 
@@ -134,7 +92,7 @@ export default function IntegrationsSettingsPage() {
         <div>
           <h1 className="text-xl font-semibold text-[#172334]">Integrations</h1>
           <p className="text-xs text-[#526174] mt-1">
-            Connection status, service health, and pending sync jobs for WhatsApp, Asana, and SharePoint.
+            Planned connections and any pending jobs for the current workspace. No provider is connected by this screen.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -170,45 +128,22 @@ export default function IntegrationsSettingsPage() {
                   <span className="text-[11px] font-semibold text-[#526174] uppercase tracking-wider">
                     {card.provider}
                   </span>
-                  <StatusBadge status="verified" label={card.connectionStatus} />
+                  <span className="rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-amber-800">
+                    Setup required
+                  </span>
                 </div>
                 <h3 className="text-sm font-semibold text-[#172334]">{card.name}</h3>
                 <p className="text-xs text-[#526174] mt-1 leading-relaxed">{card.description}</p>
 
-                {/* Summary details */}
-                <div className="mt-4 pt-3 border-t border-[#DCE2EA] space-y-2 text-xs">
-                  {Object.entries(card.summaryDetails).map(([k, v]) => (
-                    <div key={k} className="flex justify-between items-start gap-2 text-[11px]">
-                      <span className="text-[#526174]">{k}</span>
-                      <span className="font-medium text-[#172334] text-right">{v}</span>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Collapsible technical details */}
-                <details className="mt-3 pt-2 border-t border-[#DCE2EA] text-[11px] text-[#526174]">
-                  <summary className="cursor-pointer font-semibold hover:text-[#172334] select-none">
-                    Technical details
-                  </summary>
-                  <div className="mt-2 space-y-1.5 font-mono text-[10px] bg-[#F8FAFC] p-2.5 rounded border border-[#DCE2EA]">
-                    {Object.entries(card.technicalDetails).map(([k, v]) => (
-                      <div key={k} className="flex justify-between gap-2">
-                        <span className="text-[#526174]">{k}:</span>
-                        <span className="text-[#172334] text-right">{v}</span>
-                      </div>
-                    ))}
-                  </div>
-                </details>
               </div>
 
               <div className="pt-3 border-t border-[#DCE2EA] text-[11px] text-[#526174] flex items-center justify-between">
-                <span>Checked: {dateTime(card.last_verified)}</span>
                 {pendingForProvider > 0 ? (
                   <span className="text-amber-700 font-semibold">
                     {pendingForProvider} {pendingForProvider === 1 ? "upload awaiting retry" : "jobs awaiting retry"}
                   </span>
                 ) : (
-                  <span className="text-emerald-700 font-semibold">Healthy</span>
+                  <span>Not verified</span>
                 )}
               </div>
             </div>
@@ -251,7 +186,7 @@ export default function IntegrationsSettingsPage() {
               {queue.jobs.map((j) => {
                 const displayRef =
                   j.enquiry_reference ||
-                  (j.enquiry_id ? j.enquiry_id.replace("enq-ald-", "ALD-ENQ-") : "—");
+                  (j.enquiry_id ? j.enquiry_id.replace("enq-demo-", "DEMO-ENQ-") : "—");
                 const operationLabel =
                   j.operation_label ||
                   (j.operation === "upload_file" ? "SharePoint upload" : j.operation);

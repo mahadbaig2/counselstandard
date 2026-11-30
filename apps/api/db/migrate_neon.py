@@ -9,6 +9,12 @@ import psycopg
 from psycopg.conninfo import conninfo_to_dict
 from psycopg.sql import Identifier, SQL
 
+# This baseline's SQL changed only in its opening branding comment. Accept
+# the original checksum for databases initialized before the rename.
+LEGACY_COMMENT_ONLY_CHECKSUMS = {
+    "20261013052956_crm_baseline.sql": "7bed45752039067326ebbcb3703ea8f5e6aa7eb9ead200418bb2841d0f466606",
+}
+
 
 def migrate(database_url: str) -> None:
     host = conninfo_to_dict(database_url).get("host", "")
@@ -42,7 +48,7 @@ def migrate(database_url: str) -> None:
             original = migration.read_text(encoding="utf-8")
             checksum = hashlib.sha256(original.encode()).hexdigest()
             if migration.name in applied:
-                if applied[migration.name] != checksum:
+                if applied[migration.name] not in (checksum, LEGACY_COMMENT_ONLY_CHECKSUMS.get(migration.name)):
                     raise RuntimeError(f"Applied migration changed: {migration.name}")
                 continue
             statements = original.strip()

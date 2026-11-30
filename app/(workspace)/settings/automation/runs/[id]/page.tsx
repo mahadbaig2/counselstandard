@@ -19,7 +19,7 @@ const RUN_STEPS_BY_ID: Record<string, { steps: RunStep[]; diagnostics: string[] 
     steps: [
       {
         name: "1. Document upload received",
-        desc: "Validated PDF upload (Shareholders_Agreement_Extract_Executed.pdf) for ALD-ENQ-0003.",
+        desc: "Validated PDF upload (Shareholders_Agreement_Extract_Executed.pdf) for DEMO-ENQ-0003.",
         duration: "45ms",
         status: "verified",
       },
@@ -39,8 +39,8 @@ const RUN_STEPS_BY_ID: Record<string, { steps: RunStep[]; diagnostics: string[] 
     diagnostics: [
       "Run ID: run-9842",
       "Workflow: wf-ocr (Document text extraction)",
-      "Enquiry: enq-ald-0003 (ALD-ENQ-0003)",
-      "Document: doc-ald-001 (Shareholders_Agreement_Extract_Executed.pdf)",
+      "Enquiry: enq-demo-0003 (DEMO-ENQ-0003)",
+      "Document: doc-demo-001 (Shareholders_Agreement_Extract_Executed.pdf)",
     ],
   },
   "run-9841": {
@@ -59,7 +59,7 @@ const RUN_STEPS_BY_ID: Record<string, { steps: RunStep[]; diagnostics: string[] 
       },
       {
         name: "3. Enquiry updated",
-        desc: "Linked message thread to ALD-ENQ-0002 and notified assigned owner.",
+        desc: "Linked message thread to DEMO-ENQ-0002 and notified assigned owner.",
         duration: "452ms",
         status: "verified",
       },
@@ -67,20 +67,20 @@ const RUN_STEPS_BY_ID: Record<string, { steps: RunStep[]; diagnostics: string[] 
     diagnostics: [
       "Run ID: run-9841",
       "Workflow: wf-intake (Inbound enquiry capture & contact matching)",
-      "Enquiry: enq-ald-0002 (ALD-ENQ-0002)",
+      "Enquiry: enq-demo-0002 (DEMO-ENQ-0002)",
     ],
   },
   "run-9840": {
     steps: [
       {
         name: "1. Filing job started",
-        desc: "Prepared matter archive upload for ALD-ENQ-0014 (Fiona Gallagher).",
+        desc: "Prepared matter archive upload for DEMO-ENQ-0014 (Fiona Gallagher).",
         duration: "60ms",
         status: "verified",
       },
       {
         name: "2. Folder resolution",
-        desc: "Verified destination folder AlderLegal / Shared Documents / Matters / ALD-ENQ-0014.",
+        desc: "Verified destination folder ExampleFirm / Shared Documents / Matters / DEMO-ENQ-0014.",
         duration: "290ms",
         status: "verified",
       },
@@ -94,8 +94,8 @@ const RUN_STEPS_BY_ID: Record<string, { steps: RunStep[]; diagnostics: string[] 
     diagnostics: [
       "Run ID: run-9840",
       "Workflow: wf-sharepoint (SharePoint document filing)",
-      "Enquiry: enq-ald-0014 (ALD-ENQ-0014)",
-      "Job ID: job-ald-fail-001",
+      "Enquiry: enq-demo-0014 (DEMO-ENQ-0014)",
+      "Job ID: job-demo-fail-001",
       "Diagnostic: SharePoint Graph API: 504 Gateway Timeout while streaming document chunk (attempt 1/3)",
     ],
   },
@@ -103,7 +103,7 @@ const RUN_STEPS_BY_ID: Record<string, { steps: RunStep[]; diagnostics: string[] 
     steps: [
       {
         name: "1. Source text loaded",
-        desc: "Loaded extracted text for ALD-ENQ-0001 (David Sterling — Share Purchase Agreement).",
+        desc: "Loaded extracted text for DEMO-ENQ-0001 (David Sterling — Share Purchase Agreement).",
         duration: "80ms",
         status: "verified",
       },
@@ -115,7 +115,7 @@ const RUN_STEPS_BY_ID: Record<string, { steps: RunStep[]; diagnostics: string[] 
       },
       {
         name: "3. Saved to enquiry",
-        desc: "Linked preliminary reading to ALD-ENQ-0001.",
+        desc: "Linked preliminary reading to DEMO-ENQ-0001.",
         duration: "180ms",
         status: "verified",
       },
@@ -123,14 +123,14 @@ const RUN_STEPS_BY_ID: Record<string, { steps: RunStep[]; diagnostics: string[] 
     diagnostics: [
       "Run ID: run-9839",
       "Workflow: wf-assessment (Preliminary document reading)",
-      "Enquiry: enq-ald-0001 (ALD-ENQ-0001)",
+      "Enquiry: enq-demo-0001 (DEMO-ENQ-0001)",
     ],
   },
   "run-9838": {
     steps: [
       {
         name: "1. Stage change detected",
-        desc: "Enquiry ALD-ENQ-0007 (Tariq Al-Mansoor) updated to Meeting Booked.",
+        desc: "Enquiry DEMO-ENQ-0007 (Tariq Al-Mansoor) updated to Meeting Booked.",
         duration: "40ms",
         status: "verified",
       },
@@ -144,7 +144,7 @@ const RUN_STEPS_BY_ID: Record<string, { steps: RunStep[]; diagnostics: string[] 
     diagnostics: [
       "Run ID: run-9838",
       "Workflow: wf-asana (Asana task sync)",
-      "Enquiry: enq-ald-0007 (ALD-ENQ-0007)",
+      "Enquiry: enq-demo-0007 (DEMO-ENQ-0007)",
     ],
   },
 };
@@ -163,6 +163,9 @@ export default function AutomationRunDetailPage({
 
   return (
     <div className="max-w-4xl mx-auto p-6 space-y-6">
+      <p className="rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status">
+        Fictional example. This is not a live workflow run or provider receipt.
+      </p>
       {/* Top breadcrumb */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -179,7 +182,7 @@ export default function AutomationRunDetailPage({
 
         <StatusBadge
           status={isFailedRun ? "failed" : "verified"}
-          label={isFailedRun ? "Needs retry" : "Completed"}
+          label={isFailedRun ? "Example: interrupted" : "Example: completed"}
         />
       </div>
 
@@ -205,7 +208,7 @@ export default function AutomationRunDetailPage({
         <div className="text-xs text-[#526174] mt-3 flex flex-wrap items-center gap-3">
           <span>Enquiry: <strong className="text-[#172334]">{run.reference} ({run.client_name})</strong></span>
           <span>·</span>
-          <span>Executed: <strong className="text-[#172334]">{dateTime(run.timestamp)}</strong></span>
+          <span>Example timestamp: <strong className="text-[#172334]">{dateTime(run.timestamp)}</strong></span>
           <span>·</span>
           <span>Duration: <strong className="text-[#172334]">{run.duration}</strong></span>
         </div>
@@ -227,7 +230,7 @@ export default function AutomationRunDetailPage({
                     <span className="text-xs font-semibold text-[#172334]">{step.name}</span>
                     <StatusBadge
                       status={step.status}
-                      label={step.status === "verified" ? "Completed" : "Interrupted"}
+                      label={step.status === "verified" ? "Example: completed" : "Example: interrupted"}
                     />
                   </div>
                   <p className="text-xs text-[#526174]">{step.desc}</p>

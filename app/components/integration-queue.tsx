@@ -60,7 +60,7 @@ export function IntegrationQueue({ userId, revision }: { userId: string; revisio
   const groups = groupItems(attention);
   const excludedGroups = groupItems(excluded);
 
-  return <section className="sak-panel" aria-labelledby="integration-attention-title">
+  return <section className="counsel-panel" aria-labelledby="integration-attention-title">
     <div className="operations-heading">
       <div>
         <h2 id="integration-attention-title">Integration attention</h2>

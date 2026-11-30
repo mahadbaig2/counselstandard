@@ -1,7 +1,7 @@
 self.addEventListener("push", (event) => {
   const data = event.data ? event.data.json() : {};
-  event.waitUntil(self.registration.showNotification(data.title || "SAK OS", {
-    body: data.body || "New CRM activity", tag: data.tag || "sak-os", data: { url: "/" }
+  event.waitUntil(self.registration.showNotification(data.title || "Counsel Standard", {
+    body: data.body || "New CRM activity", tag: data.tag || "counsel-standard", data: { url: "/" }
   }));
 });
 self.addEventListener("notificationclick", (event) => {

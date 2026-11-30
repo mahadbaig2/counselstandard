@@ -12,7 +12,7 @@ from apps.api.db.session import AsyncSessionLocal
 from apps.api.modules import staff_service
 from test_oauth_mcp import client, configured, token
 
-MANAGER = {"X-User-Id": "usr-test-kashif-001"}
+MANAGER = {"X-User-Id": "usr-test-manager-001"}
 INTAKE = {"X-User-Id": "usr-test-staff-001"}
 
 
@@ -109,7 +109,7 @@ def test_database_binding_onboarding_role_changes_and_suspension_apply_to_web_an
     assert client.patch(url, headers=MANAGER, json=update).status_code == 409
     assert client.get("/api/contacts", headers=web).status_code == 403
     catalog = client.post("/mcp", headers=mcp, json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).json()
-    assert "sak_create_enquiry" not in [t["name"] for t in catalog["result"]["tools"]]
+    assert "counsel_create_enquiry" not in [t["name"] for t in catalog["result"]["tools"]]
     assert client.patch(url, headers=MANAGER, json={**update, "is_active": False, "expected_version": version + 1}).status_code == 200
     assert client.get("/api/profile", headers=web).status_code == 401
     assert client.post(f"/api/admin/users/{user_id}/password-reset", headers=MANAGER).status_code == 409

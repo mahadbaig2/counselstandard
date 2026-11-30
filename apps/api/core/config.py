@@ -1,5 +1,5 @@
 """
-SAK OS Core Configuration Module
+Counsel Standard Core Configuration Module
 Validates environment variables, enforces secret presence, and separates staging/production modes.
 """
 
@@ -29,7 +29,7 @@ class Settings(BaseModel):
     secret_key: str = Field(..., description="Application secret key")
     mcp_auth_token: str = Field(..., description="Authentication token for Remote MCP clients")
     database_url: str = Field(
-        default="sqlite+aiosqlite:///./sak_os.db",
+        default="sqlite+aiosqlite:///./counsel_standard.db",
         description="Database connection URL",
     )
     database_ssl_root_cert: Optional[str] = None
@@ -73,8 +73,6 @@ class Settings(BaseModel):
     website_greeting_template: str = ""
     website_greeting_language: str = "en_US"
     website_greeting_body: str = ""
-    website_retry_url: str = ""
-    website_retry_token: str = ""
 
     composio_api_key: Optional[str] = None
     composio_asana_account_id: Optional[str] = None
@@ -135,9 +133,10 @@ class Settings(BaseModel):
             raise ValueError("Pilot recipients must be country-code phone numbers containing digits only.")
 
         if self.whatsapp_public_intake_enabled:
-            if (not self.whatsapp_pilot_phone_number_id or self.whatsapp_pilot_phone_number_id == "1380844311777429"
-                    or not self.whatsapp_pilot_phone_number_id.isdigit()):
-                raise ValueError("Public intake requires a real WhatsApp business phone-number ID, not the Meta test number.")
+            if self.environment != EnvironmentMode.TEST:
+                raise ValueError("Public intake requires firm-specific WhatsApp onboarding before hosted activation.")
+            if not self.whatsapp_pilot_phone_number_id or not self.whatsapp_pilot_phone_number_id.isdigit():
+                raise ValueError("Test intake requires a numeric WhatsApp phone-number ID.")
             if not self.agent_control_enabled:
                 raise ValueError("Public intake requires staff conversation controls.")
 
@@ -252,7 +251,7 @@ def load_settings(env_override: Optional[dict] = None) -> Settings:
         log_level=env.get("LOG_LEVEL", "INFO"),
         secret_key=secret_key,
         mcp_auth_token=mcp_auth_token,
-        database_url=env.get("DATABASE_URL", "sqlite+aiosqlite:///./sak_os.db"),
+        database_url=env.get("DATABASE_URL", "sqlite+aiosqlite:///./counsel_standard.db"),
         database_ssl_root_cert=env.get("DATABASE_SSL_ROOT_CERT"),
         seed_fixtures=env.get("SEED_FIXTURES", "true" if environment == EnvironmentMode.TEST else "false").lower() == "true",
         provider_sync_enabled=env.get("PROVIDER_SYNC_ENABLED", "false").lower() == "true",
@@ -261,8 +260,6 @@ def load_settings(env_override: Optional[dict] = None) -> Settings:
         website_greeting_template=env.get("WEBSITE_GREETING_TEMPLATE", ""),
         website_greeting_language=env.get("WEBSITE_GREETING_LANGUAGE", "en_US"),
         website_greeting_body=env.get("WEBSITE_GREETING_BODY", ""),
-        website_retry_url=env.get("WEBSITE_RETRY_URL", ""),
-        website_retry_token=env.get("WEBSITE_RETRY_TOKEN", ""),
         sharepoint_whatsapp_sync_enabled=env.get("SHAREPOINT_WHATSAPP_SYNC_ENABLED", "false").lower() == "true",
         sharepoint_campaign_test_folder_id=env.get("SHAREPOINT_CAMPAIGN_TEST_FOLDER_ID", ""),
         sharepoint_campaign_test_parent_id=env.get("SHAREPOINT_CAMPAIGN_TEST_PARENT_ID", ""),

@@ -1,1 +1,1 @@
-"""Isolated GPU OCR service for SAK OS."""
+"""Isolated GPU OCR service for Counsel Standard."""

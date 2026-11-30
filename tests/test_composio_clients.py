@@ -93,7 +93,7 @@ def test_asana_task_and_sharepoint_folder_shapes(monkeypatch):
 
 def test_asana_work_create_uses_only_approved_project_and_recovers_by_marker(monkeypatch):
     calls = []
-    marker = "SAK OS work request: synthetic-id"
+    marker = "Counsel Standard work request: synthetic-id"
     remote = {"gid": "123456", "notes": marker,
               "assignee": {"gid": "654321"},
               "memberships": [{"project": {"gid": "test-project"}}]}
@@ -143,7 +143,7 @@ def test_asana_reference_write_is_limited_to_verified_test_form(monkeypatch):
     client = provider_clients.AsanaClient("key", "asana")
     asyncio.run(client.append_test_crm_reference("123", "test-project", signature, "TEST-ENQ-123"))
     assert calls[-1][0] == "ASANA_UPDATE_A_TASK"
-    assert calls[-1][1]["data"]["notes"].endswith("SAK OS CRM reference: TEST-ENQ-123")
+    assert calls[-1][1]["data"]["notes"].endswith("Counsel Standard CRM reference: TEST-ENQ-123")
     task["memberships"] = [{"project": {"gid": "another-project"}}]
     with pytest.raises(provider_clients.ProviderError):
         asyncio.run(client.append_test_crm_reference("123", "test-project", signature, "TEST-ENQ-123"))

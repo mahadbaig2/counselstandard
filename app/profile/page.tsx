@@ -272,7 +272,7 @@ function ProfilePage() {
       )}
       <PushNotifications />
       <div className="profile-grid">
-        <section className="sak-panel">
+        <section className="counsel-panel">
           <h2>Your profile</h2>
           <p>{profile.email}</p>
           <form onSubmit={saveProfile}>
@@ -308,7 +308,7 @@ function ProfilePage() {
           </form>
           <Link href="/onboarding">Change password</Link>
         </section>
-        <section className="sak-panel">
+        <section className="counsel-panel">
           <h2>Your access</h2>
           <Badge tone="success">{profile.role_name}</Badge>
           <ul className="permission-list">
@@ -332,7 +332,7 @@ function ProfilePage() {
             <h2 id="user-management-title">User management</h2>
             <p>Add staff and manage their access from one place.</p>
           </div>
-          <section className="sak-panel">
+          <section className="counsel-panel">
             <h3>Add a team member</h3>
             <p>
               We create their sign-in account, connect it to the CRM and apply
@@ -404,7 +404,7 @@ function ProfilePage() {
             </form>
           </section>
           {invitation && (
-            <section className="sak-panel invitation-result" role="status">
+            <section className="counsel-panel invitation-result" role="status">
               <h3>
                 {invitation.delivery === "email_sent"
                   ? invitation.password_reset
@@ -456,7 +456,7 @@ function ProfilePage() {
               </Button>
             </section>
           )}
-          <section className="sak-panel">
+          <section className="counsel-panel">
             <div className="section-heading">
               <h3>Team members</h3>
               <Button disabled={busy} onClick={() => perform(loadStaff)}>

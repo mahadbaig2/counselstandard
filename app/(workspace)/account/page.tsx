@@ -10,7 +10,7 @@ export default function AccountPage() {
   const [name, setName] = useState(
     (user?.name || "").replace(/\s*\(Legacy Alias\)/i, "")
   );
-  const [timezone, setTimezone] = useState("Europe/London");
+  const [timezone, setTimezone] = useState("UTC");
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -80,7 +80,7 @@ export default function AccountPage() {
             <input
               type="text"
               disabled
-              value={user?.email || "eleanor.vance@alderlegal.example"}
+              value={user?.email || "eleanor.vance@example.invalid"}
               className="w-full px-3 py-2 rounded border border-[#DCE2EA] bg-[#F8FAFC] text-[#526174] font-mono"
             />
             <span className="text-[11px] text-[#526174] mt-1 block">
@@ -100,6 +100,8 @@ export default function AccountPage() {
               <option value="Europe/London">Europe/London (GMT / BST)</option>
               <option value="Europe/Dublin">Europe/Dublin (GMT / IST)</option>
               <option value="America/New_York">America/New_York (EST / EDT)</option>
+              <option value="Asia/Karachi">Asia/Karachi (PKT)</option>
+              <option value="Asia/Dubai">Asia/Dubai (GST)</option>
               <option value="UTC">UTC (Coordinated Universal Time)</option>
             </select>
           </div>
@@ -121,7 +123,7 @@ export default function AccountPage() {
         <h2 className="text-sm font-semibold text-[#172334]">Active session</h2>
         <div className="text-xs text-[#526174] space-y-1.5">
           <p>Signed in as: <strong className="text-[#172334]">{name || user?.name}</strong> ({user?.role_name || "Management"})</p>
-          <p>Practice office: <strong className="text-[#172334]">Alder Legal LLP · London</strong></p>
+          <p>Firm membership: <strong className="text-[#172334]">See workspace settings</strong></p>
           <p>Session status: <span className="font-semibold text-emerald-700">Authenticated</span></p>
         </div>
       </div>

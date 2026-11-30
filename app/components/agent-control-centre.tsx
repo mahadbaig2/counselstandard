@@ -130,7 +130,7 @@ function AgentControlPanel({ userId, revision, canApprove, canViewMetrics, mode 
   }
 
   const visibleApprovals = approvals;
-  return <section className={`sak-panel agent-centre agent-centre-${mode}`} aria-labelledby="agent-control-heading">
+  return <section className={`counsel-panel agent-centre agent-centre-${mode}`} aria-labelledby="agent-control-heading">
     <div className="operations-heading">
       <div><h2 id="agent-control-heading">{mode === "inbox" ? "Conversations and replies" : "Agent control centre"}</h2>
         <p>Automatic routine replies, verified knowledge and staff escalations.</p></div>

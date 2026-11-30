@@ -17,7 +17,7 @@ function run(command, args) {
 }
 
 if (Number(process.versions.node.split(".")[0]) < 22) {
-  throw new Error("SAK OS requires Node.js 22 or later.");
+  throw new Error("Counsel Standard requires Node.js 22 or later.");
 }
 if (!process.env.npm_execpath) {
   throw new Error("Run this script with npm run setup.");
@@ -43,7 +43,7 @@ if (!existsSync(envFile)) {
     "LOG_LEVEL=INFO",
     `SECRET_KEY=${secret()}`,
     `MCP_AUTH_TOKEN=${secret()}`,
-    "DATABASE_URL=sqlite+aiosqlite:///./sak_os.db",
+    "DATABASE_URL=sqlite+aiosqlite:///./counsel_standard.db",
     "SEED_FIXTURES=true",
     "API_BASE_URL=http://127.0.0.1:8000",
     "# Configure an HTTPS OAuth resource only for a dedicated hosted environment.",

@@ -55,7 +55,7 @@ def due_value(enquiry):
 
 
 def lifecycle_notes(notes, enquiry, files):
-    start, end = "[SAK OS intake summary]", "[/SAK OS intake summary]"
+    start, end = "[Counsel Standard intake summary]", "[/Counsel Standard intake summary]"
     next_action = enquiry.next_action or ("None — enquiry closed" if enquiry.stage == "closed" else "Review enquiry")
     lines = [start, f"CRM stage: {enquiry.stage}", enquiry.extracted_summary or "Intake pending",
              f"Next action: {next_action}",

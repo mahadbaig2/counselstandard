@@ -1,6 +1,6 @@
 """
 Generates genuine, standards-compliant multi-page PDF files in public/documents/
-for the Alder Legal demonstration scenarios.
+for the Example Law Firm demonstration scenarios.
 """
 
 from pathlib import Path
@@ -125,7 +125,7 @@ def generate_shareholders_agreement() -> bytes:
     p1.append(draw_text(86, 272, "Executed as a Deed by LIAM GALLAGHER in the presence of Witness.", "F3", 9, 0.2))
     p1.append(draw_text(86, 254, "Executed as a Deed by JULIAN VANCE-STERLING in the presence of Witness.", "F3", 9, 0.2))
     p1.append(draw_text(86, 236, "Company Seal Affixed: MANCHESTER CREATIVE LTD (Co. No. 11849203)", "F3", 9, 0.2))
-    p1.append(draw_text(72, 72, "Alder Legal LLP Client Matter File: ALD-ENQ-0003  |  Page 1 of 2", "F1", 8.5, 0.45))
+    p1.append(draw_text(72, 72, "Example Law Firm Client Matter File: DEMO-ENQ-0003  |  Page 1 of 2", "F1", 8.5, 0.45))
 
     # Page 2: Clause 14
     p2 = []
@@ -165,7 +165,7 @@ def generate_shareholders_agreement() -> bytes:
             p2.append(draw_text(72, y, txt, fnt, sz, 0.12))
         y -= 20
 
-    p2.append(draw_text(72, 72, "Alder Legal LLP Client Matter File: ALD-ENQ-0003  |  Page 2 of 2", "F1", 8.5, 0.45))
+    p2.append(draw_text(72, 72, "Example Law Firm Client Matter File: DEMO-ENQ-0003  |  Page 2 of 2", "F1", 8.5, 0.45))
     return build_pdf(["".join(p1), "".join(p2)])
 
 

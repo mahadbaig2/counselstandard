@@ -195,7 +195,7 @@ class AsanaClient:
                 f"This task was submitted through {form_name}" not in notes or
                 form_signature not in notes):
             raise ProviderError("Asana task is not a verified test-form submission", retryable=False)
-        label = "SAK OS CRM reference:"
+        label = "Counsel Standard CRM reference:"
         reference = f"{label} {display_id}"
         if reference in notes:
             return
@@ -300,7 +300,7 @@ class SharePointClient:
         path = self.parent_path.strip("/")
         if (self.site_name != "Masterdraft" or
                 not path.startswith("Shared Documents/") or
-                not path.endswith("/SAK OS Intake Pilot - Synthetic")):
+                not path.endswith("/Counsel Standard Intake Pilot - Synthetic")):
             raise ProviderError("SharePoint pilot path is not configured safely", retryable=False)
         relative_path = "/".join(quote(part, safe="") for part in path[len("Shared Documents/"):].split("/"))
         try:

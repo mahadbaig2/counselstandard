@@ -3,23 +3,23 @@ import { Badge, Button, Icon } from "../components/ui";
 
 export default function DesignSystem() {
   return (
-    <main className="sak-app main-content">
+    <main className="counsel-app main-content">
       <span className="eyebrow">Internal design reference</span>
-      <h1 className="sak-page-title">Alder Legal components</h1>
+      <h1 className="counsel-page-title">Counsel Standard components</h1>
       <p>
         Brand tokens and component states from DESIGN.md. These examples do not
         create or change CRM records.
       </p>
       <Link href="/">Return to the workspace</Link>
-      <section className="sak-panel showcase-section">
+      <section className="counsel-panel showcase-section">
         <h2>Typography</h2>
         <h3>Inter for everyday work</h3>
         <p>
-          Newsreader gives page headings their Alder Legal identity. Inter keeps tables,
+          Newsreader gives page headings their Counsel Standard identity. Inter keeps tables,
           forms and controls readable.
         </p>
       </section>
-      <section className="sak-panel showcase-section">
+      <section className="counsel-panel showcase-section">
         <h2>Actions</h2>
         <div className="showcase-row">
           <Button variant="primary">
@@ -31,7 +31,7 @@ export default function DesignSystem() {
           <Button disabled>Unavailable</Button>
         </div>
       </section>
-      <section className="sak-panel showcase-section">
+      <section className="counsel-panel showcase-section">
         <h2>Status vocabulary</h2>
         <div className="showcase-row">
           <Badge>Neutral</Badge>
@@ -42,7 +42,7 @@ export default function DesignSystem() {
           <Badge tone="info">Information</Badge>
         </div>
       </section>
-      <section className="sak-panel showcase-section">
+      <section className="counsel-panel showcase-section">
         <h2>Fields</h2>
         <div className="form-grid">
           <div className="field">

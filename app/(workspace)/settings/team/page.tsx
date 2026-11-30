@@ -135,7 +135,7 @@ export default function TeamSettingsPage() {
         <div>
           <h1 className="text-xl font-semibold text-[#172334]">Team & Access</h1>
           <p className="text-xs text-[#526174] mt-1">
-            Manage solicitors, intake coordinators, and role permissions across Alder Legal.
+            Manage solicitors, intake coordinators, and role permissions across Counsel Standard.
           </p>
         </div>
         <button
@@ -281,7 +281,7 @@ export default function TeamSettingsPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="alistair.sterling@alderlegal.example"
+                  placeholder="alistair.sterling@example.invalid"
                   className="w-full px-3 py-2 rounded border border-[#CBD5E1] bg-white focus:outline-none focus:ring-1 focus:ring-[#1648D8]"
                 />
               </div>

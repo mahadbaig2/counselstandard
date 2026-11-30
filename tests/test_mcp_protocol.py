@@ -11,13 +11,13 @@ from fastapi.testclient import TestClient
 # Set environment before importing app
 os.environ["ENVIRONMENT"] = "test"
 os.environ["SECRET_KEY"] = "test_secret_key_minimum_32_characters_long_for_test"
-os.environ["MCP_AUTH_TOKEN"] = "sak_test_mcp_bearer_token_99999"
+os.environ["MCP_AUTH_TOKEN"] = "counsel_test_mcp_bearer_token_99999"
 
 from apps.api.db.init_db import init_db
 from apps.api.main import app
 
 client = TestClient(app)
-VALID_TOKEN = "sak_test_mcp_bearer_token_99999"
+VALID_TOKEN = "counsel_test_mcp_bearer_token_99999"
 AUTH_HEADER = {"Authorization": f"Bearer {VALID_TOKEN}"}
 
 
@@ -80,7 +80,7 @@ def test_authenticated_mcp_initialize():
     assert data["jsonrpc"] == "2.0"
     assert data["id"] == "req-init-01"
     assert data["result"]["protocolVersion"] == "2024-11-05"
-    assert data["result"]["serverInfo"]["name"] == "sak-os-mcp"
+    assert data["result"]["serverInfo"]["name"] == "counsel-standard-mcp"
     assert "tools" in data["result"]["capabilities"]
 
 
@@ -100,16 +100,16 @@ def test_authenticated_mcp_tools_list():
 
     # Required baseline tools for pilot scope
     expected_tools = [
-        "sak_get_capabilities",
-        "sak_get_enquiry",
-        "sak_create_enquiry",
-        "sak_assign_owner",
-        "sak_set_next_action",
-        "sak_update_enquiry_stage",
+        "counsel_get_capabilities",
+        "counsel_get_enquiry",
+        "counsel_create_enquiry",
+        "counsel_assign_owner",
+        "counsel_set_next_action",
+        "counsel_update_enquiry_stage",
     ]
     for expected in expected_tools:
         assert expected in tool_names, f"Expected tool '{expected}' missing from MCP discovery catalog"
-    for name in ("sak_list_enquiries", "sak_get_enquiry_audit", "sak_list_services", "sak_list_users", "sak_search_contacts"):
+    for name in ("counsel_list_enquiries", "counsel_get_enquiry_audit", "counsel_list_services", "counsel_list_users", "counsel_search_contacts"):
         assert name in tool_names
 
     # Verify all tools have valid JSON Schema descriptions
@@ -126,7 +126,7 @@ def test_authenticated_mcp_tool_execution():
         "id": "req-exec-03",
         "method": "tools/call",
         "params": {
-            "name": "sak_get_capabilities",
+            "name": "counsel_get_capabilities",
             "arguments": {},
         },
     }

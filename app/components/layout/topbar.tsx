@@ -25,8 +25,8 @@ export function Topbar({
   useEffect(() => {
     const syncMode = () => setPresentationModeState(getPresentationMode());
     syncMode();
-    window.addEventListener("alder-presentation-mode-changed", syncMode);
-    return () => window.removeEventListener("alder-presentation-mode-changed", syncMode);
+    window.addEventListener("counsel-presentation-mode-changed", syncMode);
+    return () => window.removeEventListener("counsel-presentation-mode-changed", syncMode);
   }, []);
 
   function handleSearchSubmit(e: React.FormEvent) {
@@ -38,7 +38,7 @@ export function Topbar({
 
   function switchPersona(userId: string) {
     if (typeof window !== "undefined") {
-      localStorage.setItem("sak-test-user", userId);
+      localStorage.setItem("counsel-test-user", userId);
       window.location.reload();
     }
   }
@@ -50,10 +50,10 @@ export function Topbar({
         <Link
           href="/overview"
           className="flex items-center gap-2 tracking-tight group"
-          title="Alder Legal Operations Workspace"
+          title="Counsel Standard Operations Workspace"
         >
           <span className="font-bold text-[17px] tracking-wide text-white group-hover:opacity-90 transition-opacity">
-            ALDER LEGAL
+            COUNSEL STANDARD
           </span>
           <span className="text-[10px] font-semibold tracking-wider uppercase px-1.5 py-0.5 rounded bg-blue-500/40 text-blue-100 border border-blue-400/30">
             Operations
@@ -126,9 +126,9 @@ export function Topbar({
         {testMode && !presentationMode && (
           <div className="hidden lg:flex items-center gap-1 bg-white/10 p-0.5 rounded text-[11px] border border-white/15">
             <button
-              onClick={() => switchPersona("usr-alder-eleanor")}
+              onClick={() => switchPersona("usr-demo-manager")}
               className={`px-2 py-0.5 rounded transition-colors ${
-                profile.id === "usr-alder-eleanor" || profile.id === "usr-test-kashif-001"
+                profile.id === "usr-demo-manager" || profile.id === "usr-test-manager-001"
                   ? "bg-white text-[#1648D8] font-medium"
                   : "text-white/80 hover:text-white"
               }`}
@@ -137,9 +137,9 @@ export function Topbar({
               Eleanor (Mgmt)
             </button>
             <button
-              onClick={() => switchPersona("usr-alder-marcus")}
+              onClick={() => switchPersona("usr-demo-solicitor")}
               className={`px-2 py-0.5 rounded transition-colors ${
-                profile.id === "usr-alder-marcus" || profile.id === "usr-test-staff-001"
+                profile.id === "usr-demo-solicitor" || profile.id === "usr-test-staff-001"
                   ? "bg-white text-[#1648D8] font-medium"
                   : "text-white/80 hover:text-white"
               }`}
@@ -148,9 +148,9 @@ export function Topbar({
               Marcus (Intake)
             </button>
             <button
-              onClick={() => switchPersona("usr-alder-sophie")}
+              onClick={() => switchPersona("usr-demo-reviewer")}
               className={`px-2 py-0.5 rounded transition-colors ${
-                profile.id === "usr-alder-sophie" || profile.id === "usr-test-restricted-001"
+                profile.id === "usr-demo-reviewer" || profile.id === "usr-test-restricted-001"
                   ? "bg-white text-[#1648D8] font-medium"
                   : "text-white/80 hover:text-white"
               }`}

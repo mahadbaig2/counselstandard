@@ -73,7 +73,7 @@ async def send_pending(settings):
             if message:
                 try:
                     await asyncio.to_thread(webpush, subscription_info=sub.subscription,
-                        data=json.dumps({"title": "New WhatsApp enquiry activity", "body": "Open SAK OS to view new messages.", "tag": message.id}),
+                        data=json.dumps({"title": "New WhatsApp enquiry activity", "body": "Open Counsel Standard to view new messages.", "tag": message.id}),
                         vapid_private_key=settings.push_vapid_private_key,
                         vapid_claims={"sub": settings.push_vapid_subject}, timeout=10)
                 except WebPushException as exc:

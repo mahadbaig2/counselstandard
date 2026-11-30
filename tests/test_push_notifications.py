@@ -27,7 +27,7 @@ def test_push_subscription_requires_staff_and_trusted_service(monkeypatch):
         with pytest.raises(HTTPException):validate_subscription(Subscription(**{**sub,'endpoint':bad}))
     route='/api/notifications/subscription'
     assert client.post(route,json=sub).status_code in {401,403}
-    headers={'X-User-ID':'usr-test-kashif-001'}
+    headers={'X-User-ID':'usr-test-manager-001'}
     assert client.post(route,json=sub,headers=headers).status_code==200
     mid='wamid.'+uuid4().hex
     assert signed_post(payload(mid,sender=sender)).status_code==200
@@ -36,7 +36,7 @@ def test_push_subscription_requires_staff_and_trusted_service(monkeypatch):
     import pywebpush
     monkeypatch.setattr(pywebpush,'webpush',lambda **kwargs:sent.append(kwargs))
     asyncio.run(send_pending(settings))
-    assert len(sent)==1 and 'Open SAK OS' in sent[0]['data']
+    assert len(sent)==1 and 'Open Counsel Standard' in sent[0]['data']
     assert sender not in sent[0]['data']
     asyncio.run(send_pending(settings))
     assert len(sent)==1

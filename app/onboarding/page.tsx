@@ -51,7 +51,7 @@ function Onboarding() {
   return (
     <main className="auth-shell">
       <section className="auth-card onboarding-card">
-        <span className="eyebrow">ALDER LEGAL · YOUR ACCOUNT</span>
+        <span className="eyebrow">COUNSEL STANDARD · YOUR ACCOUNT</span>
         <h1>
           {profile.onboarding_complete
             ? "Set a new password"
@@ -90,7 +90,7 @@ function Onboarding() {
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}
             >
-              {["Europe/London", "UTC", "America/New_York", "Asia/Dubai"].map(
+              {["UTC", "Europe/London", "America/New_York", "Asia/Karachi", "Asia/Dubai"].map(
                 (zone) => (
                   <option key={zone}>{zone}</option>
                 ),

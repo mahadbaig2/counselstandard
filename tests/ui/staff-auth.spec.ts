@@ -90,7 +90,7 @@ test("sign in persists a session, profile is protected and sign out clears acces
 
 test("onboarding completes the profile before CRM access", async ({ page }) => {
   await page.addInitScript(() =>
-    localStorage.setItem("sak-test-user", "usr-test-staff-001"),
+    localStorage.setItem("counsel-test-user", "usr-test-staff-001"),
   );
   let complete = false;
   await page.route("**/api/profile", async (r) => {
@@ -134,7 +134,7 @@ test("management can add a user from profile and see the activation outcome", as
   page,
 }) => {
   await page.addInitScript(() =>
-    localStorage.setItem("sak-test-user", "usr-test-kashif-001"),
+    localStorage.setItem("counsel-test-user", "usr-test-manager-001"),
   );
   let added = false;
   await page.route(

@@ -53,7 +53,7 @@ export default function ConsentFlow({ authorizationId }: { authorizationId: stri
       const response = await fetch("/api/auth/staff", {
         headers: { Authorization: `Bearer ${login.session.access_token}` }, cache: "no-store",
       });
-      if (!response.ok) throw new Error("Your account has no active Alder Legal staff mapping. Contact your maintainer.");
+      if (!response.ok) throw new Error("Your account has no active Counsel Standard staff mapping. Contact your maintainer.");
       const identity = await response.json();
       if (!("authorization_id" in data)) {
         returnToClient(data.redirect_url);
@@ -93,9 +93,9 @@ export default function ConsentFlow({ authorizationId }: { authorizationId: stri
 
   return (
     <main className="main-content oauth-consent">
-      <Link className="eyebrow" href="/">Alder Legal LLP</Link>
-      <section className="sak-panel">
-        <h1 className="sak-page-title">Connect your assistant</h1>
+      <Link className="eyebrow" href="/">Counsel Standard</Link>
+      <section className="counsel-panel">
+        <h1 className="counsel-page-title">Connect your assistant</h1>
         <p>Sign in with your individual staff account to review this connection.</p>
         {error && <p role="alert">{error}</p>}
         {!details ? (
@@ -113,7 +113,7 @@ export default function ConsentFlow({ authorizationId }: { authorizationId: stri
           </form>
         ) : (
           <>
-            <h2>Allow {details.client.name} to access Alder Legal?</h2>
+            <h2>Allow {details.client.name} to access Counsel Standard?</h2>
             <p>Signed in as {staff?.name}. This assistant can use your current staff permissions:</p>
             <ul>{staff?.permissions.map((permission) => <li key={permission}>{permission}</li>)}</ul>
             <p>Account information requested: {details.scope || "Basic sign-in"}.</p>

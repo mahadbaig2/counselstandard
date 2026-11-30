@@ -156,7 +156,7 @@ export function WhatsAppInbox({ userId, revision, canAssign, canApprove, enquiry
           </span>
         </button>)}
       </div>
-      <footer className="wa-sidebar-footer">Alder Legal · WhatsApp conversations</footer>
+      <footer className="wa-sidebar-footer">Counsel Standard · WhatsApp conversations</footer>
     </aside>}
     <div className="wa-main">
       <header className="wa-thread-header">

@@ -1,5 +1,5 @@
 """
-SAK OS Relational Database Models (SQLAlchemy Declarative)
+Counsel Standard Relational Database Models (SQLAlchemy Declarative)
 Canonical schemas for Users, Roles, Contacts, Enquiries, Services, and Audit Events.
 """
 
@@ -109,7 +109,7 @@ class Service(Base):
     __tablename__ = "services"
 
     id = Column(String(64), primary_key=True)
-    code = Column(String(50), unique=True, nullable=False)  # e.g. "CONSULT-IMM-01"
+    code = Column(String(50), unique=True, nullable=False)  # e.g. "CONSULT-01"
     name = Column(String(255), nullable=False)
     category = Column(String(100), default="legal_consultation")
     standard_fee = Column(Integer, default=0)

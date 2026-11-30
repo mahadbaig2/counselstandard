@@ -158,7 +158,7 @@ def render_report(reference: str, reasons: list[str]) -> bytes:
     title = ParagraphStyle("title", fontName="Helvetica-Bold", fontSize=20, leading=25, textColor=colors.HexColor("#174e43"))
     body = ParagraphStyle("body", fontName="Helvetica", fontSize=10, leading=15, spaceAfter=10)
     heading = ParagraphStyle("heading", parent=body, fontName="Helvetica-Bold", fontSize=12, spaceBefore=12)
-    flow = [Paragraph("SAK Law Chamber", title), Spacer(1, 12),
+    flow = [Paragraph("the connected firm", title), Spacer(1, 12),
             Paragraph("Free preliminary refusal inspection", heading),
             Paragraph(escape(reference), body),
             Paragraph("Automated document inspection · Not a legal opinion or Home Office decision", body),
@@ -168,7 +168,7 @@ def render_report(reference: str, reasons: list[str]) -> bytes:
     flow += [Paragraph("How to use this inspection", heading),
         Paragraph("These excerpts were matched to text extracted from your upload. OCR can misread scans, and this inspection does not confirm that every page or refusal reason was captured. Compare the excerpts with your original letter.", body),
         Paragraph("Your next step", heading),
-        Paragraph("SAK Law Chamber can discuss its UK visa-refusal handling service and review the letter, application and supporting evidence with you. A qualified professional must assess the available options and any relevant deadlines. Scope and fees are confirmed separately; no outcome is guaranteed.", body),
+        Paragraph("the connected firm can discuss its UK visa-refusal handling service and review the letter, application and supporting evidence with you. A qualified professional must assess the available options and any relevant deadlines. Scope and fees are confirmed separately; no outcome is guaranteed.", body),
         Paragraph("Would you like our team to explain the service and arrange a consultation?", body)]
     doc.build(flow)
     content = output.getvalue()
@@ -244,7 +244,7 @@ async def deliver(session, job, enquiry, settings):
         await session.flush()
         job.payload = {**job.payload, "run_id": run.id}
         document = EnquiryDocument(enquiry_id=enquiry.id, source_provider="refusal_inspection",
-            source_id=job.id, file_name="SAK-refusal-inspection.pdf", sha256=job.payload["pdf_sha256"], state="generated")
+            source_id=job.id, file_name="demo-refusal-inspection.pdf", sha256=job.payload["pdf_sha256"], state="generated")
         session.add(document)
         await session.flush()
         from apps.api.modules.whatsapp_filing import enqueue_document

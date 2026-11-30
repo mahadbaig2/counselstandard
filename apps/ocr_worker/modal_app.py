@@ -1,7 +1,7 @@
 """Scale-to-zero Modal deployment for the token-protected OCR API.
 
 Deploy with ``.venv/Scripts/modal.exe deploy apps/ocr_worker/modal_app.py``.
-The ``sak-os-ocr`` Secret is populated from the ignored project .env by
+The ``counsel-standard-ocr`` Secret is populated from the ignored project .env by
 ``npm run env:sync -- --apply`` before deployment.
 """
 
@@ -14,13 +14,13 @@ image = (
     .add_local_python_source("apps.ocr_worker")
 )
 
-app = modal.App("sak-os-ocr")
+app = modal.App("counsel-standard-ocr")
 
 
 @app.function(
     image=image,
     gpu="L4",
-    secrets=[modal.Secret.from_name("sak-os-ocr")],
+    secrets=[modal.Secret.from_name("counsel-standard-ocr")],
     max_containers=1,
     min_containers=0,
     timeout=600,

@@ -33,7 +33,7 @@ export function IntakeMetrics({ userId, revision }: { userId: string; revision: 
     return () => { active = false; };
   }, [userId, revision]);
 
-  return <section className="sak-panel" aria-labelledby="intake-performance-title">
+  return <section className="counsel-panel" aria-labelledby="intake-performance-title">
     <div className="operations-heading">
       <div>
         <h2 id="intake-performance-title">Intake performance</h2>

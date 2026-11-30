@@ -1,4 +1,4 @@
-name: SAK OS CI Gate
+name: Counsel Standard CI Gate
 
 on:
   push:

@@ -1,0 +1,119 @@
+/* Counsel Standard interface tokens - interim, subject to product design review. */
+:root {
+  --counsel-brand-primary: #1648D8;
+  --counsel-brand-hover: #1039B2;
+  --counsel-brand-tint: #EDF3FF;
+  --counsel-brand-container: #1039B2;
+  --counsel-brand-secondary: #526174;
+  --counsel-brand-soft: #EDF3FF;
+  --counsel-canvas: #F5F7FA;
+  --counsel-surface: #FFFFFF;
+  --counsel-surface-low: #F5F7FA;
+  --counsel-surface-container: #EDF3FF;
+  --counsel-surface-high: #E2E8F0;
+  --counsel-surface-subtle: #F1F5F9;
+  --counsel-text: #172334;
+  --counsel-text-secondary: #526174;
+  --counsel-border: #DCE2EA;
+  --counsel-border-control: #CBD5E1;
+  --color-border: #DCE2EA;
+  --color-border-control: #CBD5E1;
+  --color-surface: #FFFFFF;
+  --color-canvas: #F5F7FA;
+  --counsel-on-primary: #FFFFFF;
+  --counsel-success: #166534;
+  --counsel-success-bg: #F0FDF4;
+  --counsel-error: #B91C1C;
+  --counsel-error-text: #B91C1C;
+  --counsel-error-bg: #FEF2F2;
+  --counsel-warning: #854D0E;
+  --counsel-warning-bg: #FEFCE8;
+  --counsel-info: #1648D8;
+  --counsel-info-bg: #EDF3FF;
+  --counsel-focus: #1648D8;
+  --counsel-font-display: Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --counsel-font-ui: Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --counsel-font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --counsel-type-page-title-size: 32px;
+  --counsel-type-page-title-line: 40px;
+  --counsel-type-page-title-weight: 400;
+  --counsel-type-page-title-tracking: -0.01em;
+  --counsel-type-page-title-mobile-size: 28px;
+  --counsel-type-page-title-mobile-line: 36px;
+  --counsel-type-page-title-mobile-weight: 400;
+  --counsel-type-page-title-mobile-tracking: -0.01em;
+  --counsel-type-section-title-size: 24px;
+  --counsel-type-section-title-line: 32px;
+  --counsel-type-section-title-weight: 400;
+  --counsel-type-section-title-tracking: 0;
+  --counsel-type-panel-title-size: 18px;
+  --counsel-type-panel-title-line: 26px;
+  --counsel-type-panel-title-weight: 600;
+  --counsel-type-panel-title-tracking: -0.01em;
+  --counsel-type-body-size: 15px;
+  --counsel-type-body-line: 24px;
+  --counsel-type-body-weight: 400;
+  --counsel-type-body-tracking: 0;
+  --counsel-type-body-long-size: 16px;
+  --counsel-type-body-long-line: 26px;
+  --counsel-type-body-long-weight: 400;
+  --counsel-type-body-long-tracking: 0;
+  --counsel-type-table-size: 14px;
+  --counsel-type-table-line: 20px;
+  --counsel-type-table-weight: 400;
+  --counsel-type-table-tracking: 0;
+  --counsel-type-control-size: 14px;
+  --counsel-type-control-line: 20px;
+  --counsel-type-control-weight: 500;
+  --counsel-type-control-tracking: 0;
+  --counsel-type-label-size: 14px;
+  --counsel-type-label-line: 20px;
+  --counsel-type-label-weight: 500;
+  --counsel-type-label-tracking: 0;
+  --counsel-type-metadata-size: 13px;
+  --counsel-type-metadata-line: 20px;
+  --counsel-type-metadata-weight: 400;
+  --counsel-type-metadata-tracking: 0;
+  --counsel-type-eyebrow-size: 12px;
+  --counsel-type-eyebrow-line: 16px;
+  --counsel-type-eyebrow-weight: 600;
+  --counsel-type-eyebrow-tracking: 0.06em;
+  --counsel-type-metric-size: 28px;
+  --counsel-type-metric-line: 36px;
+  --counsel-type-metric-weight: 600;
+  --counsel-type-metric-tracking: -0.02em;
+  --counsel-space-4: 4px;
+  --counsel-space-8: 8px;
+  --counsel-space-12: 12px;
+  --counsel-space-16: 16px;
+  --counsel-space-20: 20px;
+  --counsel-space-24: 24px;
+  --counsel-space-32: 32px;
+  --counsel-space-40: 40px;
+  --counsel-space-48: 48px;
+  --counsel-radius-control: 6px;
+  --counsel-radius-panel: 12px;
+  --counsel-radius-dialog: 12px;
+  --counsel-radius-pill: 9999px;
+  --counsel-layout-sidebar: 240px;
+  --counsel-layout-sidebarCompact: 72px;
+  --counsel-layout-header: 64px;
+  --counsel-layout-contentMax: 1600px;
+  --counsel-layout-gutter: 24px;
+  --counsel-layout-drawer: 520px;
+  --counsel-shadow-subtle: 0 1px 2px rgb(47 25 38 / 0.04);
+  --counsel-shadow-popover: 0 8px 24px rgb(47 25 38 / 0.12);
+  --counsel-shadow-modal: 0 16px 48px rgb(47 25 38 / 0.16);
+  --counsel-motion-color: 120ms;
+  --counsel-motion-overlay: 160ms;
+  --counsel-motion-drawer: 200ms;
+}
+
+/* Starter scopes, not a framework-wide reset or complete component library. */
+.counsel-app { color: var(--counsel-text); background: var(--counsel-canvas); font-family: var(--counsel-font-ui); font-size: 15px; line-height: 24px; }
+.counsel-page-title { font: 400 32px/40px var(--counsel-font-display); letter-spacing: -0.01em; color: var(--counsel-brand-primary); }
+.counsel-panel { background: var(--counsel-surface); border: 1px solid var(--counsel-border); border-radius: var(--counsel-radius-panel); padding: var(--counsel-space-24); }
+.counsel-app :focus-visible { outline: 3px solid var(--counsel-focus); outline-offset: 3px; }
+.counsel-numeric { font-variant-numeric: tabular-nums; }
+@media (max-width: 767px) { .counsel-page-title { font-size: 28px; line-height: 36px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }

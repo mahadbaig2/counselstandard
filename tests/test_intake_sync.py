@@ -21,7 +21,7 @@ from apps.api.modules import intake_service
 
 
 client = TestClient(app)
-PROJECT = "1219479760596050"
+PROJECT = "1234567890000000"
 ROUTE = "/api/integrations/asana/webhook/test-route-token-0123456789abcdef"
 SECRET = "fake-asana-secret"
 
@@ -283,7 +283,7 @@ def test_synthetic_attachment_is_copied_once_and_linked_to_source(monkeypatch):
 def test_pipeline_requires_evidence_and_management_decision():
     asyncio.run(init_db())
     headers = {"X-User-Id": "usr-test-staff-001"}
-    management = {"X-User-Id": "usr-test-kashif-001"}
+    management = {"X-User-Id": "usr-test-manager-001"}
     created = client.post("/api/enquiries", headers=headers, json={
         "contact_name": "Synthetic Pipeline Applicant",
         "contact_email": f"pipeline-{uuid.uuid4().hex}@example.test",
@@ -347,7 +347,7 @@ def test_contact_attempt_records_reached_once_and_requires_due_date():
 
 def test_management_metrics_keep_synthetic_cohort_separate():
     asyncio.run(init_db())
-    management = {"X-User-Id": "usr-test-kashif-001"}
+    management = {"X-User-Id": "usr-test-manager-001"}
     staff = {"X-User-Id": "usr-test-staff-001"}
     created = client.post("/api/enquiries", headers=staff, json={
         "contact_name": "Synthetic Metrics Lead",
@@ -415,7 +415,7 @@ def test_manual_task_without_form_marker_requires_review(monkeypatch):
 def test_published_test_form_maps_notes_without_sharepoint_work(monkeypatch):
     asyncio.run(init_db())
     _settings(monkeypatch)
-    signature = "https://form.asana.com/?k=eGf_DU2ilnTpf_YZ9ZrtqA&d=392026614810929"
+    signature = "https://form.asana.com/?k=fictional-intake&d=1234567890000003"
     monkeypatch.setenv("ASANA_FORM_ORIGIN_SIGNATURE", signature)
     monkeypatch.setenv("ASANA_CRM_ID_FIELD_GID", "")
     monkeypatch.setenv("SHAREPOINT_SYNC_ENABLED", "false")
@@ -466,7 +466,7 @@ def test_qualification_form_links_to_canonical_lead_without_new_enquiry(monkeypa
     asyncio.run(init_db())
     _settings(monkeypatch)
     monkeypatch.setenv("SHAREPOINT_SYNC_ENABLED", "false")
-    signature = "https://form.asana.com/?k=r_KwJoltBBsbD5z3YcRt2Q&d=392026614810929"
+    signature = "https://form.asana.com/?k=fictional-review&d=1234567890000003"
     monkeypatch.setenv("ASANA_QUALIFICATION_FORM_SIGNATURE", signature)
     settings = load_settings()
     canonical_gid = str(uuid.uuid4().int)[:16]
@@ -477,7 +477,7 @@ def test_qualification_form_links_to_canonical_lead_without_new_enquiry(monkeypa
     review["notes"] = (
         "Name:\n\nTEST-FORM-QUAL-NEW | Synthetic review\n\n"
         "Canonical lead task URL:\n\n"
-        f"https://app.asana.com/1/392026614810929/project/{PROJECT}/task/{canonical_gid}\n\n"
+        f"https://app.asana.com/1/1234567890000003/project/{PROJECT}/task/{canonical_gid}\n\n"
         "Review decision:\n\nReady for consultation booking\n\n"
         "This task was submitted through TEST - Lead qualification v1\n" + signature
     )
@@ -547,7 +547,7 @@ def test_management_retry_is_permission_checked_and_audited():
     row_id = asyncio.run(seed())
     url = f"/api/integrations/retry/event/{row_id}"
     assert client.post(url, headers={"X-User-Id": "usr-test-staff-001"}).status_code == 403
-    response = client.post(url, headers={"X-User-Id": "usr-test-kashif-001"})
+    response = client.post(url, headers={"X-User-Id": "usr-test-manager-001"})
     assert response.status_code == 200 and response.json()["state"] == "pending"
 
     async def check():

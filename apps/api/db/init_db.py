@@ -15,7 +15,7 @@ from apps.api.db.models import (ApprovedKnowledge, Contact, ContactChannel, Conv
 from apps.api.db.session import AsyncSessionLocal, Base, engine, settings
 
 
-async def init_db(fixtures_path: str = "fixtures/pilot_fictional_records.json", seed: bool | None = None, *, database_engine=engine, session_factory=AsyncSessionLocal):
+async def init_db(fixtures_path: str = "fixtures/demo_fictional_records.json", seed: bool | None = None, *, database_engine=engine, session_factory=AsyncSessionLocal):
     """Creates tables and seeds pilot fixtures."""
     async with database_engine.begin() as conn:
         # Hosted schema changes are managed through versioned Supabase migrations.
@@ -35,10 +35,6 @@ async def init_db(fixtures_path: str = "fixtures/pilot_fictional_records.json", 
         data = json.load(f)
 
     async with session_factory() as session:
-        # Do not mix legacy pilot fixtures into an already-seeded Alder Legal database
-        if await session.get(Organization, "org-alder-legal-001"):
-            return
-
         # 1. Seed Roles
         for r in data.get("roles", []):
             existing = await session.get(Role, r["id"])

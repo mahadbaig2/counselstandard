@@ -1,5 +1,5 @@
 """
-Alder Legal - Complete Synthetic Seed Dataset (Scenarios A through T)
+Example Law Firm - Complete Synthetic Seed Dataset (Scenarios A through T)
 Populates isolated local database with coherent, anonymised commercial legal CRM data.
 """
 
@@ -37,7 +37,7 @@ def days_ahead(d: int, hours: int = 0):
     return utcnow() + datetime.timedelta(days=d, hours=hours)
 
 
-async def seed_alder_data():
+async def seed_example_data():
     async with engine.begin() as conn:
         if engine.dialect.name == "sqlite":
             await conn.run_sync(Base.metadata.drop_all)
@@ -57,10 +57,10 @@ async def seed_alder_data():
                 print(f"[-] Note on {model.__tablename__}: {e}")
         await session.commit()
 
-        print("[+] Seeding Alder Legal organization and roles...")
+        print("[+] Seeding Example Law Firm organization and roles...")
         org = Organization(
-            id="org-alder-legal-001",
-            name="Alder Legal LLP",
+            id="org-example-firm-001",
+            name="Example Law Firm",
             jurisdiction="UK",
             currency="GBP",
             is_test=True,
@@ -98,27 +98,27 @@ async def seed_alder_data():
         print("[+] Seeding staff identities...")
         users = [
             User(
-                id="usr-alder-eleanor",
+                id="usr-demo-manager",
                 name="Eleanor Vance",
-                email="eleanor.vance@alderlegal.example.com",
+                email="eleanor.vance@example.invalid",
                 role_id="role-management",
                 is_active=True,
                 is_test=True,
                 created_at=days_ago(60)
             ),
             User(
-                id="usr-alder-marcus",
+                id="usr-demo-solicitor",
                 name="Marcus Thorne",
-                email="marcus.thorne@alderlegal.example.com",
+                email="marcus.thorne@example.invalid",
                 role_id="role-intake",
                 is_active=True,
                 is_test=True,
                 created_at=days_ago(60)
             ),
             User(
-                id="usr-alder-sophie",
+                id="usr-demo-reviewer",
                 name="Sophie Chen",
-                email="sophie.chen@alderlegal.example.com",
+                email="sophie.chen@example.invalid",
                 role_id="role-restricted-guest",
                 is_active=True,
                 is_test=True,
@@ -193,23 +193,23 @@ async def seed_alder_data():
         for s in services:
             session.add(s)
 
-        print("[+] Seeding 20 Coherent Commercial Scenarios (ALD-ENQ-0001 to ALD-ENQ-0020)...")
+        print("[+] Seeding 20 Coherent Commercial Scenarios (DEMO-ENQ-0001 to DEMO-ENQ-0020)...")
         scenarios = [
             {
                 "letter": "A",
                 "title": "Covent Garden Lease Renewal",
-                "contact_id": "con-ald-0001",
-                "display_con": "ALD-CON-0001",
+                "contact_id": "con-demo-0001",
+                "display_con": "DEMO-CON-0001",
                 "name": "David Sterling",
                 "phone": "+447700900101",
                 "email": "david.sterling@sterlingbrands.example.com",
-                "enquiry_id": "enq-ald-0001",
-                "display_enq": "ALD-ENQ-0001",
+                "enquiry_id": "enq-demo-0001",
+                "display_enq": "DEMO-ENQ-0001",
                 "service_id": "srv-prop-01",
                 "request": "Negotiating a 5-year commercial lease renewal for our retail premises in Covent Garden. The landlord has introduced an onerous break clause and upward-only rent review formula. We need urgent advice before signing.",
                 "source": "web_form",
                 "stage": "contact_in_progress",
-                "owner_id": "usr-alder-marcus",
+                "owner_id": "usr-demo-solicitor",
                 "priority": "high",
                 "next_action": "Review draft lease terms and compare with standard RICS commercial covenants",
                 "next_action_due": days_ahead(2),
@@ -220,7 +220,7 @@ async def seed_alder_data():
                 "conv_status": "open",
                 "messages": [
                     {"direction": "inbound", "kind": "text", "body": "Web enquiry submitted: Negotiating commercial lease renewal for Covent Garden premises.", "created_at": days_ago(2)},
-                    {"direction": "outbound", "kind": "text", "body": "Thank you for contacting Alder Legal. Marcus Thorne has been assigned to your commercial lease review.", "created_at": days_ago(2, -1)},
+                    {"direction": "outbound", "kind": "text", "body": "Thank you for contacting Example Law Firm. Marcus Thorne has been assigned to your commercial lease review.", "created_at": days_ago(2, -1)},
                     {"direction": "inbound", "kind": "text", "body": "Hi Marcus, confirming receipt of the web acknowledgement. Attaching the draft clause here as well.", "created_at": days_ago(1)},
                 ],
                 "has_provider_links": True,
@@ -230,18 +230,18 @@ async def seed_alder_data():
             {
                 "letter": "B",
                 "title": "Executive Non-Compete Review",
-                "contact_id": "con-ald-0002",
-                "display_con": "ALD-CON-0002",
+                "contact_id": "con-demo-0002",
+                "display_con": "DEMO-CON-0002",
                 "name": "Amara Okafor",
                 "phone": "+447700900102",
                 "email": "amara.okafor@okaforglobal.example.com",
-                "enquiry_id": "enq-ald-0002",
-                "display_enq": "ALD-ENQ-0002",
+                "enquiry_id": "enq-demo-0002",
+                "display_enq": "DEMO-ENQ-0002",
                 "service_id": "srv-empl-01",
-                "request": "Hello Alder Legal. I was offered an executive director role at a fintech in Mayfair with non-compete covenants spanning 18 months post-termination. Is this enforceable under UK employment law?",
+                "request": "Hello Example Law Firm. I was offered an executive director role at a fintech in Mayfair with non-compete covenants spanning 18 months post-termination. Is this enforceable under UK employment law?",
                 "source": "whatsapp",
                 "stage": "new",
-                "owner_id": "usr-alder-marcus",
+                "owner_id": "usr-demo-solicitor",
                 "priority": "medium",
                 "next_action": "Assess restrictive covenant reasonableness against senior executive scope",
                 "next_action_due": days_ahead(1),
@@ -250,24 +250,24 @@ async def seed_alder_data():
                 "has_conversation": True,
                 "conv_status": "open",
                 "messages": [
-                    {"direction": "inbound", "kind": "text", "body": "Hello Alder Legal. I was offered an executive director role at a fintech in Mayfair with non-compete covenants spanning 18 months post-termination. Is this enforceable under UK employment law?", "created_at": days_ago(0, 4)}
+                    {"direction": "inbound", "kind": "text", "body": "Hello Example Law Firm. I was offered an executive director role at a fintech in Mayfair with non-compete covenants spanning 18 months post-termination. Is this enforceable under UK employment law?", "created_at": days_ago(0, 4)}
                 ]
             },
             {
                 "letter": "C",
                 "title": "Shareholder Pre-Emption Dispute",
-                "contact_id": "con-ald-0003",
-                "display_con": "ALD-CON-0003",
+                "contact_id": "con-demo-0003",
+                "display_con": "DEMO-CON-0003",
                 "name": "Liam Gallagher",
                 "phone": "+447700900103",
                 "email": "liam.gallagher@manchestercreative.example.com",
-                "enquiry_id": "enq-ald-0003",
-                "display_enq": "ALD-ENQ-0003",
+                "enquiry_id": "enq-demo-0003",
+                "display_enq": "DEMO-ENQ-0003",
                 "service_id": "srv-corp-01",
                 "request": "Formal dispute between 50/50 shareholders regarding intellectual property rights assignment and dividend distribution following founding director resignation.",
                 "source": "staff_entry",
                 "stage": "qualification_pending",
-                "owner_id": "usr-alder-eleanor",
+                "owner_id": "usr-demo-manager",
                 "priority": "urgent",
                 "next_action": "Complete review of Articles of Association and Shareholder Agreement Clause 14",
                 "next_action_due": days_ahead(0, 6),
@@ -296,8 +296,8 @@ async def seed_alder_data():
                 ),
                 "doc_report_text": (
                     "PRELIMINARY ADVISORY NOTE: SHAREHOLDER TRANSFER & IP VESTING\n"
-                    "Prepared by: Eleanor Vance, Managing Partner · Alder Legal LLP\n"
-                    "Client: Liam Gallagher (Manchester Creative Ltd) · Reference: ALD-ENQ-0003\n\n"
+                    "Prepared by: Eleanor Vance, Managing Partner · Example Law Firm\n"
+                    "Client: Liam Gallagher (Manchester Creative Ltd) · Reference: DEMO-ENQ-0003\n\n"
                     "1. Executive Summary\n"
                     "The resignation of the co-founding director on 18 October automatically triggered a Deemed Transfer Notice under Clause 14.2 of the Executed Shareholders' Agreement dated 12 March 2021.\n\n"
                     "2. Key Findings from Executed Instrument\n"
@@ -322,23 +322,23 @@ async def seed_alder_data():
                 "has_provider_links": True,
                 "asana_task_gid": "120489218201",
                 "asana_task_url": "https://app.asana.com/0/120489218200/120489218201",
-                "sharepoint_url": "https://alderlegal.sharepoint.com/sites/Matters/ALD-ENQ-0003/Shareholders_Agreement_Extract_Executed.pdf"
+                "sharepoint_url": "https://example.sharepoint.com/sites/Matters/DEMO-ENQ-0003/Shareholders_Agreement_Extract_Executed.pdf"
             },
             {
                 "letter": "D",
                 "title": "Section 146 Lease Forfeiture Notice",
-                "contact_id": "con-ald-0004",
-                "display_con": "ALD-CON-0004",
+                "contact_id": "con-demo-0004",
+                "display_con": "DEMO-CON-0004",
                 "name": "Elena Rostova",
                 "phone": "+447700900104",
                 "email": "elena.rostova@rostovadesign.example.com",
-                "enquiry_id": "enq-ald-0004",
-                "display_enq": "ALD-ENQ-0004",
+                "enquiry_id": "enq-demo-0004",
+                "display_enq": "DEMO-ENQ-0004",
                 "service_id": "srv-prop-01",
                 "request": "Landlord attempting to forfeit our commercial design studio lease in Clerkenwell citing alleged repair breaches under a Section 146 notice.",
                 "source": "web_form",
                 "stage": "contact_in_progress",
-                "owner_id": "usr-alder-marcus",
+                "owner_id": "usr-demo-solicitor",
                 "priority": "high",
                 "next_action": "Request clearer copy of page 2 of the Section 146 notice from client",
                 "next_action_due": days_ago(0, 5),  # Overdue today
@@ -367,25 +367,25 @@ async def seed_alder_data():
                         "text": ""
                     }
                 ],
-                "sharepoint_url": "https://alderlegal.sharepoint.com/sites/Matters/ALD-ENQ-0004/Notice_Section_146_Scan_Blurry.pdf",
+                "sharepoint_url": "https://example.sharepoint.com/sites/Matters/DEMO-ENQ-0004/Notice_Section_146_Scan_Blurry.pdf",
                 "is_review_item": True,
                 "review_reason": "Page 2 is difficult to read. Request a clearer copy."
             },
             {
                 "letter": "E",
                 "title": "Corporate Record Retention Scope Check",
-                "contact_id": "con-ald-0005",
-                "display_con": "ALD-CON-0005",
+                "contact_id": "con-demo-0005",
+                "display_con": "DEMO-CON-0005",
                 "name": "Robert Hayes",
                 "phone": "+447700900105",
                 "email": "robert.hayes@hayeslogistics.example.com",
-                "enquiry_id": "enq-ald-0005",
-                "display_enq": "ALD-ENQ-0005",
+                "enquiry_id": "enq-demo-0005",
+                "display_enq": "DEMO-ENQ-0005",
                 "service_id": "srv-reg-01",
                 "request": "Seeking clarity on corporate record retention and statutory audit requirements for our logistics subsidiary.",
                 "source": "web_form",
                 "stage": "contact_in_progress",
-                "owner_id": "usr-alder-marcus",
+                "owner_id": "usr-demo-solicitor",
                 "priority": "low",
                 "next_action": "Confirm whether client intended to upload corporate statutory books instead of personal tax return",
                 "next_action_due": days_ahead(3),
@@ -408,7 +408,7 @@ async def seed_alder_data():
                 ),
                 "doc_assessment": (
                     "Document may be unrelated: The uploaded file is an individual personal Self Assessment tax return (SA100). "
-                    "Alder Legal advises on corporate governance and commercial law rather than personal income tax. Confirm if the client meant to upload the subsidiary's statutory books."
+                    "Example Law Firm advises on corporate governance and commercial law rather than personal income tax. Confirm if the client meant to upload the subsidiary's statutory books."
                 ),
                 "doc_report_text": None,
                 "doc_pages": [
@@ -424,18 +424,18 @@ async def seed_alder_data():
             {
                 "letter": "F",
                 "title": "Out-of-Scope Criminal Investigation Referral",
-                "contact_id": "con-ald-0006",
-                "display_con": "ALD-CON-0006",
+                "contact_id": "con-demo-0006",
+                "display_con": "DEMO-CON-0006",
                 "name": "Zainab Malik",
                 "phone": "+447700900106",
                 "email": "zainab.malik@malikshipping.example.com",
-                "enquiry_id": "enq-ald-0006",
-                "display_enq": "ALD-ENQ-0006",
+                "enquiry_id": "enq-demo-0006",
+                "display_enq": "DEMO-ENQ-0006",
                 "service_id": "srv-corp-01",
-                "request": "Can Alder Legal represent an executive in an ongoing criminal fraud investigation initiated by the Serious Fraud Office?",
+                "request": "Can Example Law Firm represent an executive in an ongoing criminal fraud investigation initiated by the Serious Fraud Office?",
                 "source": "web_form",
                 "stage": "qualification_pending",
-                "owner_id": "usr-alder-eleanor",
+                "owner_id": "usr-demo-manager",
                 "priority": "high",
                 "next_action": "Send specialist regulatory defence referral list and decline instruction",
                 "next_action_due": days_ago(0, 3),  # Overdue today
@@ -446,18 +446,18 @@ async def seed_alder_data():
             {
                 "letter": "G",
                 "title": "Management Buyout & Cross-Guarantee Release",
-                "contact_id": "con-ald-0007",
-                "display_con": "ALD-CON-0007",
+                "contact_id": "con-demo-0007",
+                "display_con": "DEMO-CON-0007",
                 "name": "Arthur Pendelton",
                 "phone": "+447700900107",
                 "email": "arthur.p@pendeltoncapital.example.com",
-                "enquiry_id": "enq-ald-0007",
-                "display_enq": "ALD-ENQ-0007",
+                "enquiry_id": "enq-demo-0007",
+                "display_enq": "DEMO-ENQ-0007",
                 "service_id": "srv-corp-01",
                 "request": "Confidential management buyout of minority shareholder bloc with bank cross-guarantee release.",
                 "source": "whatsapp",
                 "stage": "contact_in_progress",
-                "owner_id": "usr-alder-eleanor",
+                "owner_id": "usr-demo-manager",
                 "priority": "urgent",
                 "next_action": "Draft mutual non-disclosure agreement and schedule partner call",
                 "next_action_due": days_ahead(1),
@@ -466,7 +466,7 @@ async def seed_alder_data():
                 "facts": {"transaction": "Management Buyout", "facility": "Cross-guarantee release"},
                 "has_conversation": True,
                 "conv_status": "human",
-                "conv_assigned": "usr-alder-eleanor",
+                "conv_assigned": "usr-demo-manager",
                 "messages": [
                     {"direction": "inbound", "kind": "text", "body": "We need immediate partner engagement on an MBO with cross-guarantee releases. Very sensitive.", "created_at": days_ago(2)},
                     {"direction": "outbound", "kind": "text", "body": "Arthur, Eleanor Vance here. I have taken over this thread personally to preserve full confidentiality. Reviewing your terms now.", "created_at": days_ago(2, -1)},
@@ -476,18 +476,18 @@ async def seed_alder_data():
             {
                 "letter": "H",
                 "title": "UK-US Data Transfer Impact Assessment",
-                "contact_id": "con-ald-0008",
-                "display_con": "ALD-CON-0008",
+                "contact_id": "con-demo-0008",
+                "display_con": "DEMO-CON-0008",
                 "name": "Nadia Petrova",
                 "phone": "+447700900108",
                 "email": "nadia.petrova@petrovalabs.example.com",
-                "enquiry_id": "enq-ald-0008",
-                "display_enq": "ALD-ENQ-0008",
+                "enquiry_id": "enq-demo-0008",
+                "display_enq": "DEMO-ENQ-0008",
                 "service_id": "srv-reg-01",
                 "request": "Urgent cross-border data transfer impact assessment following UK-US data bridge updates for clinical SaaS platform.",
                 "source": "web_form",
                 "stage": "contact_in_progress",
-                "owner_id": "usr-alder-marcus",
+                "owner_id": "usr-demo-solicitor",
                 "priority": "high",
                 "next_action": "Follow up on signed UK Addendum to Standard Contractual Clauses",
                 "next_action_due": days_ago(1, 4),  # Overdue
@@ -497,13 +497,13 @@ async def seed_alder_data():
             {
                 "letter": "I",
                 "title": "UK IPO Class 42 Trademark Conflict",
-                "contact_id": "con-ald-0009",
-                "display_con": "ALD-CON-0009",
+                "contact_id": "con-demo-0009",
+                "display_con": "DEMO-CON-0009",
                 "name": "Julian Mercer",
                 "phone": "+447700900109",
                 "email": "julian.mercer@mercertech.example.com",
-                "enquiry_id": "enq-ald-0009",
-                "display_enq": "ALD-ENQ-0009",
+                "enquiry_id": "enq-demo-0009",
+                "display_enq": "DEMO-ENQ-0009",
                 "service_id": "srv-ip-01",
                 "request": "Competitor registered an identical trademark for Class 42 SaaS software in the UK Intellectual Property Office. We require a formal Cease & Desist notice.",
                 "source": "web_form",
@@ -517,18 +517,18 @@ async def seed_alder_data():
             {
                 "letter": "J",
                 "title": "European Pharmaceutical Patent Licensing",
-                "contact_id": "con-ald-0010",
-                "display_con": "ALD-CON-0010",
+                "contact_id": "con-demo-0010",
+                "display_con": "DEMO-CON-0010",
                 "name": "Claire Dupont",
                 "phone": "+447700900110",
                 "email": "claire.dupont@dupontpharma.example.com",
-                "enquiry_id": "enq-ald-0010",
-                "display_enq": "ALD-ENQ-0010",
+                "enquiry_id": "enq-demo-0010",
+                "display_enq": "DEMO-ENQ-0010",
                 "service_id": "srv-ip-01",
                 "request": "Exclusive patent licensing agreement for European pharmaceutical distribution rights.",
                 "source": "web_form",
                 "stage": "qualified_ready_for_meeting",
-                "owner_id": "usr-alder-eleanor",
+                "owner_id": "usr-demo-manager",
                 "priority": "medium",
                 "qualification_summary": "Qualified corporate prospect. Budget approved. Preference stated: Thursday 3:00 PM London time. Pending partner calendar confirmation.",
                 "next_action": "Confirm partner availability and send calendar invitation",
@@ -540,18 +540,18 @@ async def seed_alder_data():
             {
                 "letter": "K",
                 "title": "Medical Group Partnership Partition",
-                "contact_id": "con-ald-0011",
-                "display_con": "ALD-CON-0011",
+                "contact_id": "con-demo-0011",
+                "display_con": "DEMO-CON-0011",
                 "name": "Lucas Vance",
                 "phone": "+447700900111",
                 "email": "lucas.vance@vancemedical.example.com",
-                "enquiry_id": "enq-ald-0011",
-                "display_enq": "ALD-ENQ-0011",
+                "enquiry_id": "enq-demo-0011",
+                "display_enq": "DEMO-ENQ-0011",
                 "service_id": "srv-corp-01",
                 "request": "Partnership dissolution and asset partition for medical diagnostic group.",
                 "source": "staff_entry",
                 "stage": "meeting_completed",
-                "owner_id": "usr-alder-eleanor",
+                "owner_id": "usr-demo-manager",
                 "priority": "high",
                 "first_contact_at": days_ago(5),
                 "qualified_at": days_ago(3),
@@ -565,18 +565,18 @@ async def seed_alder_data():
             {
                 "letter": "L",
                 "title": "Shoreditch Freehold Office Park Acquisition",
-                "contact_id": "con-ald-0012",
-                "display_con": "ALD-CON-0012",
+                "contact_id": "con-demo-0012",
+                "display_con": "DEMO-CON-0012",
                 "name": "Miriam Al-Mansoor",
                 "phone": "+447700900112",
                 "email": "miriam.m@almansoorgroup.example.com",
-                "enquiry_id": "enq-ald-0012",
-                "display_enq": "ALD-ENQ-0012",
+                "enquiry_id": "enq-demo-0012",
+                "display_enq": "DEMO-ENQ-0012",
                 "service_id": "srv-prop-01",
                 "request": "Acquisition of £14M freehold commercial office park in Shoreditch.",
                 "source": "web_form",
                 "stage": "decision_engagement",
-                "owner_id": "usr-alder-eleanor",
+                "owner_id": "usr-demo-manager",
                 "priority": "urgent",
                 "management_decision": "Approved by Eleanor Vance on 28 Oct 2026. Fixed advisory fee £28,000 + disbursements.",
                 "decision_outcome": "approved",
@@ -594,20 +594,20 @@ async def seed_alder_data():
             {
                 "letter": "M",
                 "title": "National Hospitality Franchise Master Agreement",
-                "contact_id": "con-ald-0013",
-                "display_con": "ALD-CON-0013",
+                "contact_id": "con-demo-0013",
+                "display_con": "DEMO-CON-0013",
                 "name": "Thomas Bradley",
                 "phone": "+447700900113",
                 "email": "thomas.bradley@bradleyhospitality.example.com",
-                "enquiry_id": "enq-ald-0013",
-                "display_enq": "ALD-ENQ-0013",
+                "enquiry_id": "enq-demo-0013",
+                "display_enq": "DEMO-ENQ-0013",
                 "service_id": "srv-corp-01",
                 "request": "National franchise master agreement and disclosure documentation review.",
                 "source": "web_form",
                 "stage": "closed",
                 "disposition": "converted",
                 "closure_reason": "Engagement letter executed and retainer deposit received. Matter onboarded to Practice Management.",
-                "owner_id": "usr-alder-eleanor",
+                "owner_id": "usr-demo-manager",
                 "priority": "medium",
                 "first_contact_at": days_ago(14),
                 "qualified_at": days_ago(12),
@@ -619,18 +619,18 @@ async def seed_alder_data():
             {
                 "letter": "N",
                 "title": "Environmental Agency Compliance Audit",
-                "contact_id": "con-ald-0014",
-                "display_con": "ALD-CON-0014",
+                "contact_id": "con-demo-0014",
+                "display_con": "DEMO-CON-0014",
                 "name": "Fiona Campbell",
                 "phone": "+447700900114",
                 "email": "fiona.campbell@campbellrenewables.example.com",
-                "enquiry_id": "enq-ald-0014",
-                "display_enq": "ALD-ENQ-0014",
+                "enquiry_id": "enq-demo-0014",
+                "display_enq": "DEMO-ENQ-0014",
                 "service_id": "srv-reg-01",
                 "request": "Environmental agency regulatory audit compliance review for Scottish wind farm subsidiary.",
                 "source": "web_form",
                 "stage": "qualification_pending",
-                "owner_id": "usr-alder-marcus",
+                "owner_id": "usr-demo-solicitor",
                 "priority": "medium",
                 "next_action": "Retry SharePoint upload for environmental audit bundle",
                 "next_action_due": days_ahead(0, 2),
@@ -643,18 +643,18 @@ async def seed_alder_data():
             {
                 "letter": "O",
                 "title": "Commercial Subletting Consent Review",
-                "contact_id": "con-ald-0015",
-                "display_con": "ALD-CON-0015",
+                "contact_id": "con-demo-0015",
+                "display_con": "DEMO-CON-0015",
                 "name": "Michael Brown",
                 "phone": "+447700900115",
                 "email": "michael.brown@brownholdings.example.com",
-                "enquiry_id": "enq-ald-0015",
-                "display_enq": "ALD-ENQ-0015",
+                "enquiry_id": "enq-demo-0015",
+                "display_enq": "DEMO-ENQ-0015",
                 "service_id": "srv-prop-01",
                 "request": "Commercial subletting rights review for Canary Wharf floor plate under existing headlease.",
                 "source": "web_form",
                 "stage": "new",
-                "owner_id": "usr-alder-marcus",
+                "owner_id": "usr-demo-solicitor",
                 "priority": "medium",
                 "next_action": "Confirm registered company number before merging with existing contact record",
                 "next_action_due": days_ahead(1),
@@ -663,20 +663,20 @@ async def seed_alder_data():
             {
                 "letter": "P",
                 "title": "Series B Preferred Share Subscription",
-                "contact_id": "con-ald-0016",
-                "display_con": "ALD-CON-0016",
+                "contact_id": "con-demo-0016",
+                "display_con": "DEMO-CON-0016",
                 "name": "Victoria Sterling-Hayes",
                 "phone": "+447700900116",
                 "email": "v.hayes@kensingtonventures.example.com",
-                "enquiry_id": "enq-ald-0016",
-                "display_enq": "ALD-ENQ-0016",
+                "enquiry_id": "enq-demo-0016",
+                "display_enq": "DEMO-ENQ-0016",
                 "service_id": "srv-corp-01",
                 "request": "Lead investor counsel for £6.5M Series B preferred share subscription and amended articles of association.",
                 "source": "staff_entry",
                 "stage": "closed",
                 "disposition": "converted",
                 "closure_reason": "Client care letter counter-signed and KYC verification completed. Matter opened.",
-                "owner_id": "usr-alder-eleanor",
+                "owner_id": "usr-demo-manager",
                 "priority": "high",
                 "first_contact_at": days_ago(18),
                 "qualified_at": days_ago(15),
@@ -688,13 +688,13 @@ async def seed_alder_data():
             {
                 "letter": "Q",
                 "title": "Software Escrow & SaaS Master Services Agreement",
-                "contact_id": "con-ald-0017",
-                "display_con": "ALD-CON-0017",
+                "contact_id": "con-demo-0017",
+                "display_con": "DEMO-CON-0017",
                 "name": "Henrik Lindqvist",
                 "phone": "+447700900117",
                 "email": "henrik.lindqvist@nordiccloud.example.com",
-                "enquiry_id": "enq-ald-0017",
-                "display_enq": "ALD-ENQ-0017",
+                "enquiry_id": "enq-demo-0017",
+                "display_enq": "DEMO-ENQ-0017",
                 "service_id": "srv-ip-01",
                 "request": "Tri-party source code escrow agreement and enterprise SaaS SLA liability cap negotiation with UK banking client.",
                 "source": "web_form",
@@ -708,19 +708,19 @@ async def seed_alder_data():
             {
                 "letter": "R",
                 "title": "Senior Partner Team Move & Garden Leave Advisory",
-                "contact_id": "con-ald-0018",
-                "display_con": "ALD-CON-0018",
+                "contact_id": "con-demo-0018",
+                "display_con": "DEMO-CON-0018",
                 "name": "oliver.grant@grantadvisory.example.com",
                 "name": "Oliver Grant",
                 "phone": "+447700900118",
                 "email": "oliver.grant@grantadvisory.example.com",
-                "enquiry_id": "enq-ald-0018",
-                "display_enq": "ALD-ENQ-0018",
+                "enquiry_id": "enq-demo-0018",
+                "display_enq": "DEMO-ENQ-0018",
                 "service_id": "srv-empl-01",
                 "request": "Advisory on garden leave obligations and non-solicitation clauses for three lateral hires joining our London practice.",
                 "source": "staff_entry",
                 "stage": "meeting_booked",
-                "owner_id": "usr-alder-eleanor",
+                "owner_id": "usr-demo-manager",
                 "priority": "high",
                 "qualification_summary": "Qualified employment advisory instruction. Consultation scheduled with Eleanor Vance.",
                 "first_contact_at": days_ago(4),
@@ -733,18 +733,18 @@ async def seed_alder_data():
             {
                 "letter": "S",
                 "title": "Series A Warrant Instrument Review",
-                "contact_id": "con-ald-0019",
-                "display_con": "ALD-CON-0019",
+                "contact_id": "con-demo-0019",
+                "display_con": "DEMO-CON-0019",
                 "name": "Priya Nair",
                 "phone": "+447700900119",
                 "email": "priya.nair@thamesbiotech.example.com",
-                "enquiry_id": "enq-ald-0019",
-                "display_enq": "ALD-ENQ-0019",
+                "enquiry_id": "enq-demo-0019",
+                "display_enq": "DEMO-ENQ-0019",
                 "service_id": "srv-corp-01",
                 "request": "Review of convertible loan note and warrant instrument terms for Cambridge life sciences spin-out.",
                 "source": "web_form",
                 "stage": "qualified_ready_for_meeting",
-                "owner_id": "usr-alder-marcus",
+                "owner_id": "usr-demo-solicitor",
                 "priority": "medium",
                 "qualification_summary": "Cleared conflict check. Client requested introductory partner call next Tuesday.",
                 "first_contact_at": days_ago(3),
@@ -756,21 +756,21 @@ async def seed_alder_data():
             {
                 "letter": "T",
                 "title": "Residential Conveyancing Enquiry (Referred Out)",
-                "contact_id": "con-ald-0020",
-                "display_con": "ALD-CON-0020",
+                "contact_id": "con-demo-0020",
+                "display_con": "DEMO-CON-0020",
                 "name": "charlotte.webb@example.com",
                 "name": "Charlotte Webb",
                 "phone": "+447700900120",
                 "email": "charlotte.webb@webbconsulting.example.com",
-                "enquiry_id": "enq-ald-0020",
-                "display_enq": "ALD-ENQ-0020",
+                "enquiry_id": "enq-demo-0020",
+                "display_enq": "DEMO-ENQ-0020",
                 "service_id": "srv-prop-01",
                 "request": "Seeking conveyancing quote for a private residential flat purchase in Richmond.",
                 "source": "web_form",
                 "stage": "closed",
                 "disposition": "closed_unqualified",
-                "closure_reason": "Alder Legal exclusively handles commercial real estate; referred prospect to panel residential conveyancers.",
-                "owner_id": "usr-alder-marcus",
+                "closure_reason": "Example Law Firm exclusively handles commercial real estate; referred prospect to panel residential conveyancers.",
+                "owner_id": "usr-demo-solicitor",
                 "priority": "low",
                 "first_contact_at": days_ago(6),
                 "closed_at": days_ago(5),
@@ -874,7 +874,7 @@ async def seed_alder_data():
                     session.add(ConversationMessage(
                         id=f"msg-{s['enquiry_id']}-{idx+1}",
                         conversation_id=conv.id,
-                        provider_message_id=f"wamid.alder.{s['enquiry_id']}.{idx+1}",
+                        provider_message_id=f"wamid.demo.{s['enquiry_id']}.{idx+1}",
                         direction=m["direction"],
                         kind=m["kind"],
                         body=m["body"],
@@ -929,8 +929,8 @@ async def seed_alder_data():
             # 6. Audit trail
             session.add(AuditEvent(
                 id=f"aud-{s['enquiry_id']}-init",
-                actor_id=s["owner_id"] or "usr-alder-marcus",
-                actor_name="Marcus Thorne" if s["owner_id"] == "usr-alder-marcus" else "Eleanor Vance",
+                actor_id=s["owner_id"] or "usr-demo-solicitor",
+                actor_name="Marcus Thorne" if s["owner_id"] == "usr-demo-solicitor" else "Eleanor Vance",
                 client_surface="ui" if s["source"] == "staff_entry" else "api",
                 operation="create_enquiry",
                 entity_type="enquiry",
@@ -944,22 +944,22 @@ async def seed_alder_data():
         print("[+] Seeding Approved Knowledge base sources...")
         knowledge_sources = [
             {
-                "id": "kno-ald-001",
-                "title": "Alder Legal Commercial Engagement Guidelines 2026",
-                "path": "sites/AlderLegal/Knowledge/Commercial_Engagement_Guidelines_2026.docx",
+                "id": "kno-demo-001",
+                "title": "Example Law Firm Commercial Engagement Guidelines 2026",
+                "path": "sites/ExampleFirm/Knowledge/Commercial_Engagement_Guidelines_2026.docx",
                 "state": "approved",
-                "content": """ALDER LEGAL LLP - COMMERCIAL ENGAGEMENT POLICY
+                "content": """EXAMPLE LAW FIRM - COMMERCIAL ENGAGEMENT POLICY
 1. Client Due Diligence & KYC
 Every prospective corporate client must supply Certificate of Incorporation, Register of Directors, and proof of identity for Beneficial Owners holding >25% equity prior to formal instruction.
 2. Hourly Rates and Retainers
 Senior Partner: £450/hour. Managing Associate: £320/hour. Associate: £210/hour. Standard contentious retainer: £5,000 held in client account.
 3. Conflict of Interest Checks
-Direct searches against all current matters and counter-parties in the Alder Legal CRM must occur prior to sending engagement letters."""
+Direct searches against all current matters and counter-parties in the Example Law Firm CRM must occur prior to sending engagement letters."""
             },
             {
-                "id": "kno-ald-002",
+                "id": "kno-demo-002",
                 "title": "Standard Commercial Lease Review Checklist (RICS Aligned)",
-                "path": "sites/AlderLegal/Knowledge/Commercial_Lease_Checklist_RICS.docx",
+                "path": "sites/ExampleFirm/Knowledge/Commercial_Lease_Checklist_RICS.docx",
                 "state": "approved",
                 "content": """COMMERCIAL LEASE REVIEW CHECKLIST
 1. Term & Break Clauses: Must require no more than 6 months notice. Pre-conditions must be limited to vacant possession and basic rent payment (no absolute repair covenants as pre-conditions).
@@ -967,17 +967,17 @@ Direct searches against all current matters and counter-parties in the Alder Leg
 3. Alienation & Subletting: Landlord consent must not be unreasonably withheld or delayed."""
             },
             {
-                "id": "kno-ald-003",
+                "id": "kno-demo-003",
                 "title": "Draft — Cross-Border GDPR & Data Protection Standard Terms",
-                "path": "sites/AlderLegal/Knowledge/Draft_GDPR_Cross_Border_Terms.docx",
+                "path": "sites/ExampleFirm/Knowledge/Draft_GDPR_Cross_Border_Terms.docx",
                 "state": "draft",
                 "content": """DRAFT GUIDANCE: UK GDPR POST-ADEQUACY TRANSFERS
 This draft outlines transfer impact assessments (TIAs) required for US cloud service providers following recent regulatory clarifications. Pending management review."""
             },
             {
-                "id": "kno-ald-004",
+                "id": "kno-demo-004",
                 "title": "Retired — 2023 Legacy Fee Schedule (Superseded)",
-                "path": "sites/AlderLegal/Knowledge/Legacy_Fee_Schedule_2023.docx",
+                "path": "sites/ExampleFirm/Knowledge/Legacy_Fee_Schedule_2023.docx",
                 "state": "retired",
                 "content": """SUPERSEDED FEE SCHEDULE — FOR HISTORICAL AUDIT REFERENCE ONLY. DO NOT QUOTE TO NEW CLIENTS."""
             }
@@ -991,7 +991,7 @@ This draft outlines transfer impact assessments (TIAs) required for US cloud ser
                 content=k["content"],
                 content_sha256=hashlib.sha256(k["content"].encode()).hexdigest(),
                 state=k["state"],
-                approved_by="usr-alder-eleanor" if k["state"] == "approved" else None,
+                approved_by="usr-demo-manager" if k["state"] == "approved" else None,
                 approved_at=days_ago(15) if k["state"] == "approved" else None,
                 synced_at=days_ago(20),
                 created_at=days_ago(20),
@@ -999,8 +999,8 @@ This draft outlines transfer impact assessments (TIAs) required for US cloud ser
             ))
 
         await session.commit()
-        print("[SUCCESS] Successfully seeded Alder Legal dataset: 20 Coherent Commercial Enquiries, Knowledge Base, and Staff Accounts!")
+        print("[SUCCESS] Successfully seeded Example Law Firm dataset: 20 Coherent Commercial Enquiries, Knowledge Base, and Staff Accounts!")
 
 
 if __name__ == "__main__":
-    asyncio.run(seed_alder_data())
+    asyncio.run(seed_example_data())

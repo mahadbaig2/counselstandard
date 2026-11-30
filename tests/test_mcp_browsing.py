@@ -4,7 +4,7 @@ import os
 
 os.environ["ENVIRONMENT"] = "test"
 os.environ["SECRET_KEY"] = "test_secret_key_minimum_32_characters_long_for_test"
-os.environ["MCP_AUTH_TOKEN"] = "sak_test_mcp_bearer_token_99999"
+os.environ["MCP_AUTH_TOKEN"] = "counsel_test_mcp_bearer_token_99999"
 import uuid
 
 import pytest
@@ -20,42 +20,42 @@ def call(name, **arguments):
 
 def test_search_pagination_filters_and_web_parity():
     marker = "Browse-" + uuid.uuid4().hex
-    records = [call("sak_create_enquiry", contact_name=f"{marker} {i}",
+    records = [call("counsel_create_enquiry", contact_name=f"{marker} {i}",
                     contact_email=f"{marker}-{i}@example.test", contact_phone=f"{marker}-{i}",
                     original_request=f"{marker} request", priority="high" if i < 2 else "low")
                for i in range(3)]
-    first = call("sak_list_enquiries", search=marker, limit=2)
-    second = call("sak_list_enquiries", search=marker, limit=2, offset=first["next_offset"])
+    first = call("counsel_list_enquiries", search=marker, limit=2)
+    second = call("counsel_list_enquiries", search=marker, limit=2, offset=first["next_offset"])
     assert first["total"] == second["total"] == 3
     assert first["next_offset"] == 2 and second["next_offset"] is None
     ids = [item["id"] for item in first["items"] + second["items"]]
     assert len(set(ids)) == 3 and set(ids) == {item["id"] for item in records}
-    filtered = call("sak_list_enquiries", search=marker, stage="new", priority="high",
+    filtered = call("counsel_list_enquiries", search=marker, stage="new", priority="high",
                     owner_id=records[0]["owner_id"], service_code=records[0]["service_code"])
     assert filtered["total"] == 2
-    assert call("sak_list_enquiries", contact_id=records[0]["contact_id"])["total"] == 1
-    assert call("sak_list_enquiries", search=records[0]["contact_email"])["total"] == 1
-    assert call("sak_list_enquiries", search=records[0]["contact_phone"])["total"] == 1
-    assert call("sak_list_enquiries", search=marker + "-missing")["items"] == []
-    assert call("sak_list_enquiries", search=marker, offset=100)["next_offset"] is None
+    assert call("counsel_list_enquiries", contact_id=records[0]["contact_id"])["total"] == 1
+    assert call("counsel_list_enquiries", search=records[0]["contact_email"])["total"] == 1
+    assert call("counsel_list_enquiries", search=records[0]["contact_phone"])["total"] == 1
+    assert call("counsel_list_enquiries", search=marker + "-missing")["items"] == []
+    assert call("counsel_list_enquiries", search=marker, offset=100)["next_offset"] is None
     from test_oauth_mcp import client
     web = client.get("/api/enquiries", params={"search": marker, "offset": 2, "limit": 2},
                      headers={"X-User-Id": "usr-test-staff-001"}).json()
     assert web == second["items"]
-    assert call("sak_get_enquiry_audit", enquiry_id=records[0]["display_id"])[0]["actor_id"] == records[0]["owner_id"]
+    assert call("counsel_get_enquiry_audit", enquiry_id=records[0]["display_id"])[0]["actor_id"] == records[0]["owner_id"]
 
 
 @pytest.mark.parametrize("arguments", [{"limit": 0}, {"limit": 101}, {"offset": -1},
                                        {"stage": "invalid"}, {"priority": "invalid"}])
 def test_invalid_browsing_arguments(arguments):
-    response = rpc("tools/call", {"name": "sak_list_enquiries", "arguments": arguments}).json()
+    response = rpc("tools/call", {"name": "counsel_list_enquiries", "arguments": arguments}).json()
     assert response["error"]["code"] == -32602
 
 
 def test_lookup_tools_support_create_and_assign():
-    assert any(s["code"] == "CONSULT-IMM-01" for s in call("sak_list_services"))
-    assert any(u["id"] == "usr-test-staff-001" for u in call("sak_list_users"))
-    assert isinstance(call("sak_search_contacts", offset=0, limit=1), list)
+    assert any(s["code"] == "CONSULT-01" for s in call("counsel_list_services"))
+    assert any(u["id"] == "usr-test-staff-001" for u in call("counsel_list_users"))
+    assert isinstance(call("counsel_search_contacts", offset=0, limit=1), list)
 
 
 def test_management_catalog_and_uncapped_record_count(monkeypatch):
@@ -68,7 +68,7 @@ def test_management_catalog_and_uncapped_record_count(monkeypatch):
     marker = uuid.uuid4().hex
 
     # Use an existing contact from the fixture rather than assuming its UUID.
-    contacts = call("sak_search_contacts", limit=1)
+    contacts = call("counsel_search_contacts", limit=1)
     async def seed():
         async with AsyncSessionLocal() as session:
             await session.execute(insert(Enquiry), [
@@ -78,14 +78,14 @@ def test_management_catalog_and_uncapped_record_count(monkeypatch):
             ])
             await session.commit()
     asyncio.run(seed())
-    monkeypatch.setenv("SUPABASE_STAFF_MAPPING", json.dumps({"staff-auth-id": "usr-test-kashif-001"}))
+    monkeypatch.setenv("SUPABASE_STAFF_MAPPING", json.dumps({"staff-auth-id": "usr-test-manager-001"}))
     names = {tool["name"] for tool in rpc().json()["result"]["tools"]}
-    assert len(names) == 14 and {"sak_search_contacts", "sak_list_users",
-                                 "sak_request_asana_work", "sak_get_asana_work",
-                                 "sak_retry_asana_work"}.issubset(names)
-    page = call("sak_list_enquiries", search=marker, limit=100)
+    assert len(names) == 14 and {"counsel_search_contacts", "counsel_list_users",
+                                 "counsel_request_asana_work", "counsel_get_asana_work",
+                                 "counsel_retry_asana_work"}.issubset(names)
+    page = call("counsel_list_enquiries", search=marker, limit=100)
     assert page["total"] == 101 and len(page["items"]) == 100 and page["next_offset"] == 100
-    text = rpc("tools/call", {"name": "sak_get_capabilities", "arguments": {}}).json()["result"]["content"][0]["text"]
+    text = rpc("tools/call", {"name": "counsel_get_capabilities", "arguments": {}}).json()["result"]["content"][0]["text"]
     capabilities = json.loads(text.split("\n", 1)[1])
-    assert capabilities["enquiry_count"] == call("sak_list_enquiries")["total"] > 100
+    assert capabilities["enquiry_count"] == call("counsel_list_enquiries")["total"] > 100
     assert set(capabilities["tools"]) == names

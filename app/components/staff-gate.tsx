@@ -42,7 +42,7 @@ export function StaffGate({
     const expired = () => {
       router.replace("/sign-in");
     };
-    window.addEventListener("sak-session-expired", expired);
+    window.addEventListener("counsel-session-expired", expired);
     let unsubscribe: (() => void) | undefined;
     async function load() {
       try {
@@ -53,7 +53,7 @@ export function StaffGate({
           : null;
         if (
           !session && !neonUser?.emailVerified &&
-          !(testAuthEnabled && localStorage.getItem("sak-test-user"))
+          !(testAuthEnabled && localStorage.getItem("counsel-test-user"))
         ) {
           if (onboarding) {
             if (active)
@@ -88,7 +88,7 @@ export function StaffGate({
     return () => {
       active = false;
       unsubscribe?.();
-      window.removeEventListener("sak-session-expired", expired);
+      window.removeEventListener("counsel-session-expired", expired);
     };
   }, [onboarding, router]);
   if (!identity)
@@ -96,7 +96,7 @@ export function StaffGate({
       <main className="auth-shell">
         <section className="auth-card">
           <Link href="/sign-in" className="wordmark">
-            Alder Legal
+            Counsel Standard
           </Link>
           {error ? (
             <>

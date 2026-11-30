@@ -1,160 +1,38 @@
 # Counsel Standard
 
-Counsel Standard is a CRM for law firms under development. The application inherited a single-firm pilot. See [firm authorization and launch gaps](docs/product/firm-authorization.md) for current behavior. See the [Counsel Standard configuration guide](docs/runbooks/counsel-standard-configuration.md) for dedicated staging. The material below describes the pilot and its former deployment.
+Counsel Standard is a legal CRM SaaS under development. The goal is a firm-owned workspace for enquiries, conversations, follow-ups, documents, connected work and reviewed AI assistance. Read the [PRD](PRD.md) for the full product, [build tasks](TASKS.md) for release gates, and [current authorization status](docs/product/firm-authorization.md) before treating any feature as customer-ready.
 
-<p align="center">
-  <img src="docs/assets/sak-os-banner.svg" alt="SAK OS — The connected legal workspace" width="100%" />
-</p>
+## Current state
 
-<p align="center">
-  <a href="https://github.com/saklawchamber/sak_os/actions/workflows/ci.yml"><img src="https://github.com/saklawchamber/sak_os/actions/workflows/ci.yml/badge.svg" alt="CI status" /></a>
-  <img src="https://img.shields.io/badge/Next.js-16-281523?logo=nextdotjs" alt="Next.js 16" />
-  <img src="https://img.shields.io/badge/FastAPI-Python_3.12-28594d?logo=fastapi&amp;logoColor=white" alt="FastAPI" />
-  <img src="https://img.shields.io/badge/Supabase-Postgres_%2B_pgvector-28594d?logo=supabase&amp;logoColor=white" alt="Supabase and pgvector" />
-  <img src="https://img.shields.io/badge/Status-Controlled_pilot-a77c4e" alt="Controlled pilot" />
-</p>
+This repository contains a Next.js 16 interface, FastAPI backend, fictional local CRM fixtures, an initial firm-membership check, and a Neon Auth signup path for a disposable demo. The CRM records, integrations, AI retrieval and background jobs still contain single-firm assumptions. The inherited scripted assistant is disabled pending firm-scoped replacement. The hosted demo's per-account SQLite workspaces are fictional and reset when its process restarts. It is not a production tenant data store. The repository does not prove that Meta, Composio, a real firm number, billing or production infrastructure is configured. The [clearance record](docs/security-clearance.md) describes removed legacy material and remaining history risk.
 
-<p align="center">
-  <strong>One enquiry. One conversation history. A clear next action.</strong><br />
-  SAK Law Chamber's operational workspace connects client intake, staff workflows and carefully scoped AI assistance.
-</p>
+The first release requires firm-scoped records and permissions, onboarding, CRM, a real WhatsApp shared inbox, website intake, per-firm Asana and SharePoint connections, reviewed AI assistance, audit, support and commercial operations. Email and remote MCP connections have separate acceptance gates. See the PRD for exact scope.
 
-<p align="center">
-  <a href="https://sak-os.vercel.app/">Open workspace</a> ·
-  <a href="#the-system">Architecture</a> ·
-  <a href="#run-it-locally">Get started</a> ·
-  <a href="docs/runbooks/automatic-replies-and-rag.md">Agents &amp; knowledge</a> ·
-  <a href="TASKS.md">Roadmap</a>
-</p>
+## Local development
 
----
-
-## A workspace built around the enquiry
-
-| Workspace | What it does |
-| :--- | :--- |
-| **Management dashboard** | Intake outcomes, urgent next actions, approvals and operational health. Live and synthetic cohorts stay distinct. |
-| **Intake & client records** | Contacts, ownership, qualification, meetings, next actions and auditable changes. |
-| **WhatsApp inbox** | Conversation timelines, automatic routine replies, delivery tracking and staff takeover. |
-| **Agent control** | Reception, refusal, CRM, knowledge and casework specialists routed through LangGraph and a supervisory policy. |
-| **Knowledge workspace** | Source review, chunking, embeddings, Supabase vector search, retrieval previews and source retirement. |
-| **Staff & access** | Supabase sign-in, onboarding, management-controlled roles and permissions. |
-| **Connected work** | Asana tasks and verified SharePoint document filing through Composio; authenticated CRM MCP access. |
-
-## The system
-
-[![SAK OS architecture: WhatsApp, Railway API and MCP server, LangGraph agents, Supabase, Composio, Asana and SharePoint](docs/assets/sak-os-architecture.png)](docs/assets/sak-os-architecture.png)
-
-[Open the full-size architecture diagram](docs/assets/sak-os-architecture.png).
-
-The diagram describes the architecture, not live service health. File synchronisation has been verified in the pilot; the complete real-ad-to-delayed-PDF journey still requires acceptance. Public intake remains restricted to the pilot.
-
-
-**Vercel serves the interface. Railway runs the API and durable workers. Supabase holds records, checkpoints and vectors.** WhatsApp uses Meta directly in both directions. The active path has no production dependency on n8n, ngrok or Vercel Workflows.
-
-### Useful automation, with a defined boundary
-
-- Greetings and routine information requests can receive an automatic clarification.
-- Company answers use approved source excerpts, with source versions recorded and checked again before sending.
-- Unknown questions, legal advice and individual case decisions go to staff. Acknowledging a handoff does not promise an answer or a booking.
-- Staff takeover stops queued automatic responses. Durable job keys prevent duplicate replies; uncertain send outcomes go to review.
-- Documents are extracted before analysis. The deployed fallback uses PDF text extraction and CPU OCR; Baidu GPU OCR remains optional and undeployed.
-
-### Knowledge lifecycle
-
-```text
-Source text / approved SharePoint document
-       ↓
-Draft → Management review → Embeddings → Private vector index
-                                         ↓
-Question → Semantic retrieval → Evidence check → Reply or escalation
-```
-
-The repository includes **fictional knowledge fixtures** for isolated testing. Mock knowledge is disabled in the hosted pilot; approved company knowledge is used for retrieval. Updating a source removes its approval; retiring it excludes it immediately. Embedding calls use the configured provider and may incur usage charges; this pipeline needs no GPU hosting.
-
-## Run it locally
-
-**Requirements:** Node.js 22+ and Python 3.12.
+Requirements: Node.js 22+ and Python 3.12.
 
 ```sh
 npm run setup
 npm run dev:all
 ```
 
-Open [localhost:3000](http://localhost:3000) for the workspace and [localhost:8000/docs](http://127.0.0.1:8000/docs) for the API explorer.
+Open http://localhost:3000 and http://127.0.0.1:8000/docs. Local test mode uses fictional records and SQLite. Keep secrets in the ignored `.env`; copy only placeholders from [environment example](.env.example). Never use local fixture identities or API tokens as customer credentials. [Local guide](docs/runbooks/local-development.md) describes verification commands.
 
-Setup installs dependencies, prepares `.venv`, and creates an ignored local `.env` without replacing existing settings. Local development uses fictional fixtures and SQLite; hosted vector search and checkpoints require PostgreSQL. On Windows, use `npm.cmd` if PowerShell blocks the npm wrapper.
+## Repository map
 
-<details>
-<summary><strong>One configuration source</strong></summary>
+| Path | Purpose |
+| --- | --- |
+| `app/` | Next.js interface and frontend proxy routes |
+| `apps/api/` | FastAPI, CRM, agents, provider adapters, workers and database models |
+| `apps/mcp/` | Existing assistant gateway; commercial firm scoping remains open |
+| `fixtures/` | Fictional demo/test records |
+| `supabase/migrations/` | Existing versioned SQL, currently applied by the Neon migration runner; provider-specific paths need consolidation |
+| `tests/` | API and browser checks |
+| `docs/` | Current product, integration, setup and operations guidance |
 
-Put credentials in the ignored root **`.env`**, never in `.env.example`.
+The [staging guide](docs/runbooks/counsel-standard-configuration.md) describes a proposed Neon/Render/Vercel path. Configure and verify a dedicated environment before external access. No provider integration should be turned on simply because it has a UI card or an environment variable.
 
-```sh
-npm run env:sync                 # Preview setting names only
-npm run env:sync -- --apply      # Apply to appropriate hosted services
-npm run env:watch                # Optional sync while this local process runs
-```
+## Development workflow
 
-The sync routes settings to the services that need them. It does not copy all secrets into the frontend. Saving `.env` alone does not update hosted services unless the watcher is running. Platform login, valid credentials and successful deployment are still required.
-
-See the [configuration guide](docs/runbooks/environment-sync.md) for validation, destinations and pilot restrictions.
-
-</details>
-
-<details>
-<summary><strong>Quality checks</strong></summary>
-
-```sh
-npm run test:api
-npm run lint
-npm run typecheck
-npm run build
-npm run test:ui
-```
-
-Tests use isolated fictional data. Browser checks cover staff access, intake, responsive layouts, accessibility and inbox loading. Hosted smoke tests are recorded separately in [release evidence](docs/releases/).
-
-</details>
-
-## Pilot status
-
-| Area | Current boundary |
-| :--- | :--- |
-| WhatsApp | Meta test number and explicitly authorised recipients; automatic replies are configurable. |
-| Knowledge | Private vector pipeline for approved company knowledge; hosted mock knowledge is disabled. |
-| Asana | Writes restricted to the designated test project. |
-| SharePoint | Original documents and inspection PDFs filed in Mahad / SAK OS Campaign Testing; upload/download verification passed in the pilot. |
-| Legal work | Drafts and escalation support, with professional decisions retained by staff. |
-| Production rollout | Requires business-number readiness, durable Meta credentials and real-client acceptance. |
-
-This is an evolving operational pilot, **not a claim that every workflow in the product plan is production-ready**.
-
-## Inside the repository
-
-```text
-app/                     Next.js workspace, inbox and profile
-apps/api/                FastAPI, CRM services, agents and provider workers
-apps/mcp/                Authenticated assistant tools
-apps/ocr_worker/         Optional Baidu OCR worker
-supabase/migrations/     Versioned database changes
-fixtures/                Fictional CRM and knowledge examples
-scripts/                 Setup, configuration sync and operations
-tests/                   Backend and browser verification
-docs/                    Architecture, runbooks and release evidence
-```
-
-## Read the next chapter
-
-| Guide | Purpose |
-| :--- | :--- |
-| [Local development](docs/runbooks/local-development.md) | Installation, tools and MCP setup |
-| [Deployment](docs/runbooks/deployment.md) | Vercel, Railway and database operations |
-| [Environment sync](docs/runbooks/environment-sync.md) | One-file configuration and hosted updates |
-| [Automatic replies & RAG](docs/runbooks/automatic-replies-and-rag.md) | Response policy, knowledge ingestion and mock testing |
-| [OAuth connections](docs/runbooks/oauth-connections.md) | Staff identity and assistant access |
-| [Product scope](PRD.md) · [Tasks](TASKS.md) · [Design](DESIGN.md) | Requirements, delivery gates and visual language |
-
----
-
-<p align="center"><strong>SAK OS</strong><br /><sub>Built for SAK Law Chamber · Designed for accountable work.</sub></p>
+Use [TASKS.md](TASKS.md) in sequence. Keep changes small, run relevant checks, record what was actually verified, and push coherent increments. Do not label an integration connected until real authorization and a test operation succeed. Do not put real firm data, credentials, messages or documents in this repository.

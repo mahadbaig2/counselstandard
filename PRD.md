@@ -7,7 +7,7 @@
 
 Counsel Standard is a subscription software product for law firms to manage enquiries, client communications, follow-ups, documents and early matter work in one accountable workspace. It should make a firm feel in control of its client relationships without requiring staff to learn a collection of disconnected tools. Its AI assistant helps staff find context, prepare work and execute permitted actions with human oversight.
 
-The starting point is the code in this repository, copied from the single-organisation SAK OS / Alder Legal pilot. The user has supplied code, not verified Counsel Standard service configuration. The repository now includes an initial firm-membership boundary, a Neon Auth signup path, fictional per-account demo workspaces and a Neon/Render/Vercel staging configuration guide. These increments do not establish tenant-safe CRM records or a working commercial service. Meta, WhatsApp, Composio, customer provider connections and production deployment require separate configuration and live verification. UI screens, seed data, tests and local mock flows are not evidence of connected services.
+The starting point is a codebase inherited from a single-firm legal CRM. The user has supplied code, not verified Counsel Standard service configuration. The repository now includes an initial firm-membership boundary, a Neon Auth signup path, fictional per-account demo workspaces and a Neon/Render/Vercel staging configuration guide. These increments do not establish tenant-safe CRM records or a working commercial service. Meta, WhatsApp, Composio, customer provider connections and production deployment require separate configuration and live verification. UI screens, seed data, tests and local mock flows are not evidence of connected services.
 
 This PRD is the source of product scope and acceptance criteria. The existing README.md, TASKS.md, fixtures and old environment examples describe the earlier pilot and must be brought into line with this PRD during implementation. A proposed feature is not complete simply because a similar pilot path exists.
 
@@ -15,7 +15,7 @@ This PRD is the source of product scope and acceptance criteria. The existing RE
 
 | Area in repository | Existing starting point | Commercial gap |
 | --- | --- | --- |
-| Next.js workspace and FastAPI API | Enquiry, inbox, settings, automation and assistant UI; CRM routes and business logic | Replace SAK-specific copy, static metrics and single-firm assumptions; verify every real journey |
+| Next.js workspace and FastAPI API | Enquiry, inbox, settings, automation and assistant UI; CRM routes and business logic | Replace inherited firm-specific copy, static metrics and single-firm assumptions; verify every real journey |
 | Postgres models and auth | Organisation/staff models and initial firm-membership migration; inherited Supabase OAuth plus newer Neon Auth demo path | Tenant-scoped CRM tables/constraints, RLS, selected workspace, reconciled identity model and verified production auth |
 | Meta WhatsApp adapter and webhook | Single configured phone/token, webhook forwarding, messages and pilot controls | Counsel Standard Meta setup, embedded signup, firm-number routing, secure token lifecycle and two-firm tests |
 | Composio provider clients | Pilot Asana/SharePoint allowlist and fixed connected account/resource configuration | Per-firm OAuth, resource grants, status, revocation, reconciliation and verified provider operations |
@@ -64,7 +64,7 @@ Product analytics must avoid copying confidential message bodies, document conte
 | Shortly after launch | Gmail and Outlook connection, email history and draft workflows; richer task and document synchronization; imports; standard reports; configurable templates; remote MCP for supported clients after security and compatibility checks | Do not advertise email or remote MCP as working before production verification. |
 | Later | Deeper matter management, calendar, client portal, advanced billing, custom workflows, more connectors, multilingual AI, complex analytics, enterprise controls and region-specific hosting | Scope each against customer evidence and provider limits. |
 
-First release is not a practice management system, accounting ledger, legal research authority, case filing service, autonomous lawyer or a replacement for the firm's existing document repository. Property operations, HR, payroll and other SAK-specific modules are excluded from the Counsel Standard launch.
+First release is not a practice management system, accounting ledger, legal research authority, case filing service, autonomous lawyer or a replacement for the firm's existing document repository. Property operations, HR and payroll are excluded from the Counsel Standard launch.
 
 ## 4. Principles and product boundaries
 
@@ -124,7 +124,7 @@ Priority labels: **P0** blocks first sellable release; **P1** is the next planne
 
 **ORG-02 [P0]** Manage services, enquiry stages, ownership defaults, routing, notification preferences and templates per firm; version changes used by automation.
 
-**ORG-03 [P0]** Replace SAK/Alder hard-coded names, mock connection badges, phone IDs, firm counts, URLs and environment-specific setup text with real firm state. Demo data is confined to a clearly identified demo workspace.
+**ORG-03 [P0]** Replace inherited hard-coded names, mock connection badges, phone IDs, firm counts, URLs and environment-specific setup text with real firm state. Demo data is confined to a clearly identified demo workspace.
 
 **ORG-04 [P1]** Add supervised import, export and workspace closure. Preview mappings and report failed rows. Export includes contacts, enquiries, messages and file references with access controls.
 
@@ -238,7 +238,7 @@ Keep the existing Next.js frontend and FastAPI backend as a modular application 
 | AgentRun / Approval / AuditEvent | Firm, actor, proposal version, decision and execution result |
 | Subscription / UsageEvent | Firm, entitlement, period, units, cost and billing state |
 
-**Migration invariant:** existing tables in apps/api/db/models.py and knowledge_private chunks are single-organisation oriented. The new membership lookup is only the first boundary; contacts, enquiries, jobs, provider events and retrieval remain pilot-wide. Plan schema migrations with backfill, scoped constraints and RLS policies; review every router, SQL query, job, vector search, object path and provider callback before enabling a second firm. Legacy SAK data and seeded demo records require a separately owned migration or isolation plan, never an implicit production backfill. Document downgrade/rollback and backup restore before migration.
+**Migration invariant:** existing tables in apps/api/db/models.py and knowledge_private chunks are single-organisation oriented. The new membership lookup is only the first boundary; contacts, enquiries, jobs, provider events and retrieval remain shared across the inherited workspace. Plan schema migrations with backfill, scoped constraints and RLS policies; review every router, SQL query, job, vector search, object path and provider callback before enabling a second firm. Former customer data and seeded demo records require a separately owned migration or isolation plan, never an implicit production backfill. Document downgrade/rollback and backup restore before migration.
 
 **Provider event path:** verify signature → resolve firm from trusted provider identifier → persist raw event metadata and idempotency key → queue scoped work → update records → reconcile delivery/external IDs → expose state and audit. Acknowledge provider delivery only after durable receipt, subject to provider retry contract.
 
@@ -289,7 +289,7 @@ Each stage ends with merged code, migrations, tests, setup/runbook updates and a
 ### Stage 0 — Repository baseline and decisions
 
 - Inventory routes, models, migrations, prompts, UI, jobs, tests, fixtures, environment variables and third-party calls. Map pilot behavior to requirements and mark mock or dead paths.
-- Establish product ownership of the new repo, issue/PR convention, CI, branch protections, dependency and secret scanning. Remove or clearly isolate SAK/Alder identifiers and old deployment defaults.
+- Establish product ownership of the new repo, issue/PR convention, CI, branch protections, dependency and secret scanning. Remove former customer identifiers and old deployment defaults.
 - Choose launch geography, initial firm segment, hosting/data region, domain, support channel, billable unit and the first two design partner workflows.
 - **Gate:** clean local boot from documented examples; baseline lint, typecheck, API tests and build recorded with known failures; no production secrets committed.
 
@@ -351,7 +351,7 @@ Every requirement moves through proposed → implemented → verified in staging
 | Composio coverage | Validate exact Asana/SharePoint/Gmail/Outlook scopes, OAuth and callback behavior against a real firm account; keep direct-provider contingency for missing operations |
 | Hosting and data region | Confirm region, backups, subprocessors, encryption and data handling before confidential customer intake |
 | Billing | Decide initial price, seat/channel/AI allowances and invoiced pilot vs supported subscription provider before quoting customers |
-| Migration ownership | Decide whether any SAK data can legally and technically move; otherwise start with empty firms and synthetic demo data |
+| Migration ownership | Decide whether any former customer data can legally and technically move; otherwise start with empty firms and synthetic demo data |
 | Email and MCP | Verify actual provider/client compatibility and security before assigning launch claims or dates |
 | Customer commitments | Define working hours, support owner, incident response and achievable SLA based on measured operation |
 

@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 
 
-DEMO_USER = "usr-test-kashif-001"
+DEMO_USER = "usr-test-manager-001"
 directory = tempfile.TemporaryDirectory(prefix="counsel-demo-")
 initialization_lock = asyncio.Lock()
 

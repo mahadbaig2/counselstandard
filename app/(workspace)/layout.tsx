@@ -14,7 +14,7 @@ export default function WorkspaceLayout({
   const [assistantOpen, setAssistantOpen] = useState(true);
 
   useEffect(() => {
-    const saved = localStorage.getItem("alder-assistant-panel-open");
+    const saved = localStorage.getItem("counsel-assistant-panel-open");
     if (saved === "false") {
       setAssistantOpen(false);
     }
@@ -23,7 +23,7 @@ export default function WorkspaceLayout({
   function toggleAssistant() {
     setAssistantOpen((prev) => {
       const next = !prev;
-      localStorage.setItem("alder-assistant-panel-open", String(next));
+      localStorage.setItem("counsel-assistant-panel-open", String(next));
       return next;
     });
   }

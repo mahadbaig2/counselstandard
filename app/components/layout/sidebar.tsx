@@ -23,8 +23,8 @@ export function Sidebar() {
   useEffect(() => {
     const syncMode = () => setPresentationModeState(getPresentationMode());
     syncMode();
-    window.addEventListener("alder-presentation-mode-changed", syncMode);
-    return () => window.removeEventListener("alder-presentation-mode-changed", syncMode);
+    window.addEventListener("counsel-presentation-mode-changed", syncMode);
+    return () => window.removeEventListener("counsel-presentation-mode-changed", syncMode);
   }, []);
 
   const navItems: NavItem[] = [

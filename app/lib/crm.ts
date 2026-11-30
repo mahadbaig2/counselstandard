@@ -209,7 +209,7 @@ export function shortFileName(fileName: string | null | undefined): string {
 export function dateTime(value: string | null | undefined, timeZone?: string) {
   if (!value) return "—";
   const utc = /(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? value : `${value}Z`;
-  const tz = timeZone || (typeof window !== "undefined" ? localStorage.getItem("alder-timezone") || "Europe/London" : "Europe/London");
+  const tz = timeZone || (typeof window !== "undefined" ? localStorage.getItem("counsel-timezone") || "UTC" : "UTC");
   try {
     return new Intl.DateTimeFormat("en-GB", {
       timeZone: tz,
@@ -226,7 +226,7 @@ export function dateTime(value: string | null | undefined, timeZone?: string) {
 export function dateOnly(value: string | null | undefined, timeZone?: string) {
   if (!value) return "—";
   const utc = /(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? value : `${value}Z`;
-  const tz = timeZone || (typeof window !== "undefined" ? localStorage.getItem("alder-timezone") || "Europe/London" : "Europe/London");
+  const tz = timeZone || (typeof window !== "undefined" ? localStorage.getItem("counsel-timezone") || "UTC" : "UTC");
   try {
     return new Intl.DateTimeFormat("en-GB", {
       timeZone: tz,
@@ -286,7 +286,7 @@ export async function request<T>(
   });
   if (!response.ok) {
     if (response.status === 401 && typeof window !== "undefined") {
-      window.dispatchEvent(new Event("sak-session-expired"));
+      window.dispatchEvent(new Event("counsel-session-expired"));
     }
     const data = await response.json().catch(() => null);
     const detail = typeof data?.detail === "string" ? data.detail : null;

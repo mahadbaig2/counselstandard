@@ -250,10 +250,10 @@ def test_management_rejection_is_audited_without_sending(monkeypatch):
     url = f"/api/agent-control/approvals/{approval}/decision"
     assert client.post(url, headers={"X-User-Id": "usr-test-staff-001"},
                        json={"approved": False}).status_code == 403
-    response = client.post(url, headers={"X-User-Id": "usr-test-kashif-001"},
+    response = client.post(url, headers={"X-User-Id": "usr-test-manager-001"},
                            json={"approved": False})
     assert response.status_code == 200 and response.json()["state"] == "rejected"
-    assert client.post(url, headers={"X-User-Id": "usr-test-kashif-001"},
+    assert client.post(url, headers={"X-User-Id": "usr-test-manager-001"},
                        json={"approved": False}).status_code == 409
 
     async def verify():
@@ -358,7 +358,7 @@ def test_legal_draft_review_never_queues_outbound(monkeypatch):
 
     approval_id, run_id = asyncio.run(find_approval())
     response = client.post(f"/api/agent-control/approvals/{approval_id}/decision",
-                           headers={"X-User-Id": "usr-test-kashif-001"}, json={"approved": True})
+                           headers={"X-User-Id": "usr-test-manager-001"}, json={"approved": True})
     assert response.status_code == 200
 
     async def verify():

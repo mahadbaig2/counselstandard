@@ -16,7 +16,7 @@ from apps.api.modules.intake_service import process_one_event
 from tests.test_agent_architecture import configure, payload, signed_post
 
 client = TestClient(app)
-MANAGER = {"X-User-Id": "usr-test-kashif-001"}
+MANAGER = {"X-User-Id": "usr-test-manager-001"}
 STAFF = {"X-User-Id": "usr-test-staff-001"}
 
 

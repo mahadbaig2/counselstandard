@@ -1,4 +1,4 @@
--- Baseline of the existing SAK OS CRM schema. CREATE IF NOT EXISTS preserves
+-- Baseline of the existing Counsel Standard CRM schema. CREATE IF NOT EXISTS preserves
 -- the established hosted tables and records; it also supports a fresh project.
 CREATE TABLE IF NOT EXISTS public.organizations (
   id varchar(64) PRIMARY KEY, name varchar(255) NOT NULL,

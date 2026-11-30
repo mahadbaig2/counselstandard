@@ -53,7 +53,7 @@ def test_stage_changes_queue_and_retry_projects_latest_state(monkeypatch):
             job = ProviderJob(job_key=f"fixture:{enquiry['id']}", provider="asana", operation="create_work_task",
                               enquiry_id=enquiry["id"], state="done", payload={"assignee_gid": ASANA_OWNER})
             db.add(job); await db.flush()
-            task.update(gid="123", name="Keep my title", notes=f"Staff note\nNext action: OLD\nSAK OS work request: {job.id}",
+            task.update(gid="123", name="Keep my title", notes=f"Staff note\nNext action: OLD\nCounsel Standard work request: {job.id}",
                         assignee={"gid": ASANA_OWNER}, completed=False,
                         memberships=[{"project":{"gid":PROJECT},"section":{"gid":section_ids["new"]}}])
             db.add(ProviderLink(enquiry_id=enquiry["id"],provider="asana",resource_type="work_task",

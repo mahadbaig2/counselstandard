@@ -43,18 +43,18 @@ function getInitialMessages(overdueCount = 3, reviewCount = 3): ChatMessage[] {
       items: [
         {
           title: "Review Elena's document",
-          reference: "ALD-ENQ-0004",
-          href: "/enquiries/enq-ald-0004",
+          reference: "DEMO-ENQ-0004",
+          href: "/enquiries/enq-demo-0004",
         },
         {
           title: "Assign Julian's enquiry",
-          reference: "ALD-ENQ-0009",
-          href: "/enquiries/enq-ald-0009",
+          reference: "DEMO-ENQ-0009",
+          href: "/enquiries/enq-demo-0009",
         },
         {
           title: "Check the SharePoint upload",
-          reference: "ALD-ENQ-0014",
-          href: "/enquiries/enq-ald-0014",
+          reference: "DEMO-ENQ-0014",
+          href: "/enquiries/enq-demo-0014",
         },
       ],
       suggestions: ["Summarise review queue", "Show overdue enquiries"],

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("sak-test-user", "usr-test-kashif-001"));
+  await page.addInitScript(() => localStorage.setItem("counsel-test-user", "usr-test-manager-001"));
 });
 
 test("Stitch dashboard and supervised inbox show real states on desktop and mobile", async ({ page }) => {
@@ -43,7 +43,7 @@ test("intake, record update and audit history use the persistent backend", async
   await page.getByRole("button", { name: "New enquiry", exact: true }).click();
   const name = `Fictional Browser Client ${Date.now()}`;
   await page.getByLabel("Full name").fill(name);
-  await page.getByLabel("Requested service").selectOption("CONSULT-IMM-01");
+  await page.getByLabel("Requested service").selectOption("CONSULT-01");
   await page
     .getByLabel("Original client request")
     .fill("Fictional browser test: request an initial consultation.");
@@ -262,7 +262,7 @@ test("a failed intake preserves input and reuses its retry key", async ({
   await page.getByRole("button", { name: "New enquiry", exact: true }).click();
   const name = `Fictional Retry Client ${Date.now()}`;
   await page.getByLabel("Full name").fill(name);
-  await page.getByLabel("Requested service").selectOption("CONSULT-IMM-01");
+  await page.getByLabel("Requested service").selectOption("CONSULT-01");
   await page
     .getByLabel("Original client request")
     .fill("Fictional retry request.");
@@ -319,7 +319,7 @@ test("WhatsApp inbox supports search, takeover, draft recovery and mobile naviga
   await page.route("**/api/agent-control/conversations/*/messages", (r) => r.fulfill({ json: [{ id: "m1", direction: "inbound", body: "Hello from the pilot", state: "received", created_at: "2026-10-17T04:00:00Z" }] }));
   await page.route("**/api/agent-control/conversations/*/read", (r) => r.fulfill({ json: { read: true } }));
   await page.route("**/api/agent-control/conversations/chat-a/handoff", (r) => {
-    Object.assign(threads[0], { status: "human", assigned_user_id: "usr-test-kashif-001" });
+    Object.assign(threads[0], { status: "human", assigned_user_id: "usr-test-manager-001" });
     return r.fulfill({ json: { status: "human" } });
   });
   const keys: string[] = [];
@@ -392,7 +392,7 @@ test("lead record embeds WhatsApp with takeover, sending and incoming updates", 
   await page.route("**/api/agent-control/conversations/progress-chat/messages", route => route.fulfill({ json: messages }));
   await page.route("**/api/agent-control/conversations/progress-chat/read", route => route.fulfill({ json: {} }));
   await page.route("**/api/agent-control/conversations/progress-chat/handoff", route => {
-    Object.assign(thread, { status: "human", assigned_user_id: "usr-test-kashif-001" });
+    Object.assign(thread, { status: "human", assigned_user_id: "usr-test-manager-001" });
     return route.fulfill({ json: thread });
   });
   await page.route("**/api/agent-control/conversations/progress-chat/release", route => {
@@ -430,5 +430,5 @@ test("lead record embeds WhatsApp with takeover, sending and incoming updates", 
 test("settings lists the signed-in staff member's fictional firm", async ({ page }) => {
   await page.goto("/settings");
   const memberships = page.getByRole("region", { name: "Firm memberships" });
-  await expect(memberships.getByRole("listitem")).toHaveText("SAK Law Chamber (Test Staging)");
+  await expect(memberships.getByRole("listitem")).toHaveText("the connected firm (Test Staging)");
 });

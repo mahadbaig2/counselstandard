@@ -15,8 +15,8 @@ export default function SettingsHubPage() {
   useEffect(() => {
     const sync = () => setPresentationModeState(getPresentationMode());
     sync();
-    window.addEventListener("alder-presentation-mode-changed", sync);
-    return () => window.removeEventListener("alder-presentation-mode-changed", sync);
+    window.addEventListener("counsel-presentation-mode-changed", sync);
+    return () => window.removeEventListener("counsel-presentation-mode-changed", sync);
   }, []);
 
   const [memberships, setMemberships] = useState<FirmMembership[]>();
@@ -38,7 +38,7 @@ export default function SettingsHubPage() {
     {
       title: "Automation",
       href: "/settings/automation",
-      badge: "5 workflows active",
+      badge: "Review setup",
       description:
         "Review intake routing, document processing, and follow-up reminder schedules.",
       permission: "metrics:read",
@@ -51,7 +51,7 @@ export default function SettingsHubPage() {
     {
       title: "Integrations",
       href: "/settings/integrations",
-      badge: "4 connected",
+      badge: "Setup required",
       description:
         "Monitor connection status and sync queues for WhatsApp, SharePoint, Asana, and website intake.",
       permission: "metrics:read",
@@ -64,9 +64,9 @@ export default function SettingsHubPage() {
     {
       title: "AI assistant connections",
       href: "/settings/assistants",
-      badge: "MCP enabled",
+      badge: "Not verified",
       description:
-        "Connect Claude or ChatGPT to Alder Legal using your staff permissions and audit trail.",
+        "Connect Claude or ChatGPT to Counsel Standard using your staff permissions and audit trail.",
       permission: "metrics:read",
       icon: (
         <svg className="w-5 h-5 text-[#1648D8]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -77,7 +77,7 @@ export default function SettingsHubPage() {
     {
       title: "Team & access",
       href: "/settings/team",
-      badge: "3 staff members",
+      badge: "Manage access",
       description:
         "Manage staff accounts, role assignments, and workspace permissions.",
       permission: "users:manage",
@@ -92,7 +92,7 @@ export default function SettingsHubPage() {
       href: "/account",
       badge: profile.role_name,
       description:
-        "Update your display name, London/UK timezone preference, and account security settings.",
+        "Update your display name, timezone preference, and account security settings.",
       icon: (
         <svg className="w-5 h-5 text-[#1648D8]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
@@ -114,7 +114,7 @@ export default function SettingsHubPage() {
             Settings
           </h1>
           <p className="text-xs text-[#526174] mt-0.5">
-            Manage workflows, connected services, assistant access, and team roles for Alder Legal.
+            Manage workflows, connected services, assistant access, and team roles for Counsel Standard.
           </p>
         </div>
       </div>

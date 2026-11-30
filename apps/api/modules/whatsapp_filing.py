@@ -56,12 +56,12 @@ async def file_document(session, settings, job, enquiry):
     path = settings.sharepoint_campaign_test_path.strip("/")
     if (settings.sharepoint_site_name != "Masterdraft" or ".." in path or
             not path.startswith("Shared Documents/") or
-            not path.endswith("/003-Mahad/SAK OS Campaign Testing")):
+            not path.endswith("/003-Mahad/Counsel Standard Campaign Testing")):
         raise ProviderError("WhatsApp filing destination is outside the approved folder", retryable=False)
     client = SharePointClient(settings.composio_api_key, settings.composio_sharepoint_account_id,
                               settings.sharepoint_site_name, path)
     drive, folder_id = settings.sharepoint_pilot_drive_id, settings.sharepoint_campaign_test_folder_id
-    folder = await client.find_child(drive, settings.sharepoint_campaign_test_parent_id, "SAK OS Campaign Testing")
+    folder = await client.find_child(drive, settings.sharepoint_campaign_test_parent_id, "Counsel Standard Campaign Testing")
     if not folder or folder.get("id") != folder_id or "folder" not in folder:
         raise ProviderError("SharePoint folder identity does not match the approved parent", retryable=False)
     content = base64.b64decode(job.payload["content_base64"], validate=True)

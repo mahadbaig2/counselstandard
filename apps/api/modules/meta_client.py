@@ -110,7 +110,7 @@ async def upload_pdf(settings: Settings, content: bytes) -> str:
             f"https://graph.facebook.com/{settings.meta_graph_api_version}/{settings.whatsapp_pilot_phone_number_id}/media",
             headers={"Authorization": f"Bearer {settings.meta_access_token}"},
             data={"messaging_product": "whatsapp", "type": "application/pdf"},
-            files={"file": ("SAK-refusal-inspection.pdf", content, "application/pdf")})
+            files={"file": ("demo-refusal-inspection.pdf", content, "application/pdf")})
         response.raise_for_status()
         media_id = response.json().get("id")
     if not isinstance(media_id, str) or not media_id.isdigit():
@@ -128,7 +128,7 @@ async def send_document(settings: Settings, recipient: str, media_id: str, capti
                 f"https://graph.facebook.com/{settings.meta_graph_api_version}/{settings.whatsapp_pilot_phone_number_id}/messages",
                 headers={"Authorization": f"Bearer {settings.meta_access_token}"},
                 json={"messaging_product": "whatsapp", "to": recipient, "type": "document",
-                      "document": {"id": media_id, "filename": "SAK-refusal-inspection.pdf", "caption": caption}})
+                      "document": {"id": media_id, "filename": "demo-refusal-inspection.pdf", "caption": caption}})
             response.raise_for_status()
             message_id = response.json()["messages"][0]["id"]
     except httpx.HTTPStatusError as exc:

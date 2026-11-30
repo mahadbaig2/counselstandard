@@ -8,8 +8,8 @@ from pathlib import Path
 os.environ["PYTHON_DOTENV_DISABLED"] = "1"
 os.environ["ENVIRONMENT"] = "test"
 os.environ["SECRET_KEY"] = "test_secret_key_minimum_32_characters_long_for_test"
-os.environ["MCP_AUTH_TOKEN"] = "sak_test_mcp_bearer_token_99999"
-os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///" + str(Path(tempfile.mkdtemp(prefix="sak-tests-")) / "crm.db").replace("\\", "/")
+os.environ["MCP_AUTH_TOKEN"] = "counsel_test_mcp_bearer_token_99999"
+os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///" + str(Path(tempfile.mkdtemp(prefix="counsel-tests-")) / "crm.db").replace("\\", "/")
 os.environ["SUPABASE_STAFF_MAPPING"] = "{}"
 os.environ["SEED_FIXTURES"] = "true"
 os.environ["ALLOW_TEST_AUTH"] = "false"

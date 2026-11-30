@@ -708,7 +708,7 @@ export default function DocumentReviewPage({
                   <div className="p-5 bg-white rounded border border-[#DCE2EA] text-xs leading-relaxed text-[#172334] shadow-2xs">
                     <div className="border-b border-[#DCE2EA] pb-2.5 mb-3">
                       <p className="text-[11px] font-semibold text-[#1648D8]">
-                        Alder Legal LLP · Advisory Summary
+                        Counsel Standard · Advisory Summary
                       </p>
                       <h4 className="text-sm font-bold text-[#172334] mt-0.5">
                         Document Evaluation Report

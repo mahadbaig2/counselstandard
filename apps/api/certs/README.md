@@ -1,4 +1,6 @@
-# Supabase PostgreSQL trust anchor
+# Optional legacy database trust anchor
+
+Counsel Standard's staging direction uses Neon. This public certificate remains only because the inherited database connection module can still connect to Supabase hosts while the identity and data paths are consolidated. It is not a configured customer connection.
 
 `supabase-root-2021.crt` is the public Supabase production database CA, not a credential or private key.
 

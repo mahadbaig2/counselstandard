@@ -1,11 +1,9 @@
 {
-  "name": "sak_os",
+  "name": "counsel_standard",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "setup": "node scripts/setup.mjs",
-    "env:sync": "node scripts/run.mjs python scripts/sync_env.py",
-    "env:watch": "node scripts/run.mjs python scripts/sync_env.py --apply --watch",
     "dev": "next dev",
     "dev:all": "node scripts/run.mjs dev",
     "dev:api": "node scripts/run.mjs python -m uvicorn apps.api.main:app --host 127.0.0.1 --port 8000 --reload",

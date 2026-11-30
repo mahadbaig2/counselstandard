@@ -1,5 +1,5 @@
 """
-SAK OS Database Session Management
+Counsel Standard Database Session Management
 Supports async SQLite for local/test and PostgreSQL for staging/production via SQLAlchemy.
 """
 

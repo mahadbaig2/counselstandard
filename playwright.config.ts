@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 
 const databasePath = join(
   tmpdir(),
-  `sak-os-ui-${process.pid}-${Date.now()}.db`,
+  `counsel-standard-ui-${process.pid}-${Date.now()}.db`,
 );
 const localPython = join(
   process.cwd(),

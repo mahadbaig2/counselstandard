@@ -1,5 +1,5 @@
 """
-SAK OS API and Services Entry Point
+Counsel Standard API and Services Entry Point
 Provides REST endpoints, lifecycle startup database initialization, and Remote MCP gateway.
 """
 
@@ -79,26 +79,6 @@ async def reconciliation_worker():
         await asyncio.sleep(15)
 
 
-async def website_retry_worker():
-    """The website database owns the durable outbox; this only wakes its drain."""
-    import httpx
-    from urllib.parse import urlsplit
-    while True:
-        if settings.website_intake_enabled and settings.website_retry_token:
-            target = urlsplit(settings.website_retry_url)
-            if (target.scheme == "https" and target.hostname == "sakwebsite.vercel.app"
-                    and target.path.rstrip("/") == "/api/internal/crm-retry"):
-                try:
-                    async with httpx.AsyncClient(timeout=45) as client:
-                        response = await client.get(settings.website_retry_url,
-                            headers={"Authorization": "Bearer " + settings.website_retry_token})
-                        if not response.is_success:
-                            logger.warning("Website outbox returned HTTP %s", response.status_code)
-                except httpx.HTTPError:
-                    logger.warning("Website outbox unavailable; retrying next minute")
-        await asyncio.sleep(60)
-
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Initialize database tables and fixtures on application startup
@@ -106,7 +86,6 @@ async def lifespan(app: FastAPI):
     await bootstrap_bindings()
     workers = ([asyncio.create_task(provider_worker()), asyncio.create_task(provider_worker(True)),
                 asyncio.create_task(reconciliation_worker()),
-                asyncio.create_task(website_retry_worker()),
                 *[asyncio.create_task(job_worker(provider)) for provider in ("agent", "meta", "ocr")]]
                if settings.provider_sync_enabled else [])
     from apps.api.modules.push_notifications import worker as push_worker
@@ -123,9 +102,9 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="SAK OS Operational Platform API",
+    title="Counsel Standard Operational Platform API",
     version="0.1.0",
-    description="Modular CRM & Remote MCP backend for SAK Law Chamber",
+    description="Modular CRM & Remote MCP backend for the connected firm",
     lifespan=lifespan,
 )
 
@@ -184,7 +163,7 @@ async def health_check():
         "status": "healthy" if connected else "degraded",
         "environment": settings.environment.value,
         "version": "0.1.0",
-        "service": "sak-os-backend",
+        "service": "counsel-standard-backend",
         "database": {"status": "connected" if connected else "unavailable", "engine": engine.dialect.name},
     }
     return JSONResponse(body, status_code=200 if connected else 503)

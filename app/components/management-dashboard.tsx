@@ -71,7 +71,7 @@ export function ManagementDashboard({ userId, revision, health, canViewMetrics, 
     <div className="section-caption"><h2>Executive overview</h2><span>{pilot ? "Synthetic pilot" : "Live enquiries"} · refreshes every 30 seconds</span></div>
     {canViewMetrics ? <div className="executive-metrics">{cards.map((card) => <article key={card.key} className="executive-card">
       <span className="eyebrow">{card.tag}</span><strong>{metrics?.counts[card.key] ?? "—"}</strong><h3>{card.title}</h3><p>{card.note}</p>
-    </article>)}</div> : <p className="sak-panel">Business reporting is available to authorised management. Your enquiry queue remains available below.</p>}
+    </article>)}</div> : <p className="counsel-panel">Business reporting is available to authorised management. Your enquiry queue remains available below.</p>}
     <div className="dashboard-columns"><div className="dashboard-primary">
       <section className="dashboard-panel"><div className="panel-heading"><h2>Critical action & overdue queue</h2><Badge tone="warning">{loading ? "Loading" : `${urgent.length} in view`}</Badge></div>
         <div className="table-scroll"><table><thead><tr><th>Enquiry / contact</th><th>Next action & owner</th><th>Status</th></tr></thead><tbody>

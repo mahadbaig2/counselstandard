@@ -15,11 +15,11 @@ from apps.api.modules import meta_client
 from tests.test_agent_architecture import configure, payload, signed_post
 
 
-def test_public_number_requires_real_sender_configuration():
-    with pytest.raises(ValueError, match='real WhatsApp'):
-        load_settings({'SECRET_KEY':'x'*32,'MCP_AUTH_TOKEN':'y'*32,
+def test_hosted_public_intake_requires_firm_onboarding():
+    with pytest.raises(ValueError, match='firm-specific WhatsApp'):
+        load_settings({'ENVIRONMENT':'staging','SECRET_KEY':'x'*32,'MCP_AUTH_TOKEN':'y'*32,
             'WHATSAPP_PUBLIC_INTAKE_ENABLED':'true','AGENT_CONTROL_ENABLED':'true',
-            'WHATSAPP_PILOT_PHONE_NUMBER_ID':'1380844311777429'})
+            'WHATSAPP_PILOT_PHONE_NUMBER_ID':'1234567890000001'})
 
 
 def test_public_lead_history_staff_reply_and_asana_queue(monkeypatch):
@@ -50,13 +50,13 @@ def test_public_lead_history_staff_reply_and_asana_queue(monkeypatch):
             assert not conv.is_test and not enquiry.is_test and enquiry.display_id.startswith('ENQ-WA-')
             assert not conv.intake_data.get('campaign')
             settings.asana_work_enabled = True
-            settings.asana_intake_project_gid = '1219479760596050'
+            settings.asana_intake_project_gid = '1234567890000000'
             settings.asana_work_assignee_map = '{"usr-test-staff-001":"123456"}'
             result = await request_asana_work(db,enquiry.id,settings,'system:test','Test','test',str(uuid4()),enquiry.version)
             work = await db.get(ProviderJob,result['id'])
             assert work.operation == 'create_work_task'
             work.state = 'done'
-            user = SimpleNamespace(id='usr-test-kashif-001',name='Test manager')
+            user = SimpleNamespace(id='usr-test-manager-001',name='Test manager')
             conv.status = 'human'; conv.assigned_user_id = user.id
             settings.meta_outbound_enabled = True
             await db.commit()

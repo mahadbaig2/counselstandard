@@ -79,13 +79,13 @@ async def retrieve(session, settings: Settings, query: str, *, is_test: bool = F
         return []
     from apps.api.modules.reply_policy import service_overview_requested
     from apps.api.modules.conversation_intake import fee_question
-    exact_path = "website:sak-services-overview" if service_overview_requested(query) else "curated:sak-fees" if fee_question(query) else None
+    exact_path = "website:counsel-services-overview" if service_overview_requested(query) else "curated:counsel-fees" if fee_question(query) else None
     if not exact_path:
         import re
         if re.search(r"\bproperty\b", query, re.I):
-            exact_path = "website:sak-page-commercial-law-property-title-due-diligence"
+            exact_path = "website:counsel-page-commercial-law-property-title-due-diligence"
         elif re.search(r"\brefusals?\b", query, re.I) and re.search(r"\b(help|service|work|how)\b", query, re.I):
-            exact_path = "website:sak-page-uk-refusals-uk-visit-visa-refusal-assistance"
+            exact_path = "website:counsel-page-uk-refusals-uk-visit-visa-refusal-assistance"
     if exact_path:
         overview = await session.scalar(select(ApprovedKnowledge).where(
             ApprovedKnowledge.source_path == exact_path, ApprovedKnowledge.state == "approved"))

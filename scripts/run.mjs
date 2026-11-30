@@ -60,7 +60,7 @@ if (mode === "python") {
     console.error("Local environment is missing. Run npm run setup first.");
     process.exitCode = 1;
   } else {
-    console.log("Alder Legal CRM: http://localhost:3000 | API: http://127.0.0.1:8000/docs");
+    console.log("Counsel Standard CRM: http://localhost:3000 | API: http://127.0.0.1:8000/docs");
     console.log("Press Ctrl+C to stop both servers.");
     start(python, ["-m", "uvicorn", "apps.api.main:app", "--host", "127.0.0.1", "--port", "8000"]);
     start(process.execPath, [

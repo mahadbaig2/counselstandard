@@ -19,17 +19,27 @@ from apps.api.db.init_db import init_db
 from apps.api.main import app
 
 client = TestClient(app)
-VALID_MCP_TOKEN = "sak_test_mcp_bearer_token_99999"
+VALID_MCP_TOKEN = "counsel_test_mcp_bearer_token_99999"
 MCP_HEADERS = {"Authorization": f"Bearer {VALID_MCP_TOKEN}"}
 STAFF_HEADERS = {"X-User-Id": "usr-test-staff-001"}
 RESTRICTED_HEADERS = {"X-User-Id": "usr-test-restricted-001"}
-MANAGEMENT_HEADERS = {"X-User-Id": "usr-test-kashif-001"}
+MANAGEMENT_HEADERS = {"X-User-Id": "usr-test-manager-001"}
 
 
 @pytest.fixture(autouse=True)
 def ensure_db():
     import asyncio
     asyncio.run(init_db())
+
+
+def test_inherited_scripted_assistant_is_unavailable():
+    response = client.post(
+        "/api/assistant/chat",
+        json={"message": "Show another firm's records"},
+        headers=MANAGEMENT_HEADERS,
+    )
+    assert response.status_code == 503
+    assert "firm-scoped" in response.json()["detail"]
 
 
 def test_api_mcp_journey_and_state_parity():
@@ -43,12 +53,12 @@ def test_api_mcp_journey_and_state_parity():
         "id": "claude-req-1",
         "method": "tools/call",
         "params": {
-            "name": "sak_create_enquiry",
+            "name": "counsel_create_enquiry",
             "arguments": {
                 "contact_name": "Hamza Tariq",
                 "contact_phone": "+923001234567",
                 "contact_email": "hamza.tariq@test.local",
-                "service_code": "CONSULT-IMM-01",
+                "service_code": "CONSULT-01",
                 "original_request": "Need consultation regarding business visa eligibility and corporate sponsorship.",
                 "priority": "high",
             },
@@ -85,7 +95,7 @@ def test_api_mcp_journey_and_state_parity():
         "id": "gpt-req-2",
         "method": "tools/call",
         "params": {
-            "name": "sak_update_enquiry_stage",
+            "name": "counsel_update_enquiry_stage",
             "arguments": {
                 "enquiry_id": display_id,
                 "new_stage": "assessment",
@@ -204,7 +214,7 @@ def test_idempotency_and_stale_update_protection():
         "id": "stale-mcp",
         "method": "tools/call",
         "params": {
-            "name": "sak_update_enquiry_stage",
+            "name": "counsel_update_enquiry_stage",
             "arguments": {
                 "enquiry_id": data1["id"],
                 "new_stage": "awaiting_info",
@@ -283,4 +293,4 @@ def test_clean_and_fixture_database_init():
 
     services_res = client.get("/api/services", headers=STAFF_HEADERS)
     assert services_res.status_code == 200
-    assert any(s["code"] == "CONSULT-IMM-01" for s in services_res.json())
+    assert any(s["code"] == "CONSULT-01" for s in services_res.json())

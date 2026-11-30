@@ -21,7 +21,7 @@ from apps.api.modules import crm_service
 from apps.api.modules.provider_clients import AsanaClient, ProviderError, SharePointClient
 
 logger = logging.getLogger(__name__)
-PILOT_PROJECT_GID = "1219479760596050"
+DEMO_PROJECT_GID = "1234567890000000"
 
 
 class NeedsReview(Exception):
@@ -344,7 +344,7 @@ async def reconcile_asana_project(settings: Settings) -> int:
 
 async def reconcile_asana_work(settings: Settings) -> int:
     """Refresh linked work, including tasks removed from the approved project."""
-    if not settings.asana_work_enabled or settings.asana_intake_project_gid != PILOT_PROJECT_GID:
+    if not settings.asana_work_enabled or settings.asana_intake_project_gid != DEMO_PROJECT_GID:
         return 0
     if not settings.composio_api_key or not settings.composio_asana_account_id:
         raise NeedsReview("Asana work connection is not configured")
@@ -506,7 +506,7 @@ async def request_asana_work(session: AsyncSession, enquiry_id: str, settings: S
                              correlation_id: str, expected_version: int) -> dict:
     """Queue one immutable, auditable work request for a synthetic enquiry."""
     if (not settings.provider_sync_enabled or not settings.asana_work_enabled or
-            settings.asana_intake_project_gid != PILOT_PROJECT_GID or
+            settings.asana_intake_project_gid != DEMO_PROJECT_GID or
             not settings.composio_api_key or not settings.composio_asana_account_id):
         raise NeedsReview("Asana work is not enabled for the approved test project")
     enquiry = await crm_service.get_enquiry_by_id(session, enquiry_id)
@@ -528,7 +528,7 @@ async def request_asana_work(session: AsyncSession, enquiry_id: str, settings: S
         due = due.replace(tzinfo=timezone.utc)  # SQLite test storage drops timezone metadata.
     job = ProviderJob(job_key=f"asana-work:{enquiry.id}", provider="asana",
                       operation="create_work_task", enquiry_id=enquiry.id, payload={
-                          "project_gid": PILOT_PROJECT_GID, "assignee_gid": assignee,
+                          "project_gid": DEMO_PROJECT_GID, "assignee_gid": assignee,
                           "owner_id": enquiry.owner_id, "next_action": enquiry.next_action.strip(),
                           # Asana persists due_at to whole seconds.
                           "due_at": (due.astimezone(timezone.utc).replace(microsecond=0)
@@ -547,7 +547,7 @@ async def request_asana_work(session: AsyncSession, enquiry_id: str, settings: S
         raise
     await crm_service.record_audit_event(session, actor_id, actor_name, client_surface,
                                          "request_asana_work", "enquiry", enquiry.id, None,
-                                         {"job_id": job.id, "project_gid": PILOT_PROJECT_GID,
+                                         {"job_id": job.id, "project_gid": DEMO_PROJECT_GID,
                                           "owner_id": enquiry.owner_id, "due_at": job.payload["due_at"]},
                                          correlation_id)
     await session.commit()
@@ -559,7 +559,7 @@ async def enqueue_automatic_asana_work(settings: Settings) -> int:
     if not settings.asana_work_auto_enabled:
         return 0
     if (not settings.provider_sync_enabled or not settings.asana_work_enabled or
-            settings.asana_intake_project_gid != PILOT_PROJECT_GID or
+            settings.asana_intake_project_gid != DEMO_PROJECT_GID or
             not settings.composio_api_key or not settings.composio_asana_account_id):
         raise NeedsReview("Automatic Asana work requires the approved test connection")
     try:
@@ -649,7 +649,7 @@ async def retry_asana_work(session: AsyncSession, enquiry_id: str,
 
 
 def _work_marker(job: ProviderJob) -> str:
-    return f"SAK OS work request: {job.id}"
+    return f"Counsel Standard work request: {job.id}"
 
 
 def _verify_work_task(task: dict, project_gid: str, marker: str, assignee: str) -> None:
@@ -690,7 +690,7 @@ async def _link_qualification_review(session: AsyncSession, task: dict, settings
         raise NeedsReview("Qualification review predates the pilot cutover")
     canonical_url = _field_value(task, "$notes:Canonical lead task URL") or ""
     match = re.fullmatch(
-        rf"https://app\.asana\.com/1/392026614810929/project/{re.escape(settings.asana_intake_project_gid)}/task/(\d+)",
+        rf"https://app\.asana\.com/1/\d+/project/{re.escape(settings.asana_intake_project_gid)}/task/(\d+)",
         canonical_url,
     )
     if not match:
@@ -700,7 +700,7 @@ async def _link_qualification_review(session: AsyncSession, task: dict, settings
         ProviderLink.external_id == match.group(1),
     ))).scalars().first()
     if not canonical:
-        raise NeedsReview("Canonical lead must be linked to SAK OS before qualification review")
+        raise NeedsReview("Canonical lead must be linked to Counsel Standard before qualification review")
     existing = (await session.execute(select(ProviderLink).where(
         ProviderLink.provider == "asana", ProviderLink.resource_type == "qualification_review",
         ProviderLink.enquiry_id == canonical.enquiry_id,
@@ -745,8 +745,8 @@ async def import_asana_task(session: AsyncSession, task: dict, settings: Setting
     if work_link:
         projects = {m.get("project", {}).get("gid") for m in task.get("memberships") or []}
         previous = work_link.snapshot or {}
-        if (projects != {PILOT_PROJECT_GID} or
-                f"SAK OS work request: {previous.get('work_request_id')}" not in (task.get("notes") or "")):
+        if (projects != {DEMO_PROJECT_GID} or
+                f"Counsel Standard work request: {previous.get('work_request_id')}" not in (task.get("notes") or "")):
             raise NeedsReview("Linked work task left the approved project or lost its CRM reference")
         work_link.snapshot = {**previous, "completed": bool(task.get("completed")),
                               "due_at": task.get("due_at"),
@@ -813,7 +813,7 @@ async def import_asana_task(session: AsyncSession, task: dict, settings: Setting
     response = await crm_service.create_enquiry(
         session, contact_name=values["contact_name"], original_request=values["original_request"],
         contact_phone=values.get("contact_phone"), contact_email=values.get("contact_email"),
-        service_code=values.get("service_code") or "CONSULT-IMM-01", priority=priority,
+        service_code=values.get("service_code") or "CONSULT-01", priority=priority,
         actor_id="asana:intake", actor_name="Asana intake form", client_surface="asana_webhook",
         owner_id=owner.id, source_channel="asana_form", is_test=True,
         next_action_due=datetime.fromisoformat(task["created_at"].replace("Z", "+00:00"))
@@ -1260,18 +1260,18 @@ async def _run_job(session: AsyncSession, job: ProviderJob, settings: Settings) 
         await session.commit()
         return
     if job.provider == "asana" and job.operation == "sync_intake_summary":
-        if not settings.asana_work_enabled or settings.asana_intake_project_gid != PILOT_PROJECT_GID:
+        if not settings.asana_work_enabled or settings.asana_intake_project_gid != DEMO_PROJECT_GID:
             raise NeedsReview("Asana intake updates are disabled")
         from apps.api.modules.asana_lifecycle import sync_lifecycle
         await sync_lifecycle(session, settings, enquiry.id,
                              AsanaClient(settings.composio_api_key, settings.composio_asana_account_id),
-                             PILOT_PROJECT_GID, _verify_work_task, _work_marker, _work_assignee)
+                             DEMO_PROJECT_GID, _verify_work_task, _work_marker, _work_assignee)
         return
     if job.provider == "asana" and job.operation == "create_work_task":
         data = job.payload or {}
         if (not settings.asana_work_enabled or
-                settings.asana_intake_project_gid != PILOT_PROJECT_GID or
-                data.get("project_gid") != PILOT_PROJECT_GID or
+                settings.asana_intake_project_gid != DEMO_PROJECT_GID or
+                data.get("project_gid") != DEMO_PROJECT_GID or
                 not all((settings.composio_api_key, settings.composio_asana_account_id))):
             raise NeedsReview("Asana work is not enabled for the approved test project")
         if data.get("display_id") != enquiry.display_id or not str(data.get("assignee_gid", "")).isdigit():
@@ -1284,15 +1284,15 @@ async def _run_job(session: AsyncSession, job: ProviderJob, settings: Settings) 
             return
         asana = AsanaClient(settings.composio_api_key, settings.composio_asana_account_id)
         marker = _work_marker(job)
-        task = await asana.find_work_task(PILOT_PROJECT_GID, marker)
+        task = await asana.find_work_task(DEMO_PROJECT_GID, marker)
         if not task:
-            notes = (f"{'Synthetic SAK OS work item' if enquiry.is_test else 'SAK OS client enquiry'}\nCRM reference: {enquiry.display_id}\n"
+            notes = (f"{'Synthetic Counsel Standard work item' if enquiry.is_test else 'Counsel Standard client enquiry'}\nCRM reference: {enquiry.display_id}\n"
                      f"Next action: {data['next_action']}\n{marker}\n"
-                     "Completion is an operational status only; decisions remain in SAK OS.")
-            task = await asana.create_work_task(PILOT_PROJECT_GID,
+                     "Completion is an operational status only; decisions remain in Counsel Standard.")
+            task = await asana.create_work_task(DEMO_PROJECT_GID,
                                                 f"{enquiry.display_id} · {data['next_action'][:100]}",
                                                 notes, data["assignee_gid"], data["due_at"])
-        _verify_work_task(task, PILOT_PROJECT_GID, marker, data["assignee_gid"])
+        _verify_work_task(task, DEMO_PROJECT_GID, marker, data["assignee_gid"])
         link = ProviderLink(enquiry_id=enquiry.id, provider="asana", resource_type="work_task",
                             external_id=task["gid"], web_url=task.get("permalink_url"),
                             snapshot={"completed": bool(task.get("completed")),

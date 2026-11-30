@@ -16,9 +16,9 @@ from apps.api.modules import intake_service
 from apps.api.modules.provider_clients import ProviderError
 
 
-PROJECT = "1219479760596050"
+PROJECT = "1234567890000000"
 CRM_OWNER = "usr-test-staff-001"
-ASANA_OWNER = "1219099026283796"
+ASANA_OWNER = "1234567890000002"
 client = TestClient(app)
 
 
@@ -148,7 +148,7 @@ def test_uncertain_asana_create_recovers_one_task_and_syncs_status(monkeypatch):
 
         async def create_work_task(self, project_gid, name, notes, assignee, due):
             calls.append((project_gid, name, notes, assignee, due))
-            marker = next(line for line in notes.splitlines() if line.startswith("SAK OS work request:"))
+            marker = next(line for line in notes.splitlines() if line.startswith("Counsel Standard work request:"))
             task = {"gid": "1234567890123456", "name": name, "notes": notes,
                     "assignee": {"gid": assignee}, "due_at": due,
                     "memberships": [{"project": {"gid": project_gid}}],
@@ -209,7 +209,7 @@ def test_mcp_request_status_and_retry_are_scoped_and_audited(monkeypatch):
     asyncio.run(init_db())
     _settings(monkeypatch)
     enquiry, _ = _enquiry()
-    headers = {"Authorization": "Bearer sak_test_mcp_bearer_token_99999",
+    headers = {"Authorization": "Bearer counsel_test_mcp_bearer_token_99999",
                "X-Client-Surface": "chatgpt_mcp"}
 
     def call(name):
@@ -217,14 +217,14 @@ def test_mcp_request_status_and_retry_are_scoped_and_audited(monkeypatch):
             "jsonrpc": "2.0", "id": 1, "method": "tools/call",
             "params": {"name": name, "arguments": {"enquiry_id": enquiry["id"],
                                                      **({"expected_version": enquiry["version"]}
-                                                        if name == "sak_request_asana_work" else {})}},
+                                                        if name == "counsel_request_asana_work" else {})}},
         })
         assert response.status_code == 200
         return response.json()["result"]
 
-    requested = json.loads(call("sak_request_asana_work")["content"][0]["text"])
+    requested = json.loads(call("counsel_request_asana_work")["content"][0]["text"])
     assert requested["state"] == "pending"
-    status = json.loads(call("sak_get_asana_work")["content"][0]["text"])
+    status = json.loads(call("counsel_get_asana_work")["content"][0]["text"])
     assert status["request"]["id"] == requested["id"] and status["task"] is None
 
     async def fail_job():
@@ -234,7 +234,7 @@ def test_mcp_request_status_and_retry_are_scoped_and_audited(monkeypatch):
             job.last_error = "Synthetic provider timeout"
             await session.commit()
     asyncio.run(fail_job())
-    retried = json.loads(call("sak_retry_asana_work")["content"][0]["text"])
+    retried = json.loads(call("counsel_retry_asana_work")["content"][0]["text"])
     assert retried == {"id": requested["id"], "state": "pending"}
     async def audit_and_settle():
         async with AsyncSessionLocal() as session:

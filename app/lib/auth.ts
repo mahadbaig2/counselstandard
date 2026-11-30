@@ -27,7 +27,7 @@ export function browserAuth(): Promise<AuthSetup> {
             persistSession: true,
             autoRefreshToken: true,
             detectSessionInUrl: true,
-            storageKey: "sak-os-staff",
+            storageKey: "counsel-standard-staff",
           },
         }),
         testAuthEnabled: false,
@@ -41,13 +41,13 @@ export function browserAuth(): Promise<AuthSetup> {
 }
 
 const LEGACY_USER_MAP: Record<string, string> = {
-  "usr-test-kashif-001": "usr-alder-eleanor",
-  "usr-test-staff-001": "usr-alder-marcus",
-  "usr-test-restricted-001": "usr-alder-sophie",
+  "usr-test-manager-001": "usr-demo-manager",
+  "usr-test-staff-001": "usr-demo-solicitor",
+  "usr-test-restricted-001": "usr-demo-reviewer",
 };
 
 export function normalizeTestUserId(id: string | null | undefined): string {
-  if (!id) return "usr-alder-eleanor";
+  if (!id) return "usr-demo-manager";
   return LEGACY_USER_MAP[id] || id;
 }
 
@@ -55,22 +55,22 @@ export function getPresentationMode(): boolean {
   if (typeof window === "undefined") return true;
   const params = new URLSearchParams(window.location.search);
   if (params.get("presentation") === "1") {
-    localStorage.setItem("alder-presentation-mode", "true");
+    localStorage.setItem("counsel-presentation-mode", "true");
     return true;
   }
   if (params.get("presentation") === "0" || params.get("dev") === "1") {
-    localStorage.setItem("alder-presentation-mode", "false");
+    localStorage.setItem("counsel-presentation-mode", "false");
     return false;
   }
-  const stored = localStorage.getItem("alder-presentation-mode");
+  const stored = localStorage.getItem("counsel-presentation-mode");
   if (stored === "false") return false;
   return true;
 }
 
 export function setPresentationMode(enabled: boolean) {
   if (typeof window === "undefined") return;
-  localStorage.setItem("alder-presentation-mode", enabled ? "true" : "false");
-  window.dispatchEvent(new Event("alder-presentation-mode-changed"));
+  localStorage.setItem("counsel-presentation-mode", enabled ? "true" : "false");
+  window.dispatchEvent(new Event("counsel-presentation-mode-changed"));
 }
 
 export async function staffHeaders(testUserId?: string): Promise<Headers> {
@@ -78,10 +78,10 @@ export async function staffHeaders(testUserId?: string): Promise<Headers> {
   const headers = new Headers();
   if (neon) return headers;
   if (testAuthEnabled) {
-    const rawId = testUserId || localStorage.getItem("sak-test-user");
+    const rawId = testUserId || localStorage.getItem("counsel-test-user");
     const id = normalizeTestUserId(rawId);
     if (rawId && LEGACY_USER_MAP[rawId]) {
-      localStorage.setItem("sak-test-user", id);
+      localStorage.setItem("counsel-test-user", id);
     }
     if (id) headers.set("X-User-Id", id);
   } else if (client) {
@@ -103,8 +103,8 @@ export async function signOut() {
     if (error)
       throw new Error("Sign-out could not be completed. Please retry.");
   }
-  localStorage.removeItem("sak-test-user");
-  window.dispatchEvent(new Event("sak-session-expired"));
+  localStorage.removeItem("counsel-test-user");
+  window.dispatchEvent(new Event("counsel-session-expired"));
 }
 
 export type Profile = {

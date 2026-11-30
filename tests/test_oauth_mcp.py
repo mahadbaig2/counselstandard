@@ -20,7 +20,7 @@ private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 @pytest.fixture(autouse=True)
 def configured(monkeypatch):
     monkeypatch.setenv("SUPABASE_URL", "https://fictional.supabase.co")
-    monkeypatch.setenv("MCP_PUBLIC_URL", "https://sak.example/mcp")
+    monkeypatch.setenv("MCP_PUBLIC_URL", "https://counsel.example/mcp")
     monkeypatch.setenv("SUPABASE_STAFF_MAPPING", json.dumps({"staff-auth-id": "usr-test-staff-001", "restricted-auth-id": "usr-test-restricted-001"}))
     monkeypatch.setenv("MCP_OAUTH_CLIENTS", json.dumps({"chatgpt-client": "chatgpt_mcp"}))
     monkeypatch.setattr(oauth, "jwks_client", lambda url: SimpleNamespace(get_signing_key_from_jwt=lambda token: SimpleNamespace(key=private_key.public_key())))
@@ -28,7 +28,7 @@ def configured(monkeypatch):
 
 
 def token(**changes):
-    claims = {"iss": "https://fictional.supabase.co/auth/v1", "aud": "https://sak.example/mcp",
+    claims = {"iss": "https://fictional.supabase.co/auth/v1", "aud": "https://counsel.example/mcp",
               "sub": "staff-auth-id", "role": "authenticated", "exp": int(time.time()) + 300,
               "iat": int(time.time()), "session_id": "fictional-session", "client_id": "chatgpt-client"}
     claims.update(changes)
@@ -42,12 +42,12 @@ def rpc(method="tools/list", params=None, access=None, **headers):
 
 def test_discovery_and_auth_challenge():
     data = client.get("/.well-known/oauth-protected-resource/mcp").json()
-    assert data["resource"] == "https://sak.example/mcp"
+    assert data["resource"] == "https://counsel.example/mcp"
     assert data["authorization_servers"] == ["https://fictional.supabase.co/auth/v1"]
     assert client.get("/.well-known/oauth-protected-resource").json() == data
     denied = client.get("/mcp")
     assert denied.status_code == 401
-    assert 'resource_metadata="https://sak.example/.well-known/oauth-protected-resource/mcp"' in denied.headers["www-authenticate"]
+    assert 'resource_metadata="https://counsel.example/.well-known/oauth-protected-resource/mcp"' in denied.headers["www-authenticate"]
 
 
 @pytest.mark.parametrize("changes", [{"aud": "another-api"}, {"iss": "https://attacker.example"}, {"exp": 1}, {"session_id": ""}, {"is_anonymous": True}])
@@ -66,13 +66,13 @@ def test_forged_signature_and_unapproved_clients_denied():
 def test_restricted_catalog_and_write_denial():
     access = token(sub="restricted-auth-id")
     names = {tool["name"] for tool in rpc(access=access).json()["result"]["tools"]}
-    assert names == {"sak_get_capabilities", "sak_get_enquiry", "sak_list_enquiries", "sak_get_enquiry_audit", "sak_list_services", "sak_get_asana_work"}
-    denied = rpc("tools/call", {"name": "sak_create_enquiry", "arguments": {"contact_name": "Fictional", "original_request": "Test"}}, access)
+    assert names == {"counsel_get_capabilities", "counsel_get_enquiry", "counsel_list_enquiries", "counsel_get_enquiry_audit", "counsel_list_services", "counsel_get_asana_work"}
+    denied = rpc("tools/call", {"name": "counsel_create_enquiry", "arguments": {"contact_name": "Fictional", "original_request": "Test"}}, access)
     assert denied.json()["result"]["isError"] is True
 
 
 def test_staff_actor_and_client_provenance():
-    created = rpc("tools/call", {"name": "sak_create_enquiry", "arguments": {"contact_name": "Fictional OAuth Client", "original_request": "Fictional OAuth acceptance test"}}, **{"X-Client-Surface": "spoofed_mcp"})
+    created = rpc("tools/call", {"name": "counsel_create_enquiry", "arguments": {"contact_name": "Fictional OAuth Client", "original_request": "Fictional OAuth acceptance test"}}, **{"X-Client-Surface": "spoofed_mcp"})
     enquiry = json.loads(created.json()["result"]["content"][0]["text"])
     history = client.get(f'/api/enquiries/{enquiry["id"]}/audit', headers={"X-User-Id": "usr-test-staff-001"})
     assert history.status_code == 200
@@ -90,13 +90,13 @@ def test_stateless_transport_and_schema():
     assert client.get("/mcp", headers={"Authorization": "Bearer " + token()}).status_code == 405
     assert rpc(**{"Origin": "https://attacker.example"}).status_code == 403
     assert rpc(**{"MCP-Protocol-Version": "invalid"}).status_code == 400
-    invalid = rpc("tools/call", {"name": "sak_set_next_action", "arguments": {"expected_version": "bad"}})
+    invalid = rpc("tools/call", {"name": "counsel_set_next_action", "arguments": {"expected_version": "bad"}})
     assert invalid.json()["error"]["code"] == -32602
 
 
 def test_shared_token_denied_outside_tests(monkeypatch):
     monkeypatch.setenv("ENVIRONMENT", "staging")
-    response = rpc(access="sak_test_mcp_bearer_token_99999")
+    response = rpc(access="counsel_test_mcp_bearer_token_99999")
     assert response.status_code == 401
 
 
@@ -117,7 +117,7 @@ def test_firm_context_requires_current_membership():
     from apps.api.db.models import FirmMembership, Organization
     from apps.api.db.session import AsyncSessionLocal
 
-    first_firm = "org-fictional-sak-001"
+    first_firm = "org-fictional-firm-001"
     second_firm = "org-fictional-birch"
     staff_id = "usr-test-staff-001"
 
@@ -186,8 +186,8 @@ def test_unconfigured_auth_has_no_pilot_defaults(monkeypatch):
 def test_mcp_origin_uses_explicit_hosts(monkeypatch):
     monkeypatch.setenv("APP_PUBLIC_URL", "https://workspace.example.test")
     assert rpc(**{"Origin": "https://workspace.example.test"}).status_code == 200
-    assert rpc(**{"Origin": "https://sak.example"}).status_code == 200
-    assert rpc(**{"Origin": "https://sak-os.vercel.app"}).status_code == 403
+    assert rpc(**{"Origin": "https://counsel.example"}).status_code == 200
+    assert rpc(**{"Origin": "https://counsel-standard.vercel.app"}).status_code == 403
 
 
 def test_neon_staff_sessions_require_a_separate_auth_database(monkeypatch):

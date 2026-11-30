@@ -32,9 +32,9 @@ def test_explicit_proposal_is_durable_deduplicated_and_rechecks_approval(monkeyp
             enquiry.decision_outcome = "approved"
             enquiry.management_decision = "Internal notes: never send these"
             with pytest.raises(ValidationError, match="1–4000"):
-                await queue_proposal_notification(db, settings, enquiry, "usr-test-kashif-001", " ")
-            await queue_proposal_notification(db, settings, enquiry, "usr-test-kashif-001", "Customer proposal")
-            await queue_proposal_notification(db, settings, enquiry, "usr-test-kashif-001", "Customer proposal")
+                await queue_proposal_notification(db, settings, enquiry, "usr-test-manager-001", " ")
+            await queue_proposal_notification(db, settings, enquiry, "usr-test-manager-001", "Customer proposal")
+            await queue_proposal_notification(db, settings, enquiry, "usr-test-manager-001", "Customer proposal")
             await db.flush()
             jobs = (await db.scalars(select(ProviderJob).where(ProviderJob.job_key.like(f"proposal-approved:{enquiry.id}:%")))).all()
             assert len(jobs) == 1

@@ -17,7 +17,7 @@ def test_document_filing_recovery_and_integrity(monkeypatch, existing, mismatch)
     settings = configure(monkeypatch)
     settings.sharepoint_whatsapp_sync_enabled = True
     settings.sharepoint_site_name = 'Masterdraft'
-    settings.sharepoint_campaign_test_path = 'Shared Documents/003-Mahad/SAK OS Campaign Testing'
+    settings.sharepoint_campaign_test_path = 'Shared Documents/003-Mahad/Counsel Standard Campaign Testing'
     settings.sharepoint_campaign_test_parent_id = 'parent'
     settings.sharepoint_campaign_test_folder_id = 'folder'
     content = b'%PDF synthetic integration fixture'

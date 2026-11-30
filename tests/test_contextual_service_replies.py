@@ -7,7 +7,7 @@ from apps.api.modules.reply_policy import contextual_service_reply, service_over
 def test_fee_followup_does_not_request_received_letter_again():
     import asyncio
     from apps.api.modules.reply_policy import select_reply
-    source = {"source_path": "curated:sak-fees", "content": "Fees depend on scope after review.",
+    source = {"source_path": "curated:counsel-fees", "content": "Fees depend on scope after review.",
               "source_id": "fees", "content_sha256": "hash", "is_mock": False}
     data = {"service": "Visa refusal enquiry", "country": "UK", "refusal_date": "yesterday",
             "has_refusal_letter": "yes"}
@@ -20,7 +20,7 @@ def test_fee_followup_does_not_request_received_letter_again():
 
 
 def property_source():
-    return {"source_path": "website:sak-page-commercial-law-property-title-due-diligence",
+    return {"source_path": "website:counsel-page-commercial-law-property-title-due-diligence",
             "content": "Review the title material and correspondence. The scope is agreed after review.",
             "source_id": "property", "content_sha256": "hash", "is_mock": False}
 

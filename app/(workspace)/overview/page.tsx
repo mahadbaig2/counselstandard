@@ -88,7 +88,7 @@ export default function OverviewPage() {
             Good day, {profile.name.replace(/\s*\(Legacy Alias\)/i, "").split(" ")[0]}
           </h1>
           <p className="text-xs text-[#526174] mt-0.5">
-            Current workload, follow-ups, and intake progression for Alder Legal.
+            Current workload, follow-ups, and intake progression for Counsel Standard.
           </p>
         </div>
 

@@ -31,7 +31,7 @@ for (const approve of [true, false]) {
     await page.getByLabel("Password", { exact: true }).fill("fictional-password");
     await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeEnabled();
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Allow Fictional ChatGPT to access SAK OS?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Allow Fictional ChatGPT to access Counsel Standard?" })).toBeVisible();
     expect(decisions).toBe(0);
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();

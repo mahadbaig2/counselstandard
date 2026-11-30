@@ -16,7 +16,7 @@ from apps.api.db.models import (Conversation, ConversationMessage, Enquiry, Idem
                                ProviderJob, ProviderLink, Service, User)
 from apps.api.modules import crm_service
 from apps.api.modules.inbox_service import reply_window_open
-from apps.api.modules.intake_service import _work_assignee, PILOT_PROJECT_GID, NeedsReview
+from apps.api.modules.intake_service import _work_assignee, DEMO_PROJECT_GID, NeedsReview
 
 
 SERVICES = json.loads(Path(__file__).with_name("website_services.json").read_text(encoding="utf-8"))
@@ -76,7 +76,7 @@ async def receive(session, data: WebsiteSubmission, settings):
         raise HTTPException(403, "Website handoff is restricted to authorised pilot recipients")
     is_test = recipient in settings.whatsapp_pilot_recipients
     if not all((settings.provider_sync_enabled, settings.asana_work_enabled,
-                settings.asana_intake_project_gid == PILOT_PROJECT_GID,
+                settings.asana_intake_project_gid == DEMO_PROJECT_GID,
                 settings.asana_intake_owner_id, settings.whatsapp_pilot_phone_number_id,
                 settings.website_greeting_template, settings.website_greeting_body)):
         raise HTTPException(503, "Website pilot routing and approved greeting must be configured")
@@ -148,7 +148,7 @@ async def receive(session, data: WebsiteSubmission, settings):
                   "message_id": message.id if message else None, "association_review": association_review}, last_synced_at=datetime.now(timezone.utc)))
     session.add(ProviderJob(job_key=f"asana-work:{record['id']}", provider="asana",
         operation="create_work_task", enquiry_id=record["id"], payload={
-            "project_gid": PILOT_PROJECT_GID, "assignee_gid": assignee, "owner_id": owner.id,
+            "project_gid": DEMO_PROJECT_GID, "assignee_gid": assignee, "owner_id": owner.id,
             "next_action": record["next_action"], "display_id": record["display_id"],
             "due_at": due.replace(microsecond=0).isoformat().replace("+00:00", "Z")}))
     session.add(ProviderJob(job_key=f"website-greeting:{data.request_id}", provider="meta",

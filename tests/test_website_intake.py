@@ -30,8 +30,8 @@ def test_atomic_handoff_preserves_service_and_deduplicates(monkeypatch, service_
         "COMPOSIO_API_KEY":"synthetic","COMPOSIO_ASANA_ACCOUNT_ID":"synthetic",
         "COMPOSIO_SHAREPOINT_ACCOUNT_ID":"synthetic",
         "ASANA_INTAKE_OWNER_ID":"usr-test-staff-001",
-        "ASANA_INTAKE_PROJECT_GID":"1219479760596050",
-        "ASANA_WORK_ASSIGNEE_MAP":json.dumps({"usr-test-staff-001":"1219099026283796"}),
+        "ASANA_INTAKE_PROJECT_GID":"1234567890000000",
+        "ASANA_WORK_ASSIGNEE_MAP":json.dumps({"usr-test-staff-001":"1234567890000002"}),
         "WHATSAPP_PILOT_PHONE_NUMBER_ID":"1234567",
         "WHATSAPP_PILOT_SENDER_WA_ID":"923000000095" if public else sender,
         "WHATSAPP_PUBLIC_INTAKE_ENABLED":str(public).lower(),
@@ -148,15 +148,15 @@ def test_public_greeting_requires_launch_permission_and_exact_template(monkeypat
         "meta_access_token": "synthetic", "meta_graph_api_version": "v23.0",
         "whatsapp_pilot_phone_number_id": "1234567",
         "whatsapp_public_intake_enabled": False,
-        "website_greeting_template": "sak_website_enquiry", "website_greeting_language": "en_US",
+        "website_greeting_template": "counsel_website_enquiry", "website_greeting_language": "en_US",
     })
     async def run():
         with pytest.raises(meta_client.MetaRejectedError):
-            await meta_client.send_approved_template(settings, "923000000088", "sak_website_enquiry", "en_US")
+            await meta_client.send_approved_template(settings, "923000000088", "counsel_website_enquiry", "en_US")
         public = settings.model_copy(update={"whatsapp_public_intake_enabled": True})
         with pytest.raises(meta_client.MetaRejectedError):
             await meta_client.send_approved_template(public, "923000000088", "unapproved_other", "en_US")
-        assert await meta_client.send_approved_template(public, "923000000088", "sak_website_enquiry", "en_US") == "wamid.synthetic"
+        assert await meta_client.send_approved_template(public, "923000000088", "counsel_website_enquiry", "en_US") == "wamid.synthetic"
         sender.assert_awaited_once()
     asyncio.run(run())
 
