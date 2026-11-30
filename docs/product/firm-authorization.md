@@ -61,3 +61,7 @@ Firm owners and intake staff can assign enquiries to active firm owners or intak
 ## Staff notifications
 
 Website intake can route new enquiries and their alerts to an active default assignee. With no eligible assignee, enquiries enter the unassigned queue and alerts are visible to intake staff and owners. Reassigning an open enquiry alerts its new assignee. Staff can open the enquiry directly from an alert and mark the alert as read independently. Alerts are stored with the enquiry update and are shown in the workspace inbox.
+
+## Follow-up review
+
+Staff can submit an immutable follow-up draft for an open enquiry. Owners can review any firm draft; intake staff see drafts they authored. The review records the owner and exact decision. Approval requires the enquiry version to match, the author to retain access, and the two-day review window to remain open. Approved drafts are review records and do not send messages.

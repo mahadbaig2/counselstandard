@@ -176,3 +176,22 @@ class WorkspaceAlertReceipt(Base):
     organization_id = Column(String(64), primary_key=True)
     alert_id = Column(String(36), primary_key=True)
     user_id = Column(String(64), ForeignKey("users.id"), primary_key=True)
+
+
+class WorkspaceFollowupDraft(Base):
+    __tablename__ = "workspace_followup_drafts"
+    __table_args__ = (
+        ForeignKeyConstraint(["organization_id", "enquiry_id"], ["workspace_enquiries.organization_id", "workspace_enquiries.id"]),
+    )
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), nullable=False)
+    enquiry_id = Column(String(36), nullable=False)
+    enquiry_version = Column(Integer, nullable=False)
+    body = Column(Text, nullable=False)
+    created_by = Column(String(64), ForeignKey("users.id"), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    reviewed_by = Column(String(64), ForeignKey("users.id"))
+    reviewed_at = Column(DateTime(timezone=True))
+    decision = Column(String(20), nullable=False, default="pending")

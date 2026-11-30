@@ -26,6 +26,7 @@ from apps.api.routers.workspace_crm import router as workspace_crm_router
 from apps.api.routers.workspace_team import router as workspace_team_router
 from apps.api.routers.workspace_alerts import router as workspace_alerts_router
 from apps.api.routers.workspace_documents import router as workspace_documents_router
+from apps.api.routers.workspace_followup import router as workspace_followup_router
 from apps.api.routers.workspace_knowledge import router as workspace_knowledge_router
 from apps.api.routers.workspace_website import router as workspace_website_router
 from apps.api.db.session import engine
@@ -139,6 +140,7 @@ app.include_router(workspace_website_router)
 app.include_router(workspace_knowledge_router)
 app.include_router(workspace_documents_router)
 app.include_router(workspace_alerts_router)
+app.include_router(workspace_followup_router)
 app.include_router(mcp_router)
 app.include_router(oauth_router)
 app.include_router(staff_router)

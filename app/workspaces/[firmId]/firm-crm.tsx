@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { FirmFollowup } from "./firm-followup";
 import { FirmAlerts } from "./firm-alerts";
 import { FirmDocuments } from "./firm-documents";
 import { Button } from "../../components/ui";
@@ -308,6 +309,8 @@ export function FirmCrm({ firmId }: { firmId: string }) {
           </li>)}
         </ul>}
       </section>
+      {canWriteEnquiries && <FirmFollowup firmId={firmId} enquiries={enquiries}
+        canReview={capabilities.includes("firm:settings:write")} />}
       <FirmDocuments firmId={firmId}
         canUpload={canWriteEnquiries} canRestrict={capabilities.includes("firm:settings:write")}
         records={{

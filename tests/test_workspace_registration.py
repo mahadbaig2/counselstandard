@@ -73,6 +73,14 @@ def test_neon_workspace_registration_is_persistent_and_isolated(monkeypatch):
         assert client.patch(root_a + "/enquiries/" + initial["id"], headers=alice, json=update).json()["version"] == 2
         assert client.patch(root_a + "/enquiries/" + initial["id"], headers=alice, json=update).status_code == 409
 
+        drafts = root_a + "/follow-up-drafts"
+        draft_data = {"enquiry_id": initial["id"], "enquiry_version": 2, "body": "Fictional follow-up text."}
+        saved_draft = client.post(drafts, headers=alice, json=draft_data)
+        assert saved_draft.status_code == 201, saved_draft.text
+        review_path = drafts + "/" + saved_draft.json()["id"] + "/review"
+        assert client.patch(review_path, headers=bob, json={"decision": "approved"}).status_code == 404
+        assert client.get(root_b + "/follow-up-drafts", headers=bob).json() == []
+
         conversion = root_a + "/enquiries/" + initial["id"] + "/matter"
         assignee = client.get(root_a + "/matter-assignees", headers=alice).json()[0]["id"]
         other_assignee = client.get(root_b + "/matter-assignees", headers=bob).json()[0]["id"]
@@ -81,6 +89,11 @@ def test_neon_workspace_registration_is_persistent_and_isolated(monkeypatch):
         assert client.patch(root_a + "/enquiries/" + initial["id"], headers=alice,
                             json={"stage": "qualified", "version": 2}).status_code == 200
         assert client.post(conversion, headers=alice, json=draft).status_code == 409
+        assert client.patch(review_path, headers=alice, json={"decision": "approved"}).status_code == 409
+        assert client.patch(review_path, headers=alice, json={"decision": "rejected"}).json()["decision"] == "rejected"
+        fresh = client.post(drafts, headers=alice, json={**draft_data, "enquiry_version": 3}).json()
+        approved = client.patch(drafts + "/" + fresh["id"] + "/review", headers=alice, json={"decision": "approved"}).json()
+        assert approved["decision"] == "approved" and approved["body"] == draft_data["body"]
         draft["enquiry_version"] = 3
         assert client.post(conversion, headers=alice, json={**draft, "responsible_user_id": other_assignee}).status_code == 422
         assert client.post(conversion, headers=bob, json=draft).status_code == 404
