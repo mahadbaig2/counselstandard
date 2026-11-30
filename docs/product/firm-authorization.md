@@ -45,3 +45,7 @@ An owner enables Website intake, enters the consent text, and copies the server 
 An accepted submission creates a contact and an enquiry in one transaction. Staff see a new-website-submissions alert and can inspect the provenance and accepted consent from the enquiry. The saved source leaves out URL credentials, query text, and fragments. Each submission receives its own contact for review.
 
 The firm overview counts new enquiries, new website enquiries, matters awaiting review, and open matters from saved records. It displays when the counts were generated and can refresh them on demand.
+
+## Firm knowledge preview
+
+Firm owners draft policies, service descriptions, and response templates with a source reference. Approval records the reviewer, effective date, and review due date. Members see the current approved version. Owners also see drafts and superseded versions. When a revision is approved it replaces its predecessor in the member view in the same transaction. The workspace marks approved entries whose review date has passed.

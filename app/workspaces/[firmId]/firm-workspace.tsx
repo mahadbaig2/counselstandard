@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { FirmKnowledge } from "./firm-knowledge";
 import { FirmCrm } from "./firm-crm";
 import { FirmTeam } from "./firm-team";
 import { FirmWebsiteIntake } from "./firm-website-intake";
@@ -37,6 +38,7 @@ export function FirmWorkspace({ firmId }: { firmId: string }) {
       </dl>
     </section>}
     {firm && <FirmCrm key={firmId} firmId={firmId} />}
+    {firm && <FirmKnowledge key={firmId} firmId={firmId} />}
     {firm && <FirmTeam key={firmId} firmId={firmId} />}
     {firm && <FirmWebsiteIntake key={firmId} firmId={firmId} />}
   </main>;

@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, JSON, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, JSON, String, Text, UniqueConstraint
 
 from apps.api.db.models import utcnow
 from apps.api.db.session import Base
@@ -100,3 +100,26 @@ class WorkspaceWebsiteIntake(Base):
     consent_text = Column(Text, nullable=False)
     version = Column(Integer, nullable=False)
     enabled = Column(Boolean, nullable=False)
+
+
+class WorkspaceKnowledge(Base):
+    __tablename__ = "workspace_knowledge"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "id"),
+        UniqueConstraint("organization_id", "supersedes_id"),
+        ForeignKeyConstraint(["organization_id", "supersedes_id"], ["workspace_knowledge.organization_id", "workspace_knowledge.id"]),
+    )
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False)
+    title = Column(String(255), nullable=False)
+    category = Column(String(40), nullable=False)
+    source_reference = Column(String(255), nullable=False)
+    body = Column(Text, nullable=False)
+    version = Column(Integer, nullable=False)
+    supersedes_id = Column(String(36))
+    created_by = Column(String(64), ForeignKey("users.id"), nullable=False)
+    reviewed_by = Column(String(64), ForeignKey("users.id"))
+    effective_on = Column(Date)
+    review_due_on = Column(Date)
+    state = Column(String(20), nullable=False, default="draft")

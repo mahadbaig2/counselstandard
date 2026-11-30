@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta, timezone
+
 from fastapi.testclient import TestClient
 
 from apps.api.core import workspace_identity
@@ -122,6 +124,26 @@ def test_workspace_invitations_bind_to_verified_email_and_revoke_access(monkeypa
         assert client.post(accept, headers=viewer, json=token).json() == {"organization_id": firm["organization_id"]}
         assert client.post(accept, headers=viewer, json=token).status_code == 404
         assert client.get(root + "/capabilities", headers=viewer).json() == ["firm:contacts:read", "firm:enquiries:read"]
+        knowledge = root + "/knowledge"
+        entry = {"title": "Fictional intake policy", "category": "policy", "source_reference": "Handbook v1",
+                 "body": "Review all fictional submissions."}
+        assert client.post(knowledge, headers=viewer, json=entry).status_code == 403
+        assert client.get(knowledge, headers=outsider).status_code == 404
+        drafted = client.post(knowledge, headers=owner, json=entry)
+        assert drafted.status_code == 201, drafted.text
+        first = drafted.json()
+        assert client.get(knowledge, headers=viewer).json() == []
+        today = datetime.now(timezone.utc).date()
+        dates = {"effective_on": today.isoformat(), "review_due_on": (today + timedelta(days=30)).isoformat()}
+        approve = knowledge + "/" + first["id"] + "/approve"
+        assert client.patch(approve, headers=viewer, json=dates).status_code == 403
+        assert client.patch(approve, headers=owner, json=dates).json()["state"] == "approved"
+        revision = client.post(knowledge, headers=owner, json={**entry, "supersedes_id": first["id"], "body": "Revised text."})
+        assert revision.status_code == 201, revision.text
+        assert revision.json()["version"] == 2
+        assert [row["version"] for row in client.get(knowledge, headers=viewer).json()] == [1]
+        assert client.patch(knowledge + "/" + revision.json()["id"] + "/approve", headers=owner, json=dates).status_code == 200
+        assert [row["version"] for row in client.get(knowledge, headers=viewer).json()] == [2]
         assert client.get(root + "/contacts", headers=viewer).json() == []
         assert client.post(root + "/contacts", headers=viewer, json={"full_name": "Fictional"}).status_code == 403
         assert client.post(root + "/invitations", headers=viewer, json=payload).status_code == 403
