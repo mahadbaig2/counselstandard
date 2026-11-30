@@ -25,3 +25,11 @@ Use two firms with overlapping contact identifiers. Test reads, mutations, list/
 ## Local verification, 30 November 2026
 
 The API regression test covers different roles for the same staff member across two firms, outsider denial, invalid input, stale writes, audit, and suspension. The migration chain passed on embedded PostgreSQL with a pre-existing fictional organization, and the audit table denied direct access to browser database roles. The API suite moved from 203 to 204 passing tests. The same two Asana intake tests and one WhatsApp filing test failed on both runs.
+
+## Persistent workspace preview
+
+The preview exposes /workspaces for verified Neon users to register one initial firm or select an accessible firm. The onboarding transaction creates the firm, owner membership, a versioned fictional-use acknowledgement and an audit event. Retries return the existing firm. The account receives no legacy API permissions, and firm mode blocks inherited API and MCP routes and background workers.
+
+The first tenant CRM workflow supports adding and searching contacts, creating enquiries against a same-firm contact, and updating stage and next action. It uses new tenant-owned records, transaction-local PostgreSQL row security, a composite contact reference, and firm-scoped request keys. Existing demo or inherited client records are not migrated into these tables.
+
+For an isolated preview, apply the migrations and set FIRM_WORKSPACES_ENABLED=true on both the API and Next.js. Configure NEON_WORKSPACE_AUTH_URL on the API to match the dedicated preview auth branch used by the frontend. Keep the flag off on the existing hosted deployment while privilege, invitation, provider and customer acceptance work continues. To roll back the application, disable the flag and keep the additive tables so preview and audit records survive.

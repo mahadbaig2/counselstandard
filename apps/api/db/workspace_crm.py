@@ -1,0 +1,53 @@
+"""Tenant-owned CRM records served only through the workspace API."""
+
+import uuid
+
+from sqlalchemy import Column, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, JSON, String, Text, UniqueConstraint
+
+from apps.api.db.models import utcnow
+from apps.api.db.session import Base
+
+
+class WorkspaceContact(Base):
+    __tablename__ = "workspace_contacts"
+    __table_args__ = (UniqueConstraint("organization_id", "id"),)
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False)
+    full_name = Column(String(255), nullable=False)
+    email = Column(String(255))
+    phone = Column(String(50))
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WorkspaceEnquiry(Base):
+    __tablename__ = "workspace_enquiries"
+    __table_args__ = (
+        ForeignKeyConstraint(["organization_id", "contact_id"], ["workspace_contacts.organization_id", "workspace_contacts.id"]),
+        UniqueConstraint("organization_id", "request_key"),
+        Index("ix_workspace_enquiries_firm_created", "organization_id", "created_at"),
+    )
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False)
+    contact_id = Column(String(36), nullable=False)
+    original_request = Column(Text, nullable=False)
+    source_channel = Column(String(50), nullable=False, default="staff_entry")
+    stage = Column(String(40), nullable=False, default="new")
+    next_action = Column(String(255))
+    version = Column(Integer, nullable=False, default=1)
+    request_key = Column(String(128), nullable=False)
+    request_hash = Column(String(64), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WorkspaceCrmAudit(Base):
+    __tablename__ = "workspace_crm_audit"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False, index=True)
+    entity_id = Column(String(36), nullable=False)
+    actor_id = Column(String(64), ForeignKey("users.id"), nullable=False)
+    action = Column(String(50), nullable=False)
+    changes = Column(JSON, nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)

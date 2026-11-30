@@ -15,13 +15,12 @@ from apps.api.routers.crm import CurrentUserContext, firm_context_query, get_cur
 router = APIRouter(prefix="/api/firms", tags=["firm settings"])
 
 
-class FirmSettingsInput(BaseModel):
+class FirmSettingsFields(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     jurisdiction: str = Field(pattern=r"^[A-Z]{2}$")
     currency: str = Field(pattern=r"^[A-Z]{3}$")
     timezone: str = Field(min_length=1, max_length=100)
     locale: str = Field(min_length=2, max_length=35)
-    settings_version: int = Field(ge=1)
 
     @field_validator("name", mode="before")
     @classmethod
@@ -43,6 +42,10 @@ class FirmSettingsInput(BaseModel):
         if not re.fullmatch(r"[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*", value):
             raise ValueError("Choose a locale such as en or en-GB.")
         return value
+
+
+class FirmSettingsInput(FirmSettingsFields):
+    settings_version: int = Field(ge=1)
 
 
 class FirmSettings(BaseModel):

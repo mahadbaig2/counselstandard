@@ -72,6 +72,15 @@ class FirmMembership(Base):
     role_id = Column(String(64), ForeignKey("roles.id"), nullable=False)
 
 
+class FirmRegistration(Base):
+    __tablename__ = "firm_registrations"
+
+    user_id = Column(String(64), ForeignKey("users.id"), primary_key=True)
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False, unique=True)
+    acknowledgement_version = Column(String(64), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
 class StaffAccount(Base):
     """Private, administrator-owned binding shared by the web API and MCP."""
     __tablename__ = "staff_accounts"

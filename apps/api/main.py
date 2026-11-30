@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 load_dotenv()  # Load .env before any settings are read
 
 import asyncio
+import os
 import logging
 import time
 from contextlib import asynccontextmanager, suppress
@@ -20,6 +21,8 @@ from apps.api.db.init_db import init_db
 from apps.api.core.demo_workspace import authorize_demo, demo_database
 from apps.api.routers.crm import router as crm_router
 from apps.api.routers.firm_settings import router as firm_settings_router
+from apps.api.routers.workspaces import router as workspaces_router
+from apps.api.routers.workspace_crm import router as workspace_crm_router
 from apps.api.db.session import engine
 from apps.mcp.server import router as mcp_router
 from apps.api.core.oauth import router as oauth_router
@@ -85,6 +88,9 @@ async def lifespan(app: FastAPI):
     # Initialize database tables and fixtures on application startup
     await init_db()
     await bootstrap_bindings()
+    if os.environ.get("FIRM_WORKSPACES_ENABLED") == "true":
+        yield
+        return
     workers = ([asyncio.create_task(provider_worker()), asyncio.create_task(provider_worker(True)),
                 asyncio.create_task(reconciliation_worker()),
                 *[asyncio.create_task(job_worker(provider)) for provider in ("agent", "meta", "ocr")]]
@@ -121,6 +127,8 @@ app.add_middleware(
 # Mount Routes
 app.include_router(crm_router)
 app.include_router(firm_settings_router)
+app.include_router(workspaces_router)
+app.include_router(workspace_crm_router)
 app.include_router(mcp_router)
 app.include_router(oauth_router)
 app.include_router(staff_router)
@@ -139,6 +147,11 @@ async def private_api_responses(request, call_next):
             request.state.demo_engine = await demo_database(subject)
         except HTTPException as error:
             return JSONResponse({"detail": error.detail}, status_code=error.status_code)
+    elif os.environ.get("FIRM_WORKSPACES_ENABLED") == "true":
+        path = request.url.path
+        if (path.startswith(("/api/", "/mcp")) and
+                path != "/api/workspaces" and not path.startswith("/api/workspaces/")):
+            return JSONResponse({"detail": "This route is unavailable in firm mode."}, status_code=403)
     try:
         response = await call_next(request)
     finally:

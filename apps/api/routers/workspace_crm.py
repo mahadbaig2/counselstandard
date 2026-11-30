@@ -1,0 +1,167 @@
+"""Contact and enquiry operations for explicit firm workspaces."""
+
+import hashlib
+from datetime import datetime, timezone
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from sqlalchemy import or_, select, text, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from apps.api.core.workspace_identity import WorkspaceIdentity, workspace_identity
+from apps.api.db.session import get_db
+from apps.api.db.workspace_crm import WorkspaceContact, WorkspaceCrmAudit, WorkspaceEnquiry
+from apps.api.routers.workspaces import active_firm
+
+router = APIRouter(prefix="/api/workspaces/{organization_id}", tags=["workspace CRM"])
+Session = Annotated[AsyncSession, Depends(get_db)]
+Identity = Annotated[WorkspaceIdentity, Depends(workspace_identity)]
+ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
+Stage = Literal["new", "contacted", "qualified", "closed"]
+
+
+class ContactInput(BaseModel):
+    full_name: ShortText
+    email: Annotated[str, StringConstraints(strip_whitespace=True, max_length=255)] | None = None
+    phone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=50)] | None = None
+
+
+class ContactResult(ContactInput):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+
+
+class EnquiryInput(BaseModel):
+    contact_id: Annotated[str, StringConstraints(min_length=1, max_length=36)]
+    original_request: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=12000)]
+    next_action: ShortText | None = None
+
+
+class EnquiryResult(EnquiryInput):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    stage: Stage
+    version: int
+    source_channel: str
+    created_at: datetime
+
+    @field_validator("created_at")
+    @classmethod
+    def normalize_created_at(cls, value):
+        return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+
+class EnquiryUpdate(BaseModel):
+    stage: Stage
+    next_action: ShortText | None = None
+    version: int = Field(ge=1)
+
+
+async def scope(session, identity, organization_id, permission, *, write=False):
+    await active_firm(session, identity, organization_id, permission, for_update=write)
+    if session.bind.dialect.name == "postgresql":
+        await session.execute(
+            text("SELECT set_config('counsel.organization_id', :firm, true)"),
+            {"firm": organization_id},
+        )
+
+
+def audit(session, organization_id, identity, record_id, action, changes):
+    session.add(WorkspaceCrmAudit(
+        organization_id=organization_id, actor_id=identity.user_id,
+        entity_id=record_id, action=action, changes=changes,
+    ))
+
+
+@router.get("/contacts", response_model=list[ContactResult])
+async def contacts(organization_id: str, session: Session, identity: Identity,
+                   query: str = Query("", max_length=255), offset: int = Query(0, ge=0)):
+    await scope(session, identity, organization_id, "firm:contacts:read")
+    statement = select(WorkspaceContact).where(WorkspaceContact.organization_id == organization_id)
+    if query.strip():
+        value = query.strip()
+        statement = statement.where(or_(
+            WorkspaceContact.full_name.icontains(value, autoescape=True),
+            WorkspaceContact.email.icontains(value, autoescape=True),
+            WorkspaceContact.phone.contains(value, autoescape=True),
+        ))
+    return (await session.scalars(statement.order_by(
+        WorkspaceContact.full_name, WorkspaceContact.id).offset(offset).limit(50))).all()
+
+
+@router.post("/contacts", response_model=ContactResult, status_code=201)
+async def create_contact(organization_id: str, data: ContactInput, session: Session, identity: Identity):
+    await scope(session, identity, organization_id, "firm:contacts:write", write=True)
+    contact = WorkspaceContact(organization_id=organization_id, **data.model_dump())
+    session.add(contact)
+    await session.flush()
+    audit(session, organization_id, identity, contact.id, "contact.created", {})
+    await session.commit()
+    return contact
+
+
+@router.get("/enquiries", response_model=list[EnquiryResult])
+async def enquiries(organization_id: str, session: Session, identity: Identity, offset: int = Query(0, ge=0)):
+    await scope(session, identity, organization_id, "firm:enquiries:read")
+    return (await session.scalars(select(WorkspaceEnquiry).where(
+        WorkspaceEnquiry.organization_id == organization_id,
+    ).order_by(WorkspaceEnquiry.created_at.desc(), WorkspaceEnquiry.id).offset(offset).limit(50))).all()
+
+
+@router.post("/enquiries", response_model=EnquiryResult, status_code=201)
+async def create_enquiry(
+    organization_id: str, data: EnquiryInput, session: Session, identity: Identity,
+    request_key: Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=128)],
+):
+    await scope(session, identity, organization_id, "firm:enquiries:write", write=True)
+    digest = hashlib.sha256(data.model_dump_json().encode()).hexdigest()
+    existing = await session.scalar(select(WorkspaceEnquiry).where(
+        WorkspaceEnquiry.organization_id == organization_id, WorkspaceEnquiry.request_key == request_key,
+    ))
+    if existing:
+        if existing.request_hash != digest:
+            raise HTTPException(409, "This request key was already used for a different enquiry.")
+        return existing
+
+    contact_id = await session.scalar(select(WorkspaceContact.id).where(
+        WorkspaceContact.organization_id == organization_id, WorkspaceContact.id == data.contact_id,
+    ))
+    if contact_id is None:
+        raise HTTPException(404, "Contact not found.")
+    enquiry = WorkspaceEnquiry(
+        organization_id=organization_id, request_key=request_key, request_hash=digest, **data.model_dump(),
+    )
+    session.add(enquiry)
+    await session.flush()
+    audit(session, organization_id, identity, enquiry.id, "enquiry.created", {"contact_id": contact_id})
+    await session.commit()
+    return enquiry
+
+
+@router.patch("/enquiries/{enquiry_id}", response_model=EnquiryResult)
+async def update_enquiry(
+    organization_id: str, enquiry_id: str, data: EnquiryUpdate, session: Session, identity: Identity,
+):
+    await scope(session, identity, organization_id, "firm:enquiries:write", write=True)
+    predicate = (WorkspaceEnquiry.organization_id == organization_id, WorkspaceEnquiry.id == enquiry_id)
+    before = await session.scalar(select(WorkspaceEnquiry).where(*predicate))
+    if before is None:
+        raise HTTPException(404, "Enquiry not found.")
+    old = {"stage": before.stage, "next_action": before.next_action, "version": before.version}
+    changes = data.model_dump(exclude={"version"})
+    result = await session.execute(update(WorkspaceEnquiry).where(
+        *predicate, WorkspaceEnquiry.version == data.version,
+    ).values(**changes, version=data.version + 1).returning(WorkspaceEnquiry),
+        execution_options={"populate_existing": True},
+    )
+    enquiry = result.scalar_one_or_none()
+    if enquiry is None:
+        raise HTTPException(409, "This enquiry changed. Reload before saving.")
+    audit(session, organization_id, identity, enquiry.id, "enquiry.updated", {
+        "before": old, "after": {**changes, "version": enquiry.version},
+    })
+    await session.commit()
+    return enquiry
