@@ -5,11 +5,10 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, StringConstraints, computed_field, model_validator
-from sqlalchemy import select
+from sqlalchemy import case, or_, select
 
 from apps.api.db.workspace_crm import WorkspaceKnowledge
 from apps.api.routers.workspace_crm import Identity, Session, ShortText, audit, scope
-from apps.api.routers.workspaces import firm_access
 
 router = APIRouter(prefix="/api/workspaces/{organization_id}/knowledge", tags=["firm knowledge"])
 Category = Literal["policy", "service", "response_template"]
@@ -58,12 +57,20 @@ async def find_entry(session, organization_id, entry_id):
 
 @router.get("", response_model=list[KnowledgeResult])
 async def knowledge(organization_id: str, session: Session, identity: Identity,
-                    offset: Annotated[int, Query(ge=0)] = 0):
-    await scope(session, identity, organization_id, "firm:enquiries:read")
-    _, permissions = await firm_access(session, identity, organization_id)
+                    offset: Annotated[int, Query(ge=0)] = 0,
+                    query: Annotated[str, Query(max_length=120)] = ""):
+    permissions = await scope(session, identity, organization_id, "firm:enquiries:read")
     statement = select(WorkspaceKnowledge).where(WorkspaceKnowledge.organization_id == organization_id)
-    if "firm:settings:write" not in permissions:
+    term = query.strip()
+    if term or "firm:settings:write" not in permissions:
         statement = statement.where(WorkspaceKnowledge.state == "approved")
+    if term:
+        title_match = WorkspaceKnowledge.title.icontains(term, autoescape=True)
+        statement = statement.where(
+            WorkspaceKnowledge.effective_on <= datetime.now(timezone.utc).date(),
+            or_(title_match, WorkspaceKnowledge.body.icontains(term, autoescape=True),
+                WorkspaceKnowledge.source_reference.icontains(term, autoescape=True)),
+        ).order_by(case((title_match, 0), else_=1))
     return (await session.scalars(statement.order_by(
         WorkspaceKnowledge.title, WorkspaceKnowledge.version.desc(), WorkspaceKnowledge.id,
     ).offset(offset).limit(25))).all()

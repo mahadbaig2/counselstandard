@@ -18,12 +18,15 @@ export function FirmKnowledge({ firmId }: { firmId: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [offset, setOffset] = useState(0);
+  const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
+
+  const listUrl = base + "/knowledge?" + new URLSearchParams({ offset: String(offset), query });
 
   useEffect(() => {
     const controller = new AbortController();
     const init = { cache: "no-store", signal: controller.signal } as const;
-    void Promise.all([fetch(base + "/knowledge?offset=" + offset, init), fetch(base + "/capabilities", init)])
+    void Promise.all([fetch(listUrl, init), fetch(base + "/capabilities", init)])
       .then(async ([list, permissions]) => {
         if (!list.ok || !permissions.ok) throw new Error();
         const [rows, grants] = await Promise.all([list.json(), permissions.json()]);
@@ -37,7 +40,7 @@ export function FirmKnowledge({ firmId }: { firmId: string }) {
         setLoading(false);
       });
     return () => controller.abort();
-  }, [base, offset]);
+  }, [base, listUrl]);
 
   async function save(event: FormEvent<HTMLFormElement>, entry?: Entry) {
     event.preventDefault();
@@ -53,7 +56,7 @@ export function FirmKnowledge({ firmId }: { firmId: string }) {
       });
       const saved = await response.json() as Entry & { detail?: unknown };
       if (!response.ok) throw new Error(typeof saved.detail === "string" ? saved.detail : "Check the fields and try again.");
-      const rows = await fetch(base + "/knowledge?offset=" + offset, { cache: "no-store" });
+      const rows = await fetch(listUrl, { cache: "no-store" });
       if (!rows.ok) throw new Error("Saved. Refresh to see the latest knowledge entries.");
       setEntries(await rows.json());
       if (!entry) {
@@ -73,8 +76,24 @@ export function FirmKnowledge({ firmId }: { firmId: string }) {
     setOffset(next);
   }
 
+  function search(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const next = String(new FormData(event.currentTarget).get("query") ?? "").trim();
+    if (query === next && offset === 0) return;
+    setQuery(next);
+    page(0);
+  }
+
   return <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
     <h2 className="text-lg font-semibold">Firm knowledge</h2>
+    <form className="space-y-2" onSubmit={search}>
+      <label className="field">Search approved knowledge<input name="query" type="search" maxLength={120} /></label>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={loading || busy}>Search</Button>
+        {query && <Button type="reset" disabled={loading || busy} onClick={() => { setQuery(""); page(0); }}>Clear search</Button>}
+      </div>
+    </form>
+    {query && <p role="status">Approved entries matching {query}</p>}
     {error && <p role="alert">{error}</p>}
     {loading && <p role="status">Loading knowledge entries</p>}
     {!loading && !entries.length && <p>No knowledge entries on this page.</p>}

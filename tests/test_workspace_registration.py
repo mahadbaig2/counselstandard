@@ -184,8 +184,14 @@ def test_workspace_invitations_bind_to_verified_email_and_revoke_access(monkeypa
         assert revision.status_code == 201, revision.text
         assert revision.json()["version"] == 2
         assert [row["version"] for row in client.get(knowledge, headers=viewer).json()] == [1]
+        assert client.get(knowledge + "?query=Revised", headers=owner).json() == []
+        assert client.get(knowledge + "?query=Handbook", headers=outsider).status_code == 404
         assert client.patch(knowledge + "/" + revision.json()["id"] + "/approve", headers=owner, json=dates).status_code == 200
         assert [row["version"] for row in client.get(knowledge, headers=viewer).json()] == [2]
+        assert client.get(knowledge + "?query=Review%20all", headers=viewer).json() == []
+        matches = client.get(knowledge + "?query=revised", headers=viewer).json()
+        assert [(row["source_reference"], row["version"], row["needs_review"]) for row in matches] == [("Handbook v1", 2, False)]
+        assert client.get(knowledge + "?query=%25", headers=viewer).json() == []
         assert client.get(root + "/alerts", headers=viewer).status_code == 403
         assert client.get(root + "/contacts", headers=viewer).json() == []
         assert client.post(root + "/contacts", headers=viewer, json={"full_name": "Fictional"}).status_code == 403
