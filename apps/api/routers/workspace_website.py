@@ -1,0 +1,131 @@
+"""Token-authenticated website intake for fictional firm workspaces."""
+
+import hashlib
+import os
+import secrets
+from datetime import datetime, timezone
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Header, HTTPException
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, StringConstraints
+from sqlalchemy import func, select
+
+from apps.api.db.models import Organization
+from apps.api.db.workspace_crm import WorkspaceContact, WorkspaceEnquiry, WorkspaceWebsiteIntake
+from apps.api.routers.workspace_crm import Identity, Session, ShortText, scope, set_firm_scope
+
+router = APIRouter(prefix="/api/workspaces/{organization_id}/website-intake", tags=["website intake"])
+ConsentText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+
+
+class IntakeConfig(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    consent_text: ConsentText
+    enabled: bool
+    version: int = Field(ge=1)
+
+
+class RotateIntake(BaseModel):
+    consent_text: ConsentText
+    expected_version: int = Field(ge=0)
+
+
+class Submission(BaseModel):
+    submission_id: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{8,100}$")]
+    full_name: ShortText
+    email: Annotated[str, StringConstraints(strip_whitespace=True, max_length=255, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")]
+    original_request: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=12000)]
+    source_url: HttpUrl
+    consent_version: int = Field(ge=1)
+    consent: Literal[True]
+    website: Literal[""] = ""
+
+
+@router.get("", response_model=IntakeConfig | None)
+async def intake_settings(organization_id: str, session: Session, identity: Identity):
+    await scope(session, identity, organization_id, "firm:settings:write")
+    return await session.get(WorkspaceWebsiteIntake, organization_id)
+
+
+@router.post("/rotate")
+async def rotate(organization_id: str, data: RotateIntake, session: Session, identity: Identity):
+    await scope(session, identity, organization_id, "firm:settings:write", write=True)
+    config = await session.get(WorkspaceWebsiteIntake, organization_id)
+    if data.expected_version != (config.version if config else 0):
+        raise HTTPException(409, "Reload the intake settings before rotating the token.")
+    token = secrets.token_urlsafe(32)
+    if config is None:
+        config = WorkspaceWebsiteIntake(organization_id=organization_id)
+        session.add(config)
+    config.token_digest = hashlib.sha256(token.encode()).hexdigest()
+    config.version = data.expected_version + 1
+    config.consent_text = data.consent_text
+    config.enabled = True
+    await session.commit()
+    return {**IntakeConfig.model_validate(config).model_dump(), "token": token}
+
+
+@router.patch("/disable", response_model=IntakeConfig)
+async def disable(organization_id: str, session: Session, identity: Identity):
+    await scope(session, identity, organization_id, "firm:settings:write", write=True)
+    config = await session.get(WorkspaceWebsiteIntake, organization_id)
+    if config is None:
+        raise HTTPException(404, "Website intake is not configured.")
+    config.enabled = False
+    await session.commit()
+    return config
+
+
+@router.post("/submissions", status_code=202)
+async def submit(
+    organization_id: str, data: Submission, session: Session,
+    token: Annotated[str, Header(alias="X-Intake-Token", pattern=r"^[A-Za-z0-9_-]{43}$")],
+):
+    if os.environ.get("FIRM_WORKSPACES_ENABLED") != "true":
+        raise HTTPException(404, "Website intake is unavailable.")
+    digest = hashlib.sha256(token.encode()).hexdigest()
+    await set_firm_scope(session, organization_id)
+    config = await session.get(WorkspaceWebsiteIntake, organization_id)
+    if config is None or not config.enabled or not secrets.compare_digest(config.token_digest, digest):
+        raise HTTPException(404, "Website intake is unavailable.")
+    firm = await session.scalar(select(Organization.id).where(
+        Organization.id == organization_id, Organization.suspended_at.is_(None),
+    ).with_for_update())
+    config = await session.get(WorkspaceWebsiteIntake, organization_id, populate_existing=True)
+    if firm is None or config is None or not config.enabled or not secrets.compare_digest(config.token_digest, digest):
+        raise HTTPException(404, "Website intake is unavailable.")
+
+    # Query strings and userinfo can contain credentials and tracking identifiers.
+    source_url = str(data.source_url.build(scheme=data.source_url.scheme, host=data.source_url.host,
+                                          port=data.source_url.port, path=(data.source_url.path or "/").lstrip("/")))
+    fingerprint = hashlib.sha256(data.model_dump_json(exclude={"source_url", "website"}).encode() + source_url.encode()).hexdigest()
+    existing = await session.scalar(select(WorkspaceEnquiry).where(
+        WorkspaceEnquiry.organization_id == organization_id, WorkspaceEnquiry.website_submission_id == data.submission_id,
+    ))
+    if existing is not None:
+        if existing.request_hash != fingerprint:
+            raise HTTPException(409, "This submission identifier already belongs to another submission.")
+        return {"submission_id": data.submission_id}
+
+    if data.consent_version != config.version:
+        raise HTTPException(409, "Refresh the form consent before submitting.")
+    today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    total = await session.scalar(select(func.count()).select_from(WorkspaceEnquiry).where(
+        WorkspaceEnquiry.organization_id == organization_id, WorkspaceEnquiry.source_channel == "website",
+        WorkspaceEnquiry.created_at >= today,
+    ))
+    if total >= 100:
+        raise HTTPException(429, "The daily submission limit has been reached.")
+    contact = WorkspaceContact(organization_id=organization_id, full_name=data.full_name, email=data.email)
+    session.add(contact)
+    await session.flush()
+    enquiry = WorkspaceEnquiry(
+        organization_id=organization_id, contact_id=contact.id,
+        original_request=data.original_request, source_channel="website",
+        request_key="website:" + secrets.token_hex(24), request_hash=fingerprint,
+        website_submission_id=data.submission_id, website_source_url=source_url,
+        website_consent_text=config.consent_text, next_action="Review website submission",
+    )
+    session.add(enquiry)
+    await session.commit()
+    return {"submission_id": data.submission_id}

@@ -4,8 +4,14 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "../../components/ui";
 
 type Contact = { id: string; full_name: string; email: string | null; phone: string | null };
-type Enquiry = { id: string; contact_id: string; original_request: string; next_action: string | null; stage: string; version: number };
+type Enquiry = { id: string; contact_id: string; original_request: string; next_action: string | null; stage: string; version: number; website_submission_id: string | null; website_source_url: string | null; website_consent_text: string | null };
 type Matter = { id: string; enquiry_id: string; reference: string; evidence_reference: string | null; status: string };
+type Overview = {
+  enquiries_by_stage: Record<string, number>;
+  new_website_enquiries: number;
+  matters_by_status: Record<string, number>;
+  generated_at: string;
+};
 type Assignee = { id: string; name: string };
 const stages = ["new", "contacted", "qualified", "closed"];
 
@@ -18,6 +24,7 @@ async function workspaceRequest<T>(url: string, init?: RequestInit): Promise<T> 
 
 export function FirmCrm({ firmId }: { firmId: string }) {
   const base = `/api/firm-workspaces/${encodeURIComponent(firmId)}`;
+  const [overview, setOverview] = useState<Overview | null>(null);
   const [contacts, setContacts] = useState<Contact[] | null>(null);
   const [enquiries, setEnquiries] = useState<Enquiry[] | null>(null);
   const [matters, setMatters] = useState<Matter[]>([]);
@@ -32,6 +39,9 @@ export function FirmCrm({ firmId }: { firmId: string }) {
 
   useEffect(() => {
     const controller = new AbortController();
+    void workspaceRequest<Overview>(base + "/overview", { signal: controller.signal })
+      .then(data => { if (!controller.signal.aborted) setOverview(data); })
+      .catch(() => { if (!controller.signal.aborted) setOverview(null); });
     Promise.all([
       workspaceRequest<Contact[]>(base + "/contacts", { signal: controller.signal }),
       workspaceRequest<Enquiry[]>(base + "/enquiries", { signal: controller.signal }),
@@ -54,6 +64,14 @@ export function FirmCrm({ firmId }: { firmId: string }) {
     });
     return () => controller.abort();
   }, [base]);
+
+  async function refreshOverview() {
+    try {
+      setOverview(await workspaceRequest<Overview>(base + "/overview"));
+    } catch {
+      setOverview(null);
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>, section: "contacts" | "enquiries", item?: Enquiry) {
     event.preventDefault();
@@ -83,6 +101,7 @@ export function FirmCrm({ firmId }: { firmId: string }) {
       }
       if (!item) form.reset();
       setNotice("Saved.");
+      if (section === "enquiries") void refreshOverview();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save.");
     } finally {
@@ -104,6 +123,7 @@ export function FirmCrm({ firmId }: { firmId: string }) {
       });
       setMatters(rows => [matter, ...rows.filter(row => row.id !== matter.id)]);
       setNotice("Matter created for review.");
+      void refreshOverview();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to create the matter.");
     } finally {
@@ -123,6 +143,7 @@ export function FirmCrm({ firmId }: { firmId: string }) {
       });
       setMatters(rows => rows.map(row => row.id === updated.id ? updated : row));
       setNotice("Matter status updated.");
+      void refreshOverview();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to update the matter.");
     } finally {
@@ -134,6 +155,19 @@ export function FirmCrm({ firmId }: { firmId: string }) {
     {error && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     {!contacts && !error && <p role="status">Loading CRM records…</p>}
+    {overview && <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">Firm overview</h2>
+        <Button type="button" onClick={() => void refreshOverview()}>Refresh counts</Button>
+      </div>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div><dt>New enquiries</dt><dd>{overview.enquiries_by_stage.new}</dd></div>
+        <div><dt>New website enquiries</dt><dd>{overview.new_website_enquiries}</dd></div>
+        <div><dt>Matters pending review</dt><dd>{overview.matters_by_status.pending_review ?? 0}</dd></div>
+        <div><dt>Open matters</dt><dd>{overview.matters_by_status.open ?? 0}</dd></div>
+      </dl>
+      <p className="text-sm">Counts as of <time dateTime={overview.generated_at}>{new Date(overview.generated_at).toLocaleString()}</time></p>
+    </section>}
     {contacts && enquiries && <>
       <div className="grid gap-5 md:grid-cols-2">
         <section className="rounded-lg border border-slate-200 bg-white p-5">
@@ -166,10 +200,20 @@ export function FirmCrm({ firmId }: { firmId: string }) {
       </div>
       <section className="rounded-lg border border-slate-200 bg-white p-5">
         <h2 className="mb-4 text-lg font-semibold">Enquiries</h2>
+        {enquiries.some(row => row.website_submission_id && row.stage === "new") &&
+          <p role="status" className="mb-3">New website submissions awaiting review</p>}
         {enquiries.length === 0 ? <p>No enquiries yet.</p> : <ul className="divide-y">
           {enquiries.map(enquiry => <li key={enquiry.id} className="space-y-2 py-4">
             <h3 className="font-semibold">{contacts.find(contact => contact.id === enquiry.contact_id)?.full_name ?? "Enquiry"}</h3>
             <p>{enquiry.original_request}</p>
+            {enquiry.website_submission_id && <details>
+              <summary className="cursor-pointer">Website submission details</summary>
+              <dl className="space-y-1 break-all">
+                <div><dt>Submission ID</dt><dd>{enquiry.website_submission_id}</dd></div>
+                <div><dt>Source URL</dt><dd>{enquiry.website_source_url}</dd></div>
+                <div><dt>Consent accepted</dt><dd>{enquiry.website_consent_text}</dd></div>
+              </dl>
+            </details>}
             {canWriteEnquiries ? <form key={enquiry.version} className="flex flex-wrap items-end gap-3" onSubmit={event => void submit(event, "enquiries", enquiry)}>
               <div className="field"><label htmlFor={`stage-${enquiry.id}`}>Stage</label><select id={`stage-${enquiry.id}`} name="stage" defaultValue={enquiry.stage}>
                 {stages.map(stage => <option key={stage} value={stage}>{stage[0].toUpperCase() + stage.slice(1)}</option>)}

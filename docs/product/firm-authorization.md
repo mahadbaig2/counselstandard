@@ -37,3 +37,11 @@ For an isolated preview, apply the migrations and set FIRM_WORKSPACES_ENABLED=tr
 Firm owners can issue two-day invitation links for intake staff and viewers. A link is shown once and must be shared by the owner. Acceptance requires a verified Neon account with the invited email. Intake staff can manage contacts and enquiries. Viewers can read them. Owners can revoke outstanding links or remove a member, which also revokes outstanding links for the accepted email. The audit log records issuance, acceptance and revocation without storing the invitation token.
 
 Staff can convert a qualified enquiry into a matter after choosing an active same-firm assignee and entering a firm-unique reference. The original enquiry remains linked. The matter starts in pending review and staff can mark it open, then closed. These statuses track work and carry no conflict clearance or engagement decision. Evidence references are plain text until document access is implemented.
+
+## Website intake preview
+
+An owner enables Website intake, enters the consent text, and copies the server token. Store the token in the website backend. The website backend sends POST /api/workspaces/{firm_id}/website-intake/submissions to the Render API with X-Intake-Token and a JSON body containing submission_id, full_name, email, original_request, source_url, consent_version, and consent set to true after the visitor opts in. Leave website empty as a bot trap. Use a stable submission ID for retries. Update the website consent and token together when rotating. The endpoint accepts up to 100 new records each UTC day per firm in the preview.
+
+An accepted submission creates a contact and an enquiry in one transaction. Staff see a new-website-submissions alert and can inspect the provenance and accepted consent from the enquiry. The saved source leaves out URL credentials, query text, and fragments. Each submission receives its own contact for review.
+
+The firm overview counts new enquiries, new website enquiries, matters awaiting review, and open matters from saved records. It displays when the counts were generated and can refresh them on demand.

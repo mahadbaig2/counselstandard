@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import Column, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, JSON, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, JSON, String, Text, UniqueConstraint
 
 from apps.api.db.models import utcnow
 from apps.api.db.session import Base
@@ -25,6 +25,7 @@ class WorkspaceEnquiry(Base):
     __table_args__ = (
         ForeignKeyConstraint(["organization_id", "contact_id"], ["workspace_contacts.organization_id", "workspace_contacts.id"]),
         UniqueConstraint("organization_id", "request_key"),
+        UniqueConstraint("organization_id", "website_submission_id"),
         UniqueConstraint("organization_id", "id"),
         Index("ix_workspace_enquiries_firm_created", "organization_id", "created_at"),
     )
@@ -34,6 +35,9 @@ class WorkspaceEnquiry(Base):
     contact_id = Column(String(36), nullable=False)
     original_request = Column(Text, nullable=False)
     source_channel = Column(String(50), nullable=False, default="staff_entry")
+    website_submission_id = Column(String(100))
+    website_source_url = Column(String(2048))
+    website_consent_text = Column(Text)
     stage = Column(String(40), nullable=False, default="new")
     next_action = Column(String(255))
     version = Column(Integer, nullable=False, default=1)
@@ -86,3 +90,13 @@ class WorkspaceMatter(Base):
     evidence_reference = Column(String(255))
     status = Column(String(40), nullable=False, default="pending_review")
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WorkspaceWebsiteIntake(Base):
+    __tablename__ = "workspace_website_intake"
+
+    organization_id = Column(String(64), ForeignKey("organizations.id"), primary_key=True)
+    token_digest = Column(String(64), nullable=False)
+    consent_text = Column(Text, nullable=False)
+    version = Column(Integer, nullable=False)
+    enabled = Column(Boolean, nullable=False)

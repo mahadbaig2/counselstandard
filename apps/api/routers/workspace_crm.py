@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
-from sqlalchemy import or_, select, text, update
+from sqlalchemy import func, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.core.workspace_identity import WorkspaceIdentity, workspace_identity
@@ -47,6 +47,9 @@ class EnquiryResult(EnquiryInput):
     stage: Stage
     version: int
     source_channel: str
+    website_submission_id: str | None
+    website_source_url: str | None
+    website_consent_text: str | None
     created_at: datetime
 
     @field_validator("created_at")
@@ -63,6 +66,10 @@ class EnquiryUpdate(BaseModel):
 
 async def scope(session, identity, organization_id, permission, *, write=False):
     await active_firm(session, identity, organization_id, permission, for_update=write)
+    await set_firm_scope(session, organization_id)
+
+
+async def set_firm_scope(session, organization_id):
     if session.bind.dialect.name == "postgresql":
         await session.execute(
             text("SELECT set_config('counsel.organization_id', :firm, true)"),
@@ -267,3 +274,27 @@ async def change_matter_status(
     audit(session, organization_id, identity, matter.id, "matter.status_updated", {"from": expected, "to": data.status})
     await session.commit()
     return matter
+
+@router.get("/overview")
+async def firm_overview(organization_id: str, session: Session, identity: Identity):
+    await scope(session, identity, organization_id, "firm:enquiries:read")
+    enquiries = await session.execute(select(
+        WorkspaceEnquiry.stage, WorkspaceEnquiry.source_channel, func.count(),
+    ).where(WorkspaceEnquiry.organization_id == organization_id).group_by(
+        WorkspaceEnquiry.stage, WorkspaceEnquiry.source_channel,
+    ))
+    stages = {stage: 0 for stage in ("new", "contacted", "qualified", "closed")}
+    new_website_enquiries = 0
+    for stage, source, count in enquiries:
+        stages[stage] += count
+        if stage == "new" and source == "website":
+            new_website_enquiries += count
+    matter_counts = await session.execute(select(
+        WorkspaceMatter.status, func.count(),
+    ).where(WorkspaceMatter.organization_id == organization_id).group_by(WorkspaceMatter.status))
+    return {
+        "enquiries_by_stage": stages,
+        "new_website_enquiries": new_website_enquiries,
+        "matters_by_status": dict(matter_counts.all()),
+        "generated_at": datetime.now(timezone.utc),
+    }

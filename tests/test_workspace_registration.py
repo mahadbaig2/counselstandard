@@ -134,3 +134,58 @@ def test_workspace_invitations_bind_to_verified_email_and_revoke_access(monkeypa
         pending = client.post(root + "/invitations", headers=owner, json=payload).json()
         assert client.patch(root + "/invitations/" + pending["id"] + "/revoke", headers=owner).status_code == 200
         assert client.post(accept, headers=viewer, json={"token": pending["token"]}).status_code == 404
+
+
+def test_website_intake_routes_to_one_firm_and_rejects_token_replay_after_rotation(monkeypatch):
+    monkeypatch.setenv("FIRM_WORKSPACES_ENABLED", "true")
+    monkeypatch.setenv("NEON_WORKSPACE_AUTH_URL", "https://auth.fake.neon.tech/website/auth")
+
+    async def neon_session(url, cookie):
+        name = cookie.split("=", 1)[1]
+        return {"user": {"id": name, "name": name, "emailVerified": True}}
+
+    monkeypatch.setattr(workspace_identity, "neon_session", neon_session)
+
+    def auth(name):
+        return {"Authorization": "NeonWorkspaceSession", "Cookie": "__Secure-neon-auth.session_token=" + name}
+
+    owner, other = auth("website-owner"), auth("website-other")
+    with TestClient(app) as client:
+        roots = ["/api/workspaces/" + client.post("/api/workspaces", headers=headers, json=TEST_FIRM).json()["organization_id"]
+                 for headers in (owner, other)]
+        root, other_root = roots
+        settings = root + "/website-intake"
+        config = {"consent_text": "I agree to send this fictional example.", "expected_version": 0}
+        assert client.post(settings + "/rotate", headers=other, json=config).status_code == 404
+        rotated = client.post(settings + "/rotate", headers=owner, json=config)
+        assert rotated.status_code == 200, rotated.text
+        token = {"X-Intake-Token": rotated.json()["token"]}
+        assert "token" not in client.get(settings, headers=owner).json()
+        submission = {
+            "submission_id": "fictional-001", "full_name": "Fictional Visitor", "email": "client@example.test",
+            "original_request": "Fictional request for help", "source_url": "https://example.test/contact?tracking=remove",
+            "consent_version": 1, "consent": True,
+        }
+        assert client.post(other_root + "/website-intake/submissions", headers=token, json=submission).status_code == 404
+        assert client.post(settings + "/submissions", headers=token, json={**submission, "website": "bot"}).status_code == 422
+        accepted = client.post(settings + "/submissions", headers=token, json=submission)
+        assert accepted.status_code == 202, accepted.text
+        assert client.post(settings + "/submissions", headers=token, json=submission).json() == accepted.json()
+        assert client.post(settings + "/submissions", headers=token,
+                           json={**submission, "original_request": "changed"}).status_code == 409
+        enquiries = client.get(root + "/enquiries", headers=owner).json()
+        assert len(enquiries) == 1
+        assert enquiries[0]["website_source_url"] == "https://example.test/contact"
+        assert enquiries[0]["website_consent_text"] == config["consent_text"]
+        assert len(client.get(root + "/contacts", headers=owner).json()) == 1
+        assert client.get(other_root + "/enquiries", headers=other).json() == []
+        assert client.get(root + "/overview", headers=owner).json()["new_website_enquiries"] == 1
+        assert client.get(other_root + "/overview", headers=other).json()["new_website_enquiries"] == 0
+        assert client.get(root + "/overview", headers=other).status_code == 404
+        next_token = client.post(settings + "/rotate", headers=owner,
+                                 json={**config, "expected_version": 1}).json()["token"]
+        assert client.post(settings + "/submissions", headers=token, json=submission).status_code == 404
+        assert client.post(settings + "/submissions", headers={"X-Intake-Token": next_token},
+                           json={**submission, "submission_id": "fictional-002"}).status_code == 409
+        assert client.patch(settings + "/disable", headers=owner).json()["enabled"] is False
+        assert client.post(settings + "/submissions", headers={"X-Intake-Token": next_token}, json=submission).status_code == 404
