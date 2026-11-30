@@ -110,7 +110,12 @@ async def accept(data: InvitationSecret, session: Session, identity: Identity):
     await ensure_workspace_user(session, identity)
     membership = await session.get(FirmMembership, (identity.user_id, firm.id))
     if membership is None:
-        session.add(FirmMembership(user_id=identity.user_id, organization_id=firm.id, role_id=row.role_id))
+        session.add(FirmMembership(
+            user_id=identity.user_id, organization_id=firm.id, role_id=row.role_id,
+            notification_email=identity.email,
+        ))
+    elif identity.email and not membership.notification_email:
+        membership.notification_email = identity.email
 
     if session.bind.dialect.name == "postgresql":
         await session.execute(text("SELECT set_config('counsel.organization_id', :firm, true)"), {"firm": firm.id})

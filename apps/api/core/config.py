@@ -126,6 +126,12 @@ class Settings(BaseModel):
     sharepoint_pilot_drive_id: Optional[str] = None
     sharepoint_pilot_parent_item_id: Optional[str] = None
 
+    provider_encryption_key: Optional[str] = None
+    workspace_worker_enabled: bool = False
+    email_api_url: Optional[str] = None
+    email_api_key: Optional[str] = None
+    email_from: Optional[str] = None
+
     @model_validator(mode="after")
     def validate_security_and_environment(self) -> "Settings":
         if any(not value.isascii() or not value.isdigit() or not 8 <= len(value) <= 15
@@ -331,4 +337,9 @@ def load_settings(env_override: Optional[dict] = None) -> Settings:
         sharepoint_pilot_parent_path=env.get("SHAREPOINT_PILOT_PARENT_PATH"),
         sharepoint_pilot_drive_id=env.get("SHAREPOINT_PILOT_DRIVE_ID"),
         sharepoint_pilot_parent_item_id=env.get("SHAREPOINT_PILOT_PARENT_ITEM_ID"),
+        provider_encryption_key=env.get("PROVIDER_ENCRYPTION_KEY"),
+        workspace_worker_enabled=env.get("WORKSPACE_WORKER_ENABLED", "false").lower() == "true",
+        email_api_url=env.get("EMAIL_API_URL"),
+        email_api_key=env.get("EMAIL_API_KEY"),
+        email_from=env.get("EMAIL_FROM"),
     )

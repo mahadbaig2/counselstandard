@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FirmKnowledge } from "./firm-knowledge";
 import { FirmCrm } from "./firm-crm";
+import { FirmOperations } from "./firm-operations";
 import { FirmSettingsPanel } from "./firm-settings";
 import { FirmTeam } from "./firm-team";
 import { FirmWebsiteIntake } from "./firm-website-intake";
@@ -48,6 +49,7 @@ export function FirmWorkspace({ firmId }: { firmId: string }) {
     {firm && <FirmCrm key={firmId} firmId={firmId} />}
     {firm && <FirmKnowledge key={firmId} firmId={firmId} />}
     {firm && <FirmSettingsPanel key={`settings-${firmId}`} firmId={firmId} onFirmUpdated={setFirm} />}
+    {firm && <FirmOperations key={`ops-${firmId}`} firmId={firmId} />}
     {firm && <FirmTeam key={firmId} firmId={firmId} />}
     {firm && <FirmWebsiteIntake key={firmId} firmId={firmId} />}
   </main>;

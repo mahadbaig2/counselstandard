@@ -9,7 +9,8 @@ This log records verified code paths, automated test runs, and pending external/
 | Baseline | Pre-execution baseline | 2026-11-30 | 210 passed | — | `38f0549` | Initial firm-scoped workspace preview |
 | M1 | Roles, suspension, firm settings, services, versioned templates | 2026-11-30 | 212 passed | `lint`, `typecheck`, `build` passed | `4baaa87` | Mocked Neon Auth session; local SQLite |
 | M2 | Organisations, contact normalization/duplicates/merges, enquiry lifecycle/timeline, matter evidence | 2026-11-30 | 214 passed | `lint`, `typecheck`, `build` passed | `a25d417` | Mocked Neon Auth session; local SQLite |
-| M3 | Firm JSON export, supervised CSV dry-run/commit import, workspace closure requests | 2026-11-30 | 215 passed | `lint`, `typecheck`, `build` passed | Pending commit | Mocked Neon Auth session; local SQLite |
+| M3 | Firm JSON export, supervised CSV dry-run/commit import, workspace closure requests | 2026-11-30 | 215 passed | `lint`, `typecheck`, `build` passed | `fc057ee` | Mocked Neon Auth session; local SQLite |
+| M4 | Durable jobs, Fernet credential encryption, connection/grant blocking, intake failure alerts, email notifications | 2026-11-30 | 218 passed | `lint`, `typecheck`, `build` passed | Pending commit | Mocked email provider; local SQLite |
 
 ## Requirement Evidence Matrix
 
@@ -21,3 +22,5 @@ This log records verified code paths, automated test runs, and pending external/
 | CRM-01 (Contacts, organisations, normalization, consent, duplicate/merge review) | Implemented | `tests/test_workspace_crm_completion.py`, `tests/test_workspace_registration.py` | Pending staging | — |
 | CRM-02/03/04 (Enquiry fields/transitions/timeline, queues, matter handoff & evidence) | Implemented | `tests/test_workspace_crm_completion.py`, `tests/test_workspace_registration.py` | Pending staging | WhatsApp enquiry creation added in M5 |
 | ORG-04 / TEN-06 (Firm export, supervised CSV import, closure request, audit) | Implemented | `tests/test_workspace_data_ops.py` | Pending staging | Closure records request without auto-delete |
+| REL-01 / TEN-04 (Durable jobs, backoff, DLQ/replay, Fernet credential encryption) | Implemented | `tests/test_workspace_jobs.py` | Pending staging | Worker runs per-firm with RLS scope |
+| WEB-02 (Website intake failure alerts, opt-in email notifications) | Implemented | `tests/test_workspace_jobs.py`, `tests/test_workspace_registration.py` | Pending staging | Email delivery mocked (`send_email`) |

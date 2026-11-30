@@ -1,4 +1,4 @@
-"""Durable website and assignment alerts scoped to active firm staff."""
+"""Durable website, assignment, and intake failure alerts scoped to active firm staff."""
 
 from datetime import timezone
 from typing import Annotated
@@ -17,24 +17,29 @@ router = APIRouter(prefix="/api/workspaces/{organization_id}/alerts", tags=["fir
 def visible_alerts(organization_id, user_id):
     return (
         WorkspaceAlert.organization_id == organization_id,
-        or_(WorkspaceAlert.recipient_id.is_(None), and_(
-            WorkspaceAlert.recipient_id == user_id,
-            WorkspaceEnquiry.assigned_user_id == user_id,
-            WorkspaceEnquiry.stage != "closed",
-        )),
+        or_(
+            WorkspaceAlert.recipient_id.is_(None),
+            and_(
+                WorkspaceAlert.recipient_id == user_id,
+                WorkspaceEnquiry.assigned_user_id == user_id,
+                WorkspaceEnquiry.stage != "closed",
+            ),
+        ),
     )
 
 
 def joined_enquiry():
-    return and_(WorkspaceEnquiry.organization_id == WorkspaceAlert.organization_id,
-                WorkspaceEnquiry.id == WorkspaceAlert.enquiry_id)
+    return and_(
+        WorkspaceEnquiry.organization_id == WorkspaceAlert.organization_id,
+        WorkspaceEnquiry.id == WorkspaceAlert.enquiry_id,
+    )
 
 
 @router.get("")
 async def alerts(organization_id: str, session: Session, identity: Identity,
                  offset: Annotated[int, Query(ge=0)] = 0):
     await scope(session, identity, organization_id, "firm:enquiries:write")
-    rows = await session.scalars(select(WorkspaceAlert).join(
+    rows = await session.scalars(select(WorkspaceAlert).outerjoin(
         WorkspaceEnquiry, joined_enquiry(),
     ).outerjoin(WorkspaceAlertReceipt, and_(
         WorkspaceAlertReceipt.organization_id == WorkspaceAlert.organization_id,
@@ -43,7 +48,10 @@ async def alerts(organization_id: str, session: Session, identity: Identity,
     )).where(*visible_alerts(organization_id, identity.user_id), WorkspaceAlertReceipt.user_id.is_(None))
         .order_by(WorkspaceAlert.created_at.desc(), WorkspaceAlert.id).offset(offset).limit(50))
     return [{
-        "id": alert.id, "kind": alert.kind, "enquiry_id": alert.enquiry_id,
+        "id": alert.id,
+        "kind": alert.kind,
+        "enquiry_id": alert.enquiry_id,
+        "detail": alert.detail,
         "created_at": alert.created_at.replace(tzinfo=timezone.utc) if alert.created_at.tzinfo is None else alert.created_at,
     } for alert in rows]
 
@@ -51,7 +59,7 @@ async def alerts(organization_id: str, session: Session, identity: Identity,
 @router.patch("/{alert_id}/read")
 async def mark_read(organization_id: str, alert_id: str, session: Session, identity: Identity):
     await scope(session, identity, organization_id, "firm:enquiries:write", write=True)
-    visible = await session.scalar(select(WorkspaceAlert.id).join(WorkspaceEnquiry, joined_enquiry()).where(
+    visible = await session.scalar(select(WorkspaceAlert.id).outerjoin(WorkspaceEnquiry, joined_enquiry()).where(
         *visible_alerts(organization_id, identity.user_id), WorkspaceAlert.id == alert_id,
     ))
     if visible is None:

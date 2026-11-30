@@ -4,14 +4,15 @@ import hashlib
 import os
 import secrets
 from datetime import datetime, timezone
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Header, HTTPException
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, StringConstraints
+from fastapi import APIRouter, Body, Header, HTTPException
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, StringConstraints, ValidationError
 from sqlalchemy import func, select
 
-from apps.api.db.models import Organization
+from apps.api.db.models import FirmMembership, Organization
 from apps.api.db.workspace_crm import WorkspaceAlert, WorkspaceContact, WorkspaceEnquiry, WorkspaceWebsiteIntake
+from apps.api.modules.workspace_jobs import enqueue
 from apps.api.routers.workspace_crm import Identity, Session, ShortText, active_assignee, normalize_email, scope, set_firm_scope
 
 router = APIRouter(prefix="/api/workspaces/{organization_id}/website-intake", tags=["website intake"])
@@ -81,10 +82,24 @@ async def disable(organization_id: str, session: Session, identity: Identity):
     return config
 
 
+async def _record_intake_failure(session: Session, organization_id: str, submission_id: str | None, reason: str) -> None:
+    safe_id = "".join(ch for ch in (submission_id or "unknown") if ch.isalnum() or ch in ("_", "-"))[:100] or "unknown"
+    session.add(WorkspaceAlert(
+        organization_id=organization_id,
+        enquiry_id=None,
+        recipient_id=None,
+        kind="intake_failed",
+        detail=f"Submission {safe_id}: {reason}"[:500],
+    ))
+    await session.commit()
+
+
 @router.post("/submissions", status_code=202)
 async def submit(
-    organization_id: str, data: Submission, session: Session,
+    organization_id: str,
+    session: Session,
     token: Annotated[str, Header(alias="X-Intake-Token", pattern=r"^[A-Za-z0-9_-]{43}$")],
+    raw_body: dict[str, Any] = Body(...),
 ):
     if os.environ.get("FIRM_WORKSPACES_ENABLED") != "true":
         raise HTTPException(404, "Website intake is unavailable.")
@@ -100,6 +115,14 @@ async def submit(
     if firm is None or config is None or not config.enabled or not secrets.compare_digest(config.token_digest, digest):
         raise HTTPException(404, "Website intake is unavailable.")
 
+    raw_submission_id = raw_body.get("submission_id") if isinstance(raw_body.get("submission_id"), str) else None
+    try:
+        data = Submission.model_validate(raw_body)
+    except ValidationError as exc:
+        if not raw_body.get("website"):
+            await _record_intake_failure(session, organization_id, raw_submission_id, "invalid submission payload")
+        raise HTTPException(422, exc.errors()) from None
+
     # Query strings and userinfo can contain credentials and tracking identifiers.
     source_url = str(data.source_url.build(scheme=data.source_url.scheme, host=data.source_url.host,
                                           port=data.source_url.port, path=(data.source_url.path or "/").lstrip("/")))
@@ -113,6 +136,7 @@ async def submit(
         return {"submission_id": data.submission_id}
 
     if data.consent_version != config.version:
+        await _record_intake_failure(session, organization_id, data.submission_id, "stale consent version")
         raise HTTPException(409, "Refresh the form consent before submitting.")
     today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
     total = await session.scalar(select(func.count()).select_from(WorkspaceEnquiry).where(
@@ -120,6 +144,7 @@ async def submit(
         WorkspaceEnquiry.created_at >= today,
     ))
     if total >= 100:
+        await _record_intake_failure(session, organization_id, data.submission_id, "daily submission cap reached")
         raise HTTPException(429, "The daily submission limit has been reached.")
     contact = WorkspaceContact(
         organization_id=organization_id, full_name=data.full_name, email=data.email,
@@ -141,5 +166,26 @@ async def submit(
     await session.flush()
     session.add(WorkspaceAlert(organization_id=organization_id, enquiry_id=enquiry.id,
                                recipient_id=assignee, kind="website_received"))
+
+    opted_in_members = (await session.scalars(select(FirmMembership).where(
+        FirmMembership.organization_id == organization_id,
+        FirmMembership.email_notifications.is_(True),
+        FirmMembership.notification_email.is_not(None),
+    ))).all()
+    for member in opted_in_members:
+        if assignee and member.user_id != assignee:
+            continue
+        await enqueue(
+            session,
+            organization_id,
+            "email.notify",
+            {
+                "to_email": member.notification_email,
+                "subject": "New website enquiry received",
+                "text_body": f"A new website enquiry ({enquiry.id}) is ready for review in your firm workspace.",
+            },
+            idempotency_key=f"email:website:{enquiry.id}:{member.user_id}",
+        )
+
     await session.commit()
     return {"submission_id": data.submission_id}

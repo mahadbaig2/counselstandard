@@ -67,6 +67,15 @@ async def init_db(fixtures_path: str = "fixtures/demo_fictional_records.json", s
             matter_columns = {row[1] for row in await conn.exec_driver_sql("PRAGMA table_info(workspace_matters)")}
             if matter_columns and "handoff_note" not in matter_columns:
                 await conn.exec_driver_sql("ALTER TABLE workspace_matters ADD COLUMN handoff_note text")
+            membership_columns = {row[1] for row in await conn.exec_driver_sql("PRAGMA table_info(firm_memberships)")}
+            if membership_columns:
+                if "email_notifications" not in membership_columns:
+                    await conn.exec_driver_sql("ALTER TABLE firm_memberships ADD COLUMN email_notifications boolean NOT NULL DEFAULT 0")
+                if "notification_email" not in membership_columns:
+                    await conn.exec_driver_sql("ALTER TABLE firm_memberships ADD COLUMN notification_email varchar(255)")
+            alert_columns = {row[1] for row in await conn.exec_driver_sql("PRAGMA table_info(workspace_alerts)")}
+            if alert_columns and "detail" not in alert_columns:
+                await conn.exec_driver_sql("ALTER TABLE workspace_alerts ADD COLUMN detail varchar(500)")
 
     if not (settings.seed_fixtures if seed is None else seed):
         return

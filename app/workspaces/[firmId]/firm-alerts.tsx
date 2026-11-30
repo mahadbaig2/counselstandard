@@ -3,7 +3,19 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "../../components/ui";
 
-type Alert = { id: string; kind: "website_received" | "enquiry_assigned"; enquiry_id: string; created_at: string };
+type Alert = {
+  id: string;
+  kind: "website_received" | "enquiry_assigned" | "intake_failed";
+  enquiry_id: string | null;
+  detail: string | null;
+  created_at: string;
+};
+
+const ALERT_LABELS: Record<Alert["kind"], string> = {
+  website_received: "New website enquiry",
+  enquiry_assigned: "Enquiry assigned to you",
+  intake_failed: "Website intake failed",
+};
 
 export function FirmAlerts({ firmId, openEnquiry }: { firmId: string; openEnquiry: (id: string) => void }) {
   const base = "/api/firm-workspaces/" + encodeURIComponent(firmId) + "/alerts";
@@ -56,11 +68,12 @@ export function FirmAlerts({ firmId, openEnquiry }: { firmId: string; openEnquir
     {!error && alerts.length === 0 && <p>No unread notifications.</p>}
     {alerts.length > 0 && <ul className="divide-y">{alerts.map(alert => <li key={alert.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
       <div>
-        <p className="font-semibold">{alert.kind === "website_received" ? "New website enquiry" : "Enquiry assigned to you"}</p>
+        <p className="font-semibold">{ALERT_LABELS[alert.kind] ?? alert.kind}</p>
+        {alert.detail && <p className="text-sm text-slate-700">{alert.detail}</p>}
         <time className="text-sm" dateTime={alert.created_at}>{new Date(alert.created_at).toLocaleString()}</time>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" onClick={() => openEnquiry(alert.enquiry_id)}>View enquiry</Button>
+        {alert.enquiry_id && <Button type="button" onClick={() => openEnquiry(alert.enquiry_id!)}>View enquiry</Button>}
         <Button type="button" disabled={Boolean(marking)} onClick={() => void acknowledge(alert.id)}>Mark as read</Button>
       </div>
     </li>)}</ul>}

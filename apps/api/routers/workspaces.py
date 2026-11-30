@@ -189,7 +189,10 @@ async def register_workspace(
     session.add(firm)
     await session.flush()
     session.add_all([
-        FirmMembership(user_id=identity.user_id, organization_id=firm.id, role_id=OWNER_ROLE),
+        FirmMembership(
+            user_id=identity.user_id, organization_id=firm.id, role_id=OWNER_ROLE,
+            notification_email=identity.email,
+        ),
         FirmRegistration(user_id=identity.user_id, organization_id=firm.id,
                          acknowledgement_version=payload.preview_acknowledgement),
         FirmSettingsAudit(organization_id=firm.id, actor_id=identity.user_id, before_state={},

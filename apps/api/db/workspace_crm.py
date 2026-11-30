@@ -228,9 +228,10 @@ class WorkspaceAlert(Base):
 
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     organization_id = Column(String(64), nullable=False)
-    enquiry_id = Column(String(36), nullable=False)
+    enquiry_id = Column(String(36), nullable=True)
     recipient_id = Column(String(64), ForeignKey("users.id"))
     kind = Column(String(40), nullable=False)
+    detail = Column(String(500))
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
 
 
@@ -331,3 +332,90 @@ class WorkspaceClosureRequest(Base):
     reason = Column(Text)
     status = Column(String(20), nullable=False, default="requested")
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WorkspaceProviderConnection(Base):
+    __tablename__ = "workspace_provider_connections"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "id"),
+        UniqueConstraint("organization_id", "provider", "external_account_id"),
+    )
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False)
+    provider = Column(String(40), nullable=False)
+    status = Column(String(30), nullable=False, default="not_started")
+    external_account_id = Column(String(255))
+    encrypted_credentials = deferred(Column(LargeBinary))
+    scopes = Column(JSON, nullable=False, default=list)
+    expires_at = Column(DateTime(timezone=True))
+    last_verified_at = Column(DateTime(timezone=True))
+    last_error = Column(Text)
+    version = Column(Integer, nullable=False, default=1)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WorkspaceResourceGrant(Base):
+    __tablename__ = "workspace_resource_grants"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "id"),
+        UniqueConstraint("organization_id", "connection_id", "resource_type", "external_id"),
+        ForeignKeyConstraint(
+            ["organization_id", "connection_id"],
+            ["workspace_provider_connections.organization_id", "workspace_provider_connections.id"],
+        ),
+    )
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), nullable=False)
+    connection_id = Column(String(36), nullable=False)
+    resource_type = Column(String(40), nullable=False)
+    external_id = Column(String(255), nullable=False)
+    display_name = Column(String(255), nullable=False)
+    capabilities = Column(JSON, nullable=False, default=list)
+    revoked_at = Column(DateTime(timezone=True))
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WorkspaceProviderEvent(Base):
+    __tablename__ = "workspace_provider_events"
+    __table_args__ = (UniqueConstraint("provider", "event_key"),)
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False)
+    provider = Column(String(40), nullable=False)
+    event_key = Column(String(255), nullable=False)
+    payload = Column(JSON, nullable=False)
+    state = Column(String(20), nullable=False, default="received")
+    received_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WorkspaceJob(Base):
+    __tablename__ = "workspace_jobs"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "idempotency_key"),
+        ForeignKeyConstraint(
+            ["organization_id", "connection_id"],
+            ["workspace_provider_connections.organization_id", "workspace_provider_connections.id"],
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "grant_id"],
+            ["workspace_resource_grants.organization_id", "workspace_resource_grants.id"],
+        ),
+        Index("ix_workspace_jobs_org_state", "organization_id", "state", "next_attempt_at"),
+    )
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False)
+    kind = Column(String(60), nullable=False)
+    payload = Column(JSON, nullable=False)
+    idempotency_key = Column(String(255), nullable=False)
+    state = Column(String(20), nullable=False, default="pending")
+    attempts = Column(Integer, nullable=False, default=0)
+    max_attempts = Column(Integer, nullable=False, default=5)
+    next_attempt_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+    last_error = Column(Text)
+    connection_id = Column(String(36))
+    grant_id = Column(String(36))
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)

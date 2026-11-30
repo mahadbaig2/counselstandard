@@ -32,6 +32,7 @@ from apps.api.routers.workspace_config import router as workspace_config_router
 from apps.api.routers.workspace_documents import router as workspace_documents_router
 from apps.api.routers.workspace_followup import router as workspace_followup_router
 from apps.api.routers.workspace_knowledge import router as workspace_knowledge_router
+from apps.api.routers.workspace_operations import router as workspace_operations_router
 from apps.api.routers.workspace_website import router as workspace_website_router
 from apps.api.db.session import engine
 from apps.mcp.server import router as mcp_router
@@ -99,7 +100,15 @@ async def lifespan(app: FastAPI):
     await init_db()
     await bootstrap_bindings()
     if os.environ.get("FIRM_WORKSPACES_ENABLED") == "true":
-        yield
+        from apps.api.modules.workspace_jobs import workspace_worker
+        worker_task = asyncio.create_task(workspace_worker()) if settings.workspace_worker_enabled else None
+        try:
+            yield
+        finally:
+            if worker_task is not None:
+                worker_task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await worker_task
         return
     workers = ([asyncio.create_task(provider_worker()), asyncio.create_task(provider_worker(True)),
                 asyncio.create_task(reconciliation_worker()),
@@ -147,6 +156,7 @@ app.include_router(workspace_website_router)
 app.include_router(workspace_knowledge_router)
 app.include_router(workspace_documents_router)
 app.include_router(workspace_alerts_router)
+app.include_router(workspace_operations_router)
 app.include_router(workspace_ai_router)
 app.include_router(workspace_followup_router)
 app.include_router(mcp_router)

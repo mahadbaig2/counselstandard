@@ -73,6 +73,8 @@ class FirmMembership(Base):
     user_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     organization_id = Column(String(64), ForeignKey("organizations.id", ondelete="CASCADE"), primary_key=True, index=True)
     role_id = Column(String(64), ForeignKey("roles.id"), nullable=False)
+    email_notifications = Column(Boolean, nullable=False, default=False, server_default="false")
+    notification_email = Column(String(255), nullable=True)
 
 
 class FirmRegistration(Base):
