@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, field_validator
 from sqlalchemy import func, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -51,10 +51,14 @@ class EnquiryResult(EnquiryInput):
     website_source_url: str | None
     website_consent_text: str | None
     created_at: datetime
+    assigned_user_id: str | None
+    due_at: datetime | None
 
-    @field_validator("created_at")
+    @field_validator("created_at", "due_at")
     @classmethod
     def normalize_created_at(cls, value):
+        if value is None:
+            return None
         return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
 
 
@@ -62,6 +66,8 @@ class EnquiryUpdate(BaseModel):
     stage: Stage
     next_action: ShortText | None = None
     version: int = Field(ge=1)
+    assigned_user_id: Annotated[str, StringConstraints(min_length=1, max_length=64)] | None = None
+    due_at: AwareDatetime | None = None
 
 
 async def scope(session, identity, organization_id, permission, *, write=False):
@@ -115,11 +121,20 @@ async def create_contact(organization_id: str, data: ContactInput, session: Sess
 
 
 @router.get("/enquiries", response_model=list[EnquiryResult])
-async def enquiries(organization_id: str, session: Session, identity: Identity, offset: int = Query(0, ge=0)):
+async def enquiries(organization_id: str, session: Session, identity: Identity, offset: int = Query(0, ge=0),
+                    queue: Literal["all", "mine", "unassigned", "overdue"] = "all"):
     await scope(session, identity, organization_id, "firm:enquiries:read")
-    return (await session.scalars(select(WorkspaceEnquiry).where(
-        WorkspaceEnquiry.organization_id == organization_id,
-    ).order_by(WorkspaceEnquiry.created_at.desc(), WorkspaceEnquiry.id).offset(offset).limit(50))).all()
+    statement = select(WorkspaceEnquiry).where(WorkspaceEnquiry.organization_id == organization_id)
+    if queue != "all":
+        criteria = {
+            "mine": WorkspaceEnquiry.assigned_user_id == identity.user_id,
+            "unassigned": WorkspaceEnquiry.assigned_user_id.is_(None),
+            "overdue": WorkspaceEnquiry.due_at < datetime.now(timezone.utc),
+        }
+        statement = statement.where(WorkspaceEnquiry.stage != "closed", criteria[queue])
+    return (await session.scalars(statement.order_by(
+        WorkspaceEnquiry.created_at.desc(), WorkspaceEnquiry.id,
+    ).offset(offset).limit(50))).all()
 
 
 @router.post("/enquiries", response_model=EnquiryResult, status_code=201)
@@ -161,8 +176,12 @@ async def update_enquiry(
     before = await session.scalar(select(WorkspaceEnquiry).where(*predicate))
     if before is None:
         raise HTTPException(404, "Enquiry not found.")
-    old = {"stage": before.stage, "next_action": before.next_action, "version": before.version}
-    changes = data.model_dump(exclude={"version"})
+    changes = data.model_dump(exclude={"version"}, exclude_unset=True)
+    if data.assigned_user_id and not await active_assignee(session, organization_id, data.assigned_user_id):
+        raise HTTPException(422, "Choose an active firm member who can manage enquiries.")
+    if data.due_at:
+        changes["due_at"] = data.due_at.astimezone(timezone.utc)
+    old = EnquiryResult.model_validate(before).model_dump(mode="json", include=set(changes) | {"version"})
     result = await session.execute(update(WorkspaceEnquiry).where(
         *predicate, WorkspaceEnquiry.version == data.version,
     ).values(**changes, version=data.version + 1).returning(WorkspaceEnquiry),
@@ -172,7 +191,8 @@ async def update_enquiry(
     if enquiry is None:
         raise HTTPException(409, "This enquiry changed. Reload before saving.")
     audit(session, organization_id, identity, enquiry.id, "enquiry.updated", {
-        "before": old, "after": {**changes, "version": enquiry.version},
+        "before": old,
+        "after": EnquiryResult.model_validate(enquiry).model_dump(mode="json", include=set(changes) | {"version"}),
     })
     await session.commit()
     return enquiry
@@ -194,6 +214,13 @@ class MatterResult(BaseModel):
     reference: str
     evidence_reference: str | None
     status: Literal["pending_review", "open", "closed"]
+
+
+async def active_assignee(session, organization_id, user_id):
+    return await session.scalar(select(User.id).join(FirmMembership, FirmMembership.user_id == User.id).where(
+        FirmMembership.organization_id == organization_id, User.id == user_id, User.is_active.is_(True),
+        FirmMembership.role_id.in_((OWNER_ROLE, STAFF_ROLE)),
+    ))
 
 
 @router.get("/matter-assignees", response_model=list[dict[str, str]])
@@ -236,11 +263,7 @@ async def convert_enquiry(
         return existing
     if enquiry.version != data.enquiry_version or enquiry.stage != "qualified":
         raise HTTPException(409, "Refresh and qualify the enquiry before converting it.")
-    assignee = await session.scalar(select(User.id).join(FirmMembership, FirmMembership.user_id == User.id).where(
-        FirmMembership.organization_id == organization_id, User.id == data.responsible_user_id, User.is_active.is_(True),
-        FirmMembership.role_id.in_((OWNER_ROLE, STAFF_ROLE)),
-    ))
-    if assignee is None:
+    if not await active_assignee(session, organization_id, data.responsible_user_id):
         raise HTTPException(422, "Choose an active firm member who can manage enquiries.")
     if await session.scalar(select(WorkspaceMatter.id).where(
         WorkspaceMatter.organization_id == organization_id, WorkspaceMatter.reference == data.reference,
@@ -295,9 +318,18 @@ async def firm_overview(organization_id: str, session: Session, identity: Identi
     matter_counts = await session.execute(select(
         WorkspaceMatter.status, func.count(),
     ).where(WorkspaceMatter.organization_id == organization_id).group_by(WorkspaceMatter.status))
+    now = datetime.now(timezone.utc)
+    queue = (await session.execute(select(
+        func.count().filter(WorkspaceEnquiry.assigned_user_id.is_(None)),
+        func.count().filter(WorkspaceEnquiry.due_at < now),
+    ).where(
+        WorkspaceEnquiry.organization_id == organization_id, WorkspaceEnquiry.stage != "closed",
+    ))).one()
     return {
+        "unassigned_enquiries": queue[0],
+        "overdue_enquiries": queue[1],
         "enquiries_by_stage": stages,
         "new_website_enquiries": new_website_enquiries,
         "matters_by_status": dict(matter_counts.all()),
-        "generated_at": datetime.now(timezone.utc),
+        "generated_at": now,
     }

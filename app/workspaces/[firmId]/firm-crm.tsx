@@ -5,15 +5,25 @@ import { FirmDocuments } from "./firm-documents";
 import { Button } from "../../components/ui";
 
 type Contact = { id: string; full_name: string; email: string | null; phone: string | null };
-type Enquiry = { id: string; contact_id: string; original_request: string; next_action: string | null; stage: string; version: number; website_submission_id: string | null; website_source_url: string | null; website_consent_text: string | null };
+type Enquiry = { assigned_user_id: string | null; due_at: string | null; id: string; contact_id: string; original_request: string; next_action: string | null; stage: string; version: number; website_submission_id: string | null; website_source_url: string | null; website_consent_text: string | null };
 type Matter = { id: string; enquiry_id: string; reference: string; evidence_reference: string | null; status: string };
 type Overview = {
   enquiries_by_stage: Record<string, number>;
   new_website_enquiries: number;
+  unassigned_enquiries: number;
+  overdue_enquiries: number;
   matters_by_status: Record<string, number>;
   generated_at: string;
 };
 type Assignee = { id: string; name: string };
+const queues = { all: "All enquiries", mine: "Assigned to me", unassigned: "Unassigned", overdue: "Overdue" };
+
+function localDateTime(value: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
 const stages = ["new", "contacted", "qualified", "closed"];
 
 async function workspaceRequest<T>(url: string, init?: RequestInit): Promise<T> {
@@ -27,6 +37,7 @@ export function FirmCrm({ firmId }: { firmId: string }) {
   const base = `/api/firm-workspaces/${encodeURIComponent(firmId)}`;
   const [overview, setOverview] = useState<Overview | null>(null);
   const [contacts, setContacts] = useState<Contact[] | null>(null);
+  const [queue, setQueue] = useState<keyof typeof queues>("all");
   const [enquiries, setEnquiries] = useState<Enquiry[] | null>(null);
   const [matters, setMatters] = useState<Matter[]>([]);
   const [assignees, setAssignees] = useState<Assignee[]>([]);
@@ -45,7 +56,7 @@ export function FirmCrm({ firmId }: { firmId: string }) {
       .catch(() => { if (!controller.signal.aborted) setOverview(null); });
     Promise.all([
       workspaceRequest<Contact[]>(base + "/contacts", { signal: controller.signal }),
-      workspaceRequest<Enquiry[]>(base + "/enquiries", { signal: controller.signal }),
+      workspaceRequest<Enquiry[]>(base + "/enquiries?queue=" + queue, { signal: controller.signal }),
       workspaceRequest<string[]>(base + "/capabilities", { signal: controller.signal }),
       workspaceRequest<Matter[]>(base + "/matters", { signal: controller.signal }),
     ]).then(async ([contactRows, enquiryRows, permissions, matterRows]) => {
@@ -64,7 +75,7 @@ export function FirmCrm({ firmId }: { firmId: string }) {
       if (!controller.signal.aborted) setError(cause.message);
     });
     return () => controller.abort();
-  }, [base]);
+  }, [base, queue]);
 
   async function refreshOverview() {
     try {
@@ -79,7 +90,11 @@ export function FirmCrm({ firmId }: { firmId: string }) {
     const form = event.currentTarget;
     const data = Object.fromEntries(new FormData(form));
     if (data.next_action === "") delete data.next_action;
-    const body = JSON.stringify(item ? { ...data, version: item.version } : data);
+    const body = JSON.stringify(item ? {
+      ...data, version: item.version, next_action: data.next_action || null,
+      assigned_user_id: data.assigned_user_id || null,
+      due_at: data.due_at ? new Date(String(data.due_at)).toISOString() : null,
+    } : data);
     const headers = new Headers({ "Content-Type": "application/json" });
     if (section === "enquiries" && !item) {
       if (pendingEnquiry.current?.body !== body) pendingEnquiry.current = { body, key: crypto.randomUUID() };
@@ -98,6 +113,9 @@ export function FirmCrm({ firmId }: { firmId: string }) {
         setEnquiries(rows => item
           ? (rows ?? []).map(row => row.id === enquiry.id ? enquiry : row)
           : [enquiry, ...(rows ?? []).filter(row => row.id !== enquiry.id)]);
+        if (queue !== "all") {
+          setEnquiries(await workspaceRequest<Enquiry[]>(base + "/enquiries?queue=" + queue));
+        }
         if (!item) pendingEnquiry.current = null;
       }
       if (!item) form.reset();
@@ -166,6 +184,8 @@ export function FirmCrm({ firmId }: { firmId: string }) {
         <div><dt>New website enquiries</dt><dd>{overview.new_website_enquiries}</dd></div>
         <div><dt>Matters pending review</dt><dd>{overview.matters_by_status.pending_review ?? 0}</dd></div>
         <div><dt>Open matters</dt><dd>{overview.matters_by_status.open ?? 0}</dd></div>
+        <div><dt>Unassigned enquiries</dt><dd>{overview.unassigned_enquiries}</dd></div>
+        <div><dt>Overdue enquiries</dt><dd>{overview.overdue_enquiries}</dd></div>
       </dl>
       <p className="text-sm">Counts as of <time dateTime={overview.generated_at}>{new Date(overview.generated_at).toLocaleString()}</time></p>
     </section>}
@@ -201,6 +221,9 @@ export function FirmCrm({ firmId }: { firmId: string }) {
       </div>
       <section className="rounded-lg border border-slate-200 bg-white p-5">
         <h2 className="mb-4 text-lg font-semibold">Enquiries</h2>
+        <label className="field">Queue<select value={queue} disabled={busy} onChange={event => setQueue(event.target.value as keyof typeof queues)}>
+          {Object.entries(queues).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select></label>
         {enquiries.some(row => row.website_submission_id && row.stage === "new") &&
           <p role="status" className="mb-3">New website submissions awaiting review</p>}
         {enquiries.length === 0 ? <p>No enquiries yet.</p> : <ul className="divide-y">
@@ -220,8 +243,19 @@ export function FirmCrm({ firmId }: { firmId: string }) {
                 {stages.map(stage => <option key={stage} value={stage}>{stage[0].toUpperCase() + stage.slice(1)}</option>)}
               </select></div>
               <div className="field"><label htmlFor={`action-${enquiry.id}`}>Next action</label><input id={`action-${enquiry.id}`} name="next_action" defaultValue={enquiry.next_action ?? ""} maxLength={255} /></div>
+              <label className="field">Assigned to<select name="assigned_user_id" defaultValue={enquiry.assigned_user_id ?? ""}>
+                <option value="">Unassigned</option>
+                {assignees.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}
+                {enquiry.assigned_user_id && !assignees.some(member => member.id === enquiry.assigned_user_id) &&
+                  <option value={enquiry.assigned_user_id} disabled>Former team member</option>}
+              </select></label>
+              <label className="field">Due date and time<input type="datetime-local" name="due_at" defaultValue={localDateTime(enquiry.due_at)} /></label>
               <Button type="submit" disabled={busy}>Save enquiry</Button>
             </form> : <p className="capitalize">{enquiry.stage}{enquiry.next_action && <> · <span className="normal-case">{enquiry.next_action}</span></>}</p>}
+            {!canWriteEnquiries && <p>
+              {enquiry.assigned_user_id ? "Assigned" : "Unassigned"}
+              {enquiry.due_at && <> | Due <time dateTime={enquiry.due_at}>{new Date(enquiry.due_at).toLocaleString()}</time></>}
+            </p>}
             {canWriteEnquiries && enquiry.stage === "qualified" && !matters.some(matter => matter.enquiry_id === enquiry.id) && <details>
               <summary className="cursor-pointer font-medium">Convert to matter</summary>
               <form className="space-y-2 pt-2" onSubmit={event => void convert(event, enquiry)}>

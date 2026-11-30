@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select, text, update
 
 from apps.api.db.models import FirmMembership, Organization, User, utcnow
-from apps.api.db.workspace_crm import WorkspaceInvitation
+from apps.api.db.workspace_crm import WorkspaceEnquiry, WorkspaceInvitation
 from apps.api.routers.workspace_crm import Identity, Session, audit, scope
 from apps.api.routers.workspaces import OWNER_ROLE, active_firm, ensure_workspace_user
 
@@ -142,6 +142,10 @@ async def remove_member(organization_id: str, user_id: str, session: Session, id
         WorkspaceInvitation.accepted_at.is_(None),
         WorkspaceInvitation.revoked_at.is_(None),
     ).values(revoked_at=utcnow()))
+    await session.execute(update(WorkspaceEnquiry).where(
+        WorkspaceEnquiry.organization_id == organization_id, WorkspaceEnquiry.assigned_user_id == user_id,
+        WorkspaceEnquiry.stage != "closed",
+    ).values(assigned_user_id=None, version=WorkspaceEnquiry.version + 1))
     await session.delete(membership)
     audit(session, organization_id, identity, accepted_invitation.id, "membership.revoked", {"member_id": user_id})
     await session.commit()

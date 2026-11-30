@@ -42,6 +42,8 @@ class WorkspaceEnquiry(Base):
     website_consent_text = Column(Text)
     stage = Column(String(40), nullable=False, default="new")
     next_action = Column(String(255))
+    assigned_user_id = Column(String(64), ForeignKey("users.id"))
+    due_at = Column(DateTime(timezone=True))
     version = Column(Integer, nullable=False, default=1)
     request_key = Column(String(128), nullable=False)
     request_hash = Column(String(64), nullable=False)

@@ -225,6 +225,24 @@ def test_website_intake_routes_to_one_firm_and_rejects_token_replay_after_rotati
         assert client.get(root + "/overview", headers=owner).json()["new_website_enquiries"] == 1
         assert client.get(other_root + "/overview", headers=other).json()["new_website_enquiries"] == 0
         assert client.get(root + "/overview", headers=other).status_code == 404
+        enquiry = enquiries[0]
+        enquiry_path = root + "/enquiries/" + enquiry["id"]
+        assignee = client.get(root + "/matter-assignees", headers=owner).json()[0]["id"]
+        foreign_assignee = client.get(other_root + "/matter-assignees", headers=other).json()[0]["id"]
+        assignment = {"stage": "new", "version": enquiry["version"], "assigned_user_id": assignee,
+                      "due_at": "2000-01-01T12:00:00+05:00"}
+        assert client.patch(enquiry_path, headers=owner,
+                            json={**assignment, "assigned_user_id": foreign_assignee}).status_code == 422
+        assigned = client.patch(enquiry_path, headers=owner, json=assignment)
+        assert assigned.status_code == 200, assigned.text
+        assert assigned.json()["due_at"] == "2000-01-01T07:00:00Z"
+        assert client.patch(enquiry_path, headers=owner, json=assignment).status_code == 409
+        assert client.get(root + "/enquiries?queue=mine", headers=owner).json() == [assigned.json()]
+        assert client.get(root + "/enquiries?queue=overdue", headers=owner).json() == [assigned.json()]
+        assert client.get(root + "/enquiries?queue=unassigned", headers=owner).json() == []
+        overview = client.get(root + "/overview", headers=owner).json()
+        assert overview["unassigned_enquiries"] == 0 and overview["overdue_enquiries"] == 1
+
         next_token = client.post(settings + "/rotate", headers=owner,
                                  json={**config, "expected_version": 1}).json()["token"]
         assert client.post(settings + "/submissions", headers=token, json=submission).status_code == 404

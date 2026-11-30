@@ -53,3 +53,7 @@ Firm owners draft policies, service descriptions, and response templates with a 
 ## Document originals preview
 
 Firm staff can register fictional UTF-8 text files up to 256 KiB and optionally link them to an existing contact, enquiry, or matter in the same firm. Originals are stored with their SHA-256 hash and uploader; downloads return the exact bytes as attachments. Owners can restrict a file to owners. List and download requests both enforce that restriction. The API checks document access independently of the browser controls.
+
+## Enquiry queues
+
+Firm owners and intake staff can assign enquiries to active firm owners or intake staff and set deadlines. The queue offers Assigned to me, Unassigned, and Overdue filters for open work. The firm overview counts all open work, including enquiries beyond the first results page. Removing a staff membership unassigns their open enquiries and advances their versions so stale edits are rejected.
