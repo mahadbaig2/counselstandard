@@ -50,6 +50,7 @@ export default defineConfig({
       env: {
         API_BASE_URL: "http://127.0.0.1:8100",
         NEXT_DIST_DIR: ".next-ui-test",
+        NEXT_PUBLIC_LEGACY_PILOT_ENABLED: "true",
       },
       reuseExistingServer: false,
     },

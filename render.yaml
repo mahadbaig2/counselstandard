@@ -17,10 +17,20 @@ services:
         value: "false"
       - key: PROVIDER_SYNC_ENABLED
         value: "false"
+      - key: FIRM_WORKSPACES_ENABLED
+        value: "true"
+      - key: WORKSPACE_WORKER_ENABLED
+        value: "true"
+      - key: LEGACY_PILOT_ENABLED
+        value: "false"
       - key: APPLY_NEON_MIGRATIONS
         value: "true"
       - key: DATABASE_URL
         sync: false
+      - key: PROVIDER_ENCRYPTION_KEY
+        generateValue: true
+      - key: OPERATOR_API_TOKEN
+        generateValue: true
       - key: SECRET_KEY
         generateValue: true
       - key: MCP_AUTH_TOKEN

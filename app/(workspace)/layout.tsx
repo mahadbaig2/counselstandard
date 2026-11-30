@@ -1,24 +1,34 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { StaffGate } from "../components/staff-gate";
 import { Topbar } from "../components/layout/topbar";
 import { Sidebar } from "../components/layout/sidebar";
 import { AssistantPanel } from "../components/layout/assistant-panel";
+
+const legacyEnabled = process.env.NEXT_PUBLIC_LEGACY_PILOT_ENABLED === "true";
 
 export default function WorkspaceLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const router = useRouter();
   const [assistantOpen, setAssistantOpen] = useState(true);
 
   useEffect(() => {
+    if (!legacyEnabled) {
+      router.replace("/workspaces");
+      return;
+    }
     const saved = localStorage.getItem("counsel-assistant-panel-open");
     if (saved === "false") {
       setAssistantOpen(false);
     }
-  }, []);
+  }, [router]);
+
+  if (!legacyEnabled) return null;
 
   function toggleAssistant() {
     setAssistantOpen((prev) => {

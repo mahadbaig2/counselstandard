@@ -14,7 +14,8 @@ This log records verified code paths, automated test runs, and pending external/
 | M5 | Tenant-scoped WhatsApp onboarding, signed webhook routing, shared inbox, send policy, timeout reconcile, disconnect | 2026-11-30 | 219 passed | `lint`, `typecheck`, `build` passed | `719c94d` | Mocked Meta Graph API; local SQLite |
 | M6 | Per-firm Composio Asana & SharePoint OAuth, verified resource grants, health, revocation, reconciliation | 2026-11-30 | 221 passed | `lint`, `typecheck`, `build` passed | `fe40db8` | Mocked Composio REST API; local SQLite |
 | M7 | Multi-format documents (magic bytes, scanning, versioning, extraction), firm-scoped retrieval, AI Q&A/summaries, budget & outage controls | 2026-11-30 | 223 passed | `lint`, `typecheck`, `build` passed | `36750bc` | Mocked LLM (`draft_with_model`) & scanner; local SQLite |
-| M8 | Overview response/health metrics, invoiced pilot subscriptions & entitlements, time-boxed support grants, operator diagnostics | 2026-11-30 | 224 passed | `lint`, `typecheck`, `build` passed | Pending commit | Invoiced pilot model (`OPERATOR_API_TOKEN`); local SQLite |
+| M8 | Overview response/health metrics, invoiced pilot subscriptions & entitlements, time-boxed support grants, operator diagnostics | 2026-11-30 | 224 passed | `lint`, `typecheck`, `build` passed | `10655bb` | Invoiced pilot model (`OPERATOR_API_TOKEN`); local SQLite |
+| M9 | Legacy pilot stack containment (`LEGACY_PILOT_ENABLED`), deployment & architecture docs | 2026-11-30 | 225 passed | `lint`, `typecheck`, `build` passed | Pending commit | Legacy routes return 404 when disabled |
 
 ## Requirement Evidence Matrix
 

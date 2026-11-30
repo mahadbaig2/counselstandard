@@ -162,3 +162,12 @@ def test_workspace_settings_services_and_templates_isolated(monkeypatch):
         assert client.patch(f"{root_a}/templates/{t2.json()['id']}/approve", headers=owner_a).status_code == 200
         assert [row["version"] for row in client.get(root_a + "/templates", headers=staff_a).json()] == [2]
         assert client.get(root_b + "/templates", headers=owner_b).json() == []
+
+
+def test_legacy_pilot_routes_return_404_when_contained(monkeypatch):
+    monkeypatch.setenv("FIRM_WORKSPACES_ENABLED", "false")
+    monkeypatch.setenv("LEGACY_PILOT_ENABLED", "false")
+    with TestClient(app) as client:
+        assert client.get("/api/contacts").status_code == 404
+        assert client.get("/mcp").status_code == 404
+        assert client.get("/health").status_code == 200

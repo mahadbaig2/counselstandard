@@ -13,3 +13,4 @@ os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///" + str(Path(tempfile.mkdtemp(
 os.environ["SUPABASE_STAFF_MAPPING"] = "{}"
 os.environ["SEED_FIXTURES"] = "true"
 os.environ["ALLOW_TEST_AUTH"] = "false"
+os.environ["LEGACY_PILOT_ENABLED"] = "true"

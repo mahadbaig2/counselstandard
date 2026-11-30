@@ -192,6 +192,14 @@ async def private_api_responses(request, call_next):
                 path != "/api/webhooks/meta/workspace" and
                 not path.startswith("/api/operator/")):
             return JSONResponse({"detail": "This route is unavailable in firm mode."}, status_code=403)
+    elif os.environ.get("LEGACY_PILOT_ENABLED", "true" if os.environ.get("ENVIRONMENT") == "test" else "false").lower() != "true":
+        path = request.url.path
+        if path.startswith((
+            "/api/contacts", "/api/enquiries", "/api/conversations", "/api/integrations",
+            "/api/staff", "/api/agent-control", "/api/notifications", "/api/firms",
+            "/mcp", "/oauth",
+        )):
+            return JSONResponse({"detail": "Not found."}, status_code=404)
     try:
         response = await call_next(request)
     finally:

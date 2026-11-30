@@ -138,6 +138,7 @@ class Settings(BaseModel):
     scanner_url: Optional[str] = None
     operator_api_token: Optional[str] = None
     support_email: str = "support@counselstandard.example"
+    legacy_pilot_enabled: bool = False
 
     @model_validator(mode="after")
     def validate_security_and_environment(self) -> "Settings":
@@ -356,4 +357,5 @@ def load_settings(env_override: Optional[dict] = None) -> Settings:
         scanner_url=env.get("SCANNER_URL"),
         operator_api_token=env.get("OPERATOR_API_TOKEN"),
         support_email=env.get("SUPPORT_EMAIL") or "support@counselstandard.example",
+        legacy_pilot_enabled=env.get("LEGACY_PILOT_ENABLED", "true" if environment == EnvironmentMode.TEST else "false").lower() == "true",
     )
