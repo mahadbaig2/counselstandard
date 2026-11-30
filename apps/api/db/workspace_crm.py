@@ -308,3 +308,26 @@ class WorkspaceTemplate(Base):
     approved_at = Column(DateTime(timezone=True))
     created_by = Column(String(64), ForeignKey("users.id"), nullable=False)
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WorkspaceExport(Base):
+    __tablename__ = "workspace_exports"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False)
+    requested_by = Column(String(64), ForeignKey("users.id"), nullable=False)
+    status = Column(String(20), nullable=False, default="ready")
+    payload = Column(JSON, nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WorkspaceClosureRequest(Base):
+    __tablename__ = "workspace_closure_requests"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False)
+    requested_by = Column(String(64), ForeignKey("users.id"), nullable=False)
+    reason = Column(Text)
+    status = Column(String(20), nullable=False, default="requested")
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)

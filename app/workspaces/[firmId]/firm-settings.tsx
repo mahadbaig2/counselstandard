@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { FirmDataOps } from "./firm-data-ops";
 import { Button } from "../../components/ui";
 
 type HoursSlot = { open: string; close: string } | null;
@@ -367,6 +368,8 @@ export function FirmSettingsPanel({ firmId, onFirmUpdated }: {
         </div>
       </form>}
     </div>
+
+    <FirmDataOps firmId={firmId} canWrite={canWrite} isOwner={isOwner} />
 
     {isOwner && <div className="border-t pt-4">
       <Button type="button" disabled={busy} onClick={() => void suspendFirm()}>Suspend firm workspace</Button>
