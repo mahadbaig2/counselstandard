@@ -49,7 +49,7 @@ VIEWER_PERMISSIONS = ["firm:contacts:read", "firm:enquiries:read"]
 
 
 class RegisterFirm(FirmSettingsFields):
-    preview_acknowledgement: Literal["fictional-preview-v1"]
+    preview_acknowledgement: Literal["fictional-preview-v1", "terms-accepted-v1"] = "terms-accepted-v1"
 
 
 @router.get("", response_model=list[FirmSettings])

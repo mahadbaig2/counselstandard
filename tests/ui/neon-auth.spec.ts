@@ -15,7 +15,7 @@ test("signup verifies an email code before opening the fictional demo", async ({
   await page.route("**/api/auth/sign-in/email", (route) =>
     route.fulfill({ json: { token: "fictional-session" } }),
   );
-  await page.route("**/overview", (route) => route.fulfill({ body: "Fictional demo navigation" }));
+  await page.route("**/workspaces", (route) => route.fulfill({ body: "Workspace navigation" }));
 
   await page.goto("/create-account");
   await page.getByLabel("Full name").fill("Demo User");
@@ -25,7 +25,7 @@ test("signup verifies an email code before opening the fictional demo", async ({
   await expect(page.getByRole("heading", { name: "Verify your email" })).toBeVisible();
   await page.getByLabel("Verification code").fill("123456");
   await page.getByRole("button", { name: "Verify email" }).click();
-  await expect(page).toHaveURL(/\/overview$/);
+  await expect(page).toHaveURL(/\/workspaces$/);
 });
 
 test("signed-out visitors cannot open the demo", async ({ page }) => {
