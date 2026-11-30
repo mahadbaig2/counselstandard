@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { FirmCrm } from "./firm-crm";
+import { FirmTeam } from "./firm-team";
 import { useEffect, useState } from "react";
 
 type Firm = { name: string; jurisdiction: string; timezone: string; locale: string; currency: string };
@@ -35,5 +36,6 @@ export function FirmWorkspace({ firmId }: { firmId: string }) {
       </dl>
     </section>}
     {firm && <FirmCrm key={firmId} firmId={firmId} />}
+    {firm && <FirmTeam firmId={firmId} />}
   </main>;
 }

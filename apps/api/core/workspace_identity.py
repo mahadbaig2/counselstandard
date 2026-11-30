@@ -16,6 +16,7 @@ SESSION_COOKIE = "__Secure-neon-auth.session_token"
 class WorkspaceIdentity(BaseModel):
     user_id: str
     name: str
+    email: str | None = None
 
 
 async def workspace_identity(request: Request) -> WorkspaceIdentity:
@@ -39,4 +40,5 @@ async def workspace_identity(request: Request) -> WorkspaceIdentity:
 
     key = hashlib.sha256(f"{auth_url}\n{user['id']}".encode()).hexdigest()[:48]
     name = str(user.get("name") or "Workspace member").strip()[:255] or "Workspace member"
-    return WorkspaceIdentity(user_id=f"neon-{key}", name=name)
+    email = user.get("email")
+    return WorkspaceIdentity(user_id=f"neon-{key}", name=name, email=email.strip().lower() if isinstance(email, str) else None)

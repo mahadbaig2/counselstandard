@@ -17,7 +17,7 @@ router = APIRouter(prefix="/api/workspaces", tags=["firm workspaces"])
 IDENTITY_ROLE = "role-workspace-identity"
 OWNER_ROLE = "role-workspace-owner"
 OWNER_PERMISSIONS = ["firm:settings:write", "firm:contacts:read", "firm:contacts:write",
-                     "firm:enquiries:read", "firm:enquiries:write"]
+                     "firm:enquiries:read", "firm:enquiries:write", "firm:team:manage"]
 
 
 class RegisterFirm(FirmSettingsFields):
@@ -66,15 +66,13 @@ async def read_workspace(
     return serialize_settings(await active_firm(session, identity, organization_id))
 
 
-@router.post("", response_model=FirmSettings)
-async def register_workspace(
-    payload: RegisterFirm, identity: WorkspaceIdentity = Depends(workspace_identity),
-    session: AsyncSession = Depends(get_db),
-):
+async def ensure_workspace_user(session, identity):
     insert = postgres_insert if session.bind.dialect.name == "postgresql" else sqlite_insert
     await session.execute(insert(Role).values([
         {"id": IDENTITY_ROLE, "name": "Workspace identity", "permissions": []},
         {"id": OWNER_ROLE, "name": "Firm owner", "permissions": OWNER_PERMISSIONS},
+        {"id": "role-workspace-staff", "name": "Intake staff", "permissions": ["firm:contacts:read", "firm:contacts:write", "firm:enquiries:read", "firm:enquiries:write"]},
+        {"id": "role-workspace-viewer", "name": "Viewer", "permissions": ["firm:contacts:read", "firm:enquiries:read"]},
     ]).on_conflict_do_nothing(index_elements=[Role.id]))
     await session.execute(insert(User).values(
         id=identity.user_id, name=identity.name,
@@ -83,6 +81,14 @@ async def register_workspace(
     user = await session.scalar(select(User).where(User.id == identity.user_id).with_for_update())
     if user is None or not user.is_active:
         raise HTTPException(403, "This account cannot open a firm workspace.")
+
+
+@router.post("", response_model=FirmSettings)
+async def register_workspace(
+    payload: RegisterFirm, identity: WorkspaceIdentity = Depends(workspace_identity),
+    session: AsyncSession = Depends(get_db),
+):
+    await ensure_workspace_user(session, identity)
     registration = await session.get(FirmRegistration, identity.user_id)
     if registration is not None:
         firm = await session.get(Organization, registration.organization_id)

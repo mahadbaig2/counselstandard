@@ -51,3 +51,19 @@ class WorkspaceCrmAudit(Base):
     action = Column(String(50), nullable=False)
     changes = Column(JSON, nullable=False)
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WorkspaceInvitation(Base):
+    __tablename__ = "workspace_invitations"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False, index=True)
+    created_by = Column(String(64), ForeignKey("users.id"), nullable=False)
+    email = Column(String(255), nullable=False)
+    role_id = Column(String(64), ForeignKey("roles.id"), nullable=False)
+    token_digest = Column(String(64), nullable=False, unique=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    revoked_at = Column(DateTime(timezone=True))
+    accepted_at = Column(DateTime(timezone=True))
+    accepted_by = Column(String(64), ForeignKey("users.id"))

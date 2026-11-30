@@ -69,3 +69,43 @@ def test_neon_workspace_registration_is_persistent_and_isolated(monkeypatch):
 
     with TestClient(app) as client:
         assert client.get("/api/workspaces", headers=alice).json() == [first]
+
+
+def test_workspace_invitations_bind_to_verified_email_and_revoke_access(monkeypatch):
+    monkeypatch.setenv("FIRM_WORKSPACES_ENABLED", "true")
+    monkeypatch.setenv("NEON_WORKSPACE_AUTH_URL", "https://auth.fake.neon.tech/team/auth")
+
+    async def neon_session(url, cookie):
+        name = cookie.split("=", 1)[1]
+        return {"user": {"id": name, "name": name, "email": f"{name}@example.test", "emailVerified": True}}
+
+    monkeypatch.setattr(workspace_identity, "neon_session", neon_session)
+
+    def auth(name):
+        return {"Authorization": "NeonWorkspaceSession", "Cookie": "__Secure-neon-auth.session_token=" + name}
+
+    owner, viewer, outsider = map(auth, ("team-owner", "team-viewer", "team-outsider"))
+    with TestClient(app) as client:
+        firm = client.post("/api/workspaces", headers=owner, json=TEST_FIRM).json()
+        root = "/api/workspaces/" + firm["organization_id"]
+        accept = "/api/workspaces/invitations/accept"
+        payload = {"email": "TEAM-VIEWER@example.test", "role": "viewer"}
+        issued = client.post(root + "/invitations", headers=owner, json=payload)
+        assert issued.status_code == 201, issued.text
+        token = {"token": issued.json()["token"]}
+        duplicate = client.post(root + "/invitations", headers=owner, json=payload).json()
+        assert client.post(accept, headers=outsider, json=token).status_code == 404
+        assert client.post(accept, headers=viewer, json=token).json() == {"organization_id": firm["organization_id"]}
+        assert client.post(accept, headers=viewer, json=token).status_code == 404
+        assert client.get(root + "/contacts", headers=viewer).json() == []
+        assert client.post(root + "/contacts", headers=viewer, json={"full_name": "Fictional"}).status_code == 403
+        assert client.post(root + "/invitations", headers=viewer, json=payload).status_code == 403
+        team = client.get(root + "/team", headers=owner).json()
+        assert "token" not in str(team)
+        member = next(row for row in team["members"] if row["name"] == "team-viewer")
+        assert client.patch(root + "/team/" + member["id"] + "/revoke", headers=owner).status_code == 200
+        assert client.get(root + "/contacts", headers=viewer).status_code == 404
+        assert client.post(accept, headers=viewer, json={"token": duplicate["token"]}).status_code == 404
+        pending = client.post(root + "/invitations", headers=owner, json=payload).json()
+        assert client.patch(root + "/invitations/" + pending["id"] + "/revoke", headers=owner).status_code == 200
+        assert client.post(accept, headers=viewer, json={"token": pending["token"]}).status_code == 404
