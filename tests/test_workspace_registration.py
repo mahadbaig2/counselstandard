@@ -47,6 +47,10 @@ def test_neon_workspace_registration_is_persistent_and_isolated(monkeypatch):
         assert contact_a.status_code == contact_b.status_code == 201
         alice_id, bob_id = contact_a.json()["id"], contact_b.json()["id"]
         assert alice_id != bob_id
+        document = {"filename": "evidence.txt", "original_base64": "RmFrZQ==", "access_category": "firm",
+                    "record_type": "contact", "record_id": bob_id}
+        assert client.post(root_a + "/documents", headers=alice, json=document).status_code == 404
+        assert client.post(root_b + "/documents", headers=bob, json=document).json()["contact_id"] == bob_id
         assert [row["id"] for row in client.get(root_a + "/contacts?query=same", headers=alice).json()] == [alice_id]
         assert [row["id"] for row in client.get(root_b + "/contacts?query=same", headers=bob).json()] == [bob_id]
         assert client.get(root_a + "/contacts", headers=bob).status_code == 404
@@ -124,6 +128,23 @@ def test_workspace_invitations_bind_to_verified_email_and_revoke_access(monkeypa
         assert client.post(accept, headers=viewer, json=token).json() == {"organization_id": firm["organization_id"]}
         assert client.post(accept, headers=viewer, json=token).status_code == 404
         assert client.get(root + "/capabilities", headers=viewer).json() == ["firm:contacts:read", "firm:enquiries:read"]
+        documents = root + "/documents"
+        original = {"filename": "evidence.txt", "original_base64": "RnJvbSBhIGZpY3Rpb25hbCBjbGllbnQu",
+                    "access_category": "owner"}
+        assert client.post(documents, headers=viewer, json=original).status_code == 403
+        assert client.post(documents, headers=owner, json={**original, "original_base64": "%%%"}).status_code == 422
+        private = client.post(documents, headers=owner, json=original)
+        assert private.status_code == 201, private.text
+        path = documents + "/" + private.json()["id"] + "/original"
+        assert client.get(documents, headers=viewer).json() == []
+        assert client.get(path, headers=viewer).status_code == 404
+        assert client.get(path, headers=outsider).status_code == 404
+        downloaded = client.get(path, headers=owner)
+        assert downloaded.content == b"From a fictional client."
+        assert downloaded.headers["content-disposition"].startswith("attachment;")
+        shared = client.post(documents, headers=owner, json={**original, "access_category": "firm"}).json()
+        assert [row["id"] for row in client.get(documents, headers=viewer).json()] == [shared["id"]]
+        assert client.get(documents + "/" + shared["id"] + "/original", headers=viewer).content == downloaded.content
         knowledge = root + "/knowledge"
         entry = {"title": "Fictional intake policy", "category": "policy", "source_reference": "Handbook v1",
                  "body": "Review all fictional submissions."}

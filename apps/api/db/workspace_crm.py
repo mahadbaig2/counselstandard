@@ -2,7 +2,9 @@
 
 import uuid
 
-from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, JSON, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, JSON, LargeBinary, String, Text, UniqueConstraint
+
+from sqlalchemy.orm import deferred
 
 from apps.api.db.models import utcnow
 from apps.api.db.session import Base
@@ -79,6 +81,7 @@ class WorkspaceMatter(Base):
     __table_args__ = (
         ForeignKeyConstraint(["organization_id", "enquiry_id"], ["workspace_enquiries.organization_id", "workspace_enquiries.id"]),
         UniqueConstraint("organization_id", "enquiry_id"),
+        UniqueConstraint("organization_id", "id"),
         UniqueConstraint("organization_id", "reference"),
     )
 
@@ -123,3 +126,24 @@ class WorkspaceKnowledge(Base):
     effective_on = Column(Date)
     review_due_on = Column(Date)
     state = Column(String(20), nullable=False, default="draft")
+
+
+class WorkspaceDocument(Base):
+    __tablename__ = "workspace_documents"
+    __table_args__ = (
+        ForeignKeyConstraint(["organization_id", "contact_id"], ["workspace_contacts.organization_id", "workspace_contacts.id"]),
+        ForeignKeyConstraint(["organization_id", "enquiry_id"], ["workspace_enquiries.organization_id", "workspace_enquiries.id"]),
+        ForeignKeyConstraint(["organization_id", "matter_id"], ["workspace_matters.organization_id", "workspace_matters.id"]),
+    )
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False)
+    filename = Column(String(255), nullable=False)
+    original = deferred(Column(LargeBinary, nullable=False))
+    sha256 = Column(String(64), nullable=False)
+    uploaded_by = Column(String(64), ForeignKey("users.id"), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+    access_category = Column(String(20), nullable=False)
+    contact_id = Column(String(36))
+    enquiry_id = Column(String(36))
+    matter_id = Column(String(36))

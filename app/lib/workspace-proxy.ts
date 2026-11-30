@@ -29,8 +29,12 @@ export async function proxyWorkspace(
     body: request.method === "GET" ? undefined : await request.arrayBuffer(),
     cache: "no-store", redirect: "error",
   });
-  return new Response(response.body, {
-    status: response.status,
-    headers: { "Content-Type": response.headers.get("content-type") || "application/json", "Cache-Control": "no-store" },
+  const responseHeaders = new Headers({
+    "Content-Type": response.headers.get("content-type") || "application/json",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
   });
+  const disposition = response.headers.get("content-disposition");
+  if (disposition?.startsWith("attachment;")) responseHeaders.set("Content-Disposition", disposition);
+  return new Response(response.body, { status: response.status, headers: responseHeaders });
 }

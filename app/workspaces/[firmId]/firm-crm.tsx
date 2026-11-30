@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { FirmDocuments } from "./firm-documents";
 import { Button } from "../../components/ui";
 
 type Contact = { id: string; full_name: string; email: string | null; phone: string | null };
@@ -249,6 +250,14 @@ export function FirmCrm({ firmId }: { firmId: string }) {
           </li>)}
         </ul>}
       </section>
+      <FirmDocuments firmId={firmId}
+        canUpload={canWriteEnquiries} canRestrict={capabilities.includes("firm:settings:write")}
+        records={{
+          contact: contacts.map(contact => ({ id: contact.id, label: contact.full_name })),
+          enquiry: enquiries.map(enquiry => ({ id: enquiry.id, label: enquiry.original_request.slice(0, 80) })),
+          matter: matters.map(matter => ({ id: matter.id, label: matter.reference })),
+        }}
+      />
     </>}
   </div>;
 }

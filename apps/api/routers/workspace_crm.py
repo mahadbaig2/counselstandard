@@ -13,7 +13,7 @@ from apps.api.core.workspace_identity import WorkspaceIdentity, workspace_identi
 from apps.api.db.models import FirmMembership, User
 from apps.api.db.session import get_db
 from apps.api.db.workspace_crm import WorkspaceContact, WorkspaceCrmAudit, WorkspaceEnquiry, WorkspaceMatter
-from apps.api.routers.workspaces import OWNER_ROLE, STAFF_ROLE, active_firm
+from apps.api.routers.workspaces import OWNER_ROLE, STAFF_ROLE, firm_access
 
 router = APIRouter(prefix="/api/workspaces/{organization_id}", tags=["workspace CRM"])
 Session = Annotated[AsyncSession, Depends(get_db)]
@@ -65,8 +65,11 @@ class EnquiryUpdate(BaseModel):
 
 
 async def scope(session, identity, organization_id, permission, *, write=False):
-    await active_firm(session, identity, organization_id, permission, for_update=write)
+    _, permissions = await firm_access(session, identity, organization_id, for_update=write)
+    if permission not in permissions:
+        raise HTTPException(403, "You do not have permission for this action.")
     await set_firm_scope(session, organization_id)
+    return permissions
 
 
 async def set_firm_scope(session, organization_id):

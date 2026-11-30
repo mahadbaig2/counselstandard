@@ -49,3 +49,7 @@ The firm overview counts new enquiries, new website enquiries, matters awaiting 
 ## Firm knowledge preview
 
 Firm owners draft policies, service descriptions, and response templates with a source reference. Approval records the reviewer, effective date, and review due date. Members see the current approved version. Owners also see drafts and superseded versions. When a revision is approved it replaces its predecessor in the member view in the same transaction. The workspace marks approved entries whose review date has passed.
+
+## Document originals preview
+
+Firm staff can register fictional UTF-8 text files up to 256 KiB and optionally link them to an existing contact, enquiry, or matter in the same firm. Originals are stored with their SHA-256 hash and uploader; downloads return the exact bytes as attachments. Owners can restrict a file to owners. List and download requests both enforce that restriction. The API checks document access independently of the browser controls.
