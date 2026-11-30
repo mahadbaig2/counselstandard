@@ -11,7 +11,7 @@ import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field, StringConstraints
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.core.config import load_settings
@@ -22,7 +22,7 @@ from apps.api.db.workspace_crm import (
     WorkspaceContact, WorkspaceConversation, WorkspaceConversationNote,
     WorkspaceEnquiry, WorkspaceJob, WorkspaceMessage,
     WorkspaceProviderConnection, WorkspaceProviderEvent,
-    WorkspaceTemplate, WorkspaceWhatsappRouting,
+    WorkspaceSubscription, WorkspaceTemplate, WorkspaceWhatsappRouting,
 )
 from apps.api.modules.providers import meta as meta_provider
 from apps.api.modules.workspace_jobs import enqueue
@@ -114,6 +114,15 @@ async def connect_whatsapp(
         WorkspaceProviderConnection.organization_id == organization_id,
         WorkspaceProviderConnection.provider == "meta_whatsapp",
     ))
+    sub = await session.get(WorkspaceSubscription, organization_id)
+    if sub is not None and (conn is None or conn.status != "connected"):
+        connected_count = await session.scalar(select(func.count()).select_from(WorkspaceProviderConnection).where(
+            WorkspaceProviderConnection.organization_id == organization_id,
+            WorkspaceProviderConnection.provider == "meta_whatsapp",
+            WorkspaceProviderConnection.status == "connected",
+        )) or 0
+        if connected_count >= sub.whatsapp_numbers:
+            raise HTTPException(402, "WhatsApp number limit reached for this firm's plan.")
     if conn is None:
         conn = WorkspaceProviderConnection(
             organization_id=organization_id,
@@ -193,6 +202,15 @@ async def disconnect_whatsapp(organization_id: str, session: Session, identity: 
         WorkspaceProviderConnection.organization_id == organization_id,
         WorkspaceProviderConnection.provider == "meta_whatsapp",
     ))
+    sub = await session.get(WorkspaceSubscription, organization_id)
+    if sub is not None and (conn is None or conn.status != "connected"):
+        connected_count = await session.scalar(select(func.count()).select_from(WorkspaceProviderConnection).where(
+            WorkspaceProviderConnection.organization_id == organization_id,
+            WorkspaceProviderConnection.provider == "meta_whatsapp",
+            WorkspaceProviderConnection.status == "connected",
+        )) or 0
+        if connected_count >= sub.whatsapp_numbers:
+            raise HTTPException(402, "WhatsApp number limit reached for this firm's plan.")
     if conn is None:
         raise HTTPException(404, "WhatsApp connection not found.")
 

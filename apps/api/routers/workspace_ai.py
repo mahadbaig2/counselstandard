@@ -15,7 +15,7 @@ from apps.api.db.workspace_crm import (
     WorkspaceAgentRun, WorkspaceAiSettings, WorkspaceContact,
     WorkspaceConversation, WorkspaceCrmAudit, WorkspaceEnquiry,
     WorkspaceKnowledge, WorkspaceKnowledgeChunk, WorkspaceMatter,
-    WorkspaceMessage, WorkspaceProviderConnection,
+    WorkspaceMessage, WorkspaceProviderConnection, WorkspaceSubscription,
 )
 from apps.api.modules.agent_graph import draft_with_model
 from apps.api.routers.workspace_crm import Identity, Session, audit, scope
@@ -63,14 +63,16 @@ async def _check_ai_enabled_and_budget(session, organization_id: str, actor_id: 
         WorkspaceAgentRun.created_at >= month_start,
         WorkspaceAgentRun.outcome == "succeeded",
     )) or 0
-    if spent >= ai_cfg.ai_monthly_budget:
+    sub = await session.get(WorkspaceSubscription, organization_id)
+    effective_budget = min(ai_cfg.ai_monthly_budget, sub.ai_monthly_budget) if sub is not None else ai_cfg.ai_monthly_budget
+    if spent >= effective_budget:
         session.add(WorkspaceAgentRun(
             organization_id=organization_id, actor_id=actor_id, kind=kind, model=model_name,
             outcome="budget_exceeded", error="Monthly AI budget reached.",
         ))
         await session.commit()
         raise HTTPException(402, "The firm has reached its monthly AI budget.")
-    return ai_cfg.ai_monthly_budget
+    return effective_budget
 
 
 @router.get("", response_model=AssistantSettings, response_model_exclude_none=True)

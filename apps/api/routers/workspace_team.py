@@ -8,10 +8,10 @@ from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import select, text, update
+from sqlalchemy import func, select, text, update
 
 from apps.api.db.models import FirmMembership, Organization, Role, User, utcnow
-from apps.api.db.workspace_crm import WorkspaceEnquiry, WorkspaceInvitation
+from apps.api.db.workspace_crm import WorkspaceEnquiry, WorkspaceInvitation, WorkspaceSubscription
 from apps.api.routers.workspace_crm import Identity, Session, audit, scope
 from apps.api.routers.workspaces import (
     ADMIN_ROLE, LAWYER_ROLE, OWNER_ROLE, REVIEWER_ROLE, STAFF_ROLE, VIEWER_ROLE,
@@ -108,8 +108,19 @@ async def accept(data: InvitationSecret, session: Session, identity: Identity):
         raise HTTPException(404, "Invitation not found or unavailable.")
 
     await ensure_workspace_user(session, identity)
+    if session.bind.dialect.name == "postgresql":
+        await session.execute(text("SELECT set_config('counsel.organization_id', :firm, true)"), {"firm": firm.id})
     membership = await session.get(FirmMembership, (identity.user_id, firm.id))
     if membership is None:
+        sub = await session.get(WorkspaceSubscription, firm.id)
+        if sub is not None and sub.status == "suspended":
+            raise HTTPException(403, "This firm subscription is suspended.")
+        seat_limit = sub.seats if sub is not None else 10
+        used_seats = await session.scalar(select(func.count()).select_from(FirmMembership).where(
+            FirmMembership.organization_id == firm.id,
+        )) or 0
+        if used_seats >= seat_limit:
+            raise HTTPException(402, "Seat limit reached for this firm's plan.")
         session.add(FirmMembership(
             user_id=identity.user_id, organization_id=firm.id, role_id=row.role_id,
             notification_email=identity.email,
@@ -117,8 +128,6 @@ async def accept(data: InvitationSecret, session: Session, identity: Identity):
     elif identity.email and not membership.notification_email:
         membership.notification_email = identity.email
 
-    if session.bind.dialect.name == "postgresql":
-        await session.execute(text("SELECT set_config('counsel.organization_id', :firm, true)"), {"firm": firm.id})
     row.accepted_at, row.accepted_by = now, identity.user_id
     audit(session, firm.id, identity, row.id, "invitation.accepted", {})
     await session.commit()

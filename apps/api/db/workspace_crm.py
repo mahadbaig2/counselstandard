@@ -323,6 +323,35 @@ class WorkspaceAgentRun(Base):
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
 
 
+class WorkspaceSubscription(Base):
+    __tablename__ = "workspace_subscriptions"
+
+    organization_id = Column(String(64), ForeignKey("organizations.id"), primary_key=True)
+    plan = Column(String(20), nullable=False, default="trial")
+    status = Column(String(20), nullable=False, default="active")
+    seats = Column(Integer, nullable=False, default=10)
+    whatsapp_numbers = Column(Integer, nullable=False, default=1)
+    ai_monthly_budget = Column(Integer, nullable=False, default=1000)
+    period_start = Column(DateTime(timezone=True))
+    period_end = Column(DateTime(timezone=True))
+    invoice_reference = Column(String(128))
+    managed_by = Column(String(128))
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class WorkspaceSupportGrant(Base):
+    __tablename__ = "workspace_support_grants"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    organization_id = Column(String(64), ForeignKey("organizations.id"), nullable=False)
+    granted_by = Column(String(64), ForeignKey("users.id"), nullable=False)
+    support_user_id = Column(String(128), nullable=False)
+    scope = Column(String(20), nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    revoked_at = Column(DateTime(timezone=True))
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
 class WorkspaceService(Base):
     __tablename__ = "workspace_services"
     __table_args__ = (

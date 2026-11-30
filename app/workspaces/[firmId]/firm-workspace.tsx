@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { FirmBilling } from "./firm-billing";
 import { FirmKnowledge } from "./firm-knowledge";
 import { FirmCrm } from "./firm-crm";
 import { FirmInbox } from "./firm-inbox";
@@ -54,6 +55,7 @@ export function FirmWorkspace({ firmId }: { firmId: string }) {
     {firm && <FirmIntegrations key={`int-${firmId}`} firmId={firmId} />}
     {firm && <FirmSettingsPanel key={`settings-${firmId}`} firmId={firmId} onFirmUpdated={setFirm} />}
     {firm && <FirmOperations key={`ops-${firmId}`} firmId={firmId} />}
+    {firm && <FirmBilling key={`billing-${firmId}`} firmId={firmId} />}
     {firm && <FirmTeam key={firmId} firmId={firmId} />}
     {firm && <FirmWebsiteIntake key={firmId} firmId={firmId} />}
   </main>;

@@ -53,6 +53,10 @@ type Overview = {
   unassigned_enquiries: number;
   overdue_enquiries: number;
   matters_by_status: Record<string, number>;
+  median_first_response_seconds?: number | null;
+  unanswered_conversations?: number;
+  provider_health?: Record<string, string>;
+  job_backlog?: Record<string, number>;
   generated_at: string;
 };
 type Assignee = { id: string; name: string };
@@ -316,6 +320,8 @@ export function FirmCrm({ firmId }: { firmId: string }) {
         <div><dt>Open matters</dt><dd>{overview.matters_by_status.open ?? 0}</dd></div>
         <div><dt>Unassigned enquiries</dt><dd>{overview.unassigned_enquiries}</dd></div>
         <div><dt>Overdue enquiries</dt><dd>{overview.overdue_enquiries}</dd></div>
+        <div><dt>Unanswered WhatsApp</dt><dd>{overview.unanswered_conversations ?? 0}</dd></div>
+        <div><dt>Median first response</dt><dd>{overview.median_first_response_seconds != null ? `${Math.round(overview.median_first_response_seconds / 60)}m` : "—"}</dd></div>
       </dl>
       <p className="text-sm">Counts as of <time dateTime={overview.generated_at}>{new Date(overview.generated_at).toLocaleString()}</time></p>
     </section>}

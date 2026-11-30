@@ -9,12 +9,14 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstrai
 from sqlalchemy import func, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from statistics import median
 from apps.api.core.workspace_identity import WorkspaceIdentity, workspace_identity
 from apps.api.db.models import FirmMembership, User, utcnow
 from apps.api.db.session import get_db
 from apps.api.db.workspace_crm import (
-    WorkspaceAlert, WorkspaceContact, WorkspaceCrmAudit, WorkspaceEnquiry,
-    WorkspaceMatter, WorkspaceOrganisation, WorkspaceService,
+    WorkspaceAlert, WorkspaceContact, WorkspaceConversation, WorkspaceCrmAudit,
+    WorkspaceEnquiry, WorkspaceJob, WorkspaceMatter, WorkspaceOrganisation,
+    WorkspaceProviderConnection, WorkspaceService, WorkspaceSubscription,
 )
 from apps.api.routers.workspaces import ADMIN_ROLE, LAWYER_ROLE, OWNER_ROLE, STAFF_ROLE, firm_access
 
@@ -151,6 +153,12 @@ async def scope(session, identity, organization_id, permission, *, write=False):
     if permission not in permissions:
         raise HTTPException(403, "You do not have permission for this action.")
     await set_firm_scope(session, organization_id)
+    if write:
+        sub_status = await session.scalar(select(WorkspaceSubscription.status).where(
+            WorkspaceSubscription.organization_id == organization_id,
+        ))
+        if sub_status == "suspended":
+            raise HTTPException(403, "This firm subscription is suspended. Workspace is read-only.")
     return permissions
 
 
@@ -518,11 +526,41 @@ async def firm_overview(organization_id: str, session: Session, identity: Identi
     ).where(
         WorkspaceEnquiry.organization_id == organization_id, WorkspaceEnquiry.stage != "closed",
     ))).one()
+
+    responded = (await session.execute(select(
+        WorkspaceEnquiry.created_at, WorkspaceEnquiry.first_response_at,
+    ).where(
+        WorkspaceEnquiry.organization_id == organization_id,
+        WorkspaceEnquiry.first_response_at.is_not(None),
+    ))).all()
+    deltas = [
+        max(0.0, (_utc(first_resp) - _utc(created)).total_seconds())
+        for created, first_resp in responded
+        if created is not None and first_resp is not None
+    ]
+    unanswered_conversations = await session.scalar(select(func.count()).select_from(WorkspaceConversation).where(
+        WorkspaceConversation.organization_id == organization_id,
+        WorkspaceConversation.unread_count > 0,
+    )) or 0
+    conn_rows = (await session.execute(select(
+        WorkspaceProviderConnection.provider, WorkspaceProviderConnection.status,
+    ).where(WorkspaceProviderConnection.organization_id == organization_id))).all()
+    job_rows = (await session.execute(select(
+        WorkspaceJob.state, func.count(),
+    ).where(
+        WorkspaceJob.organization_id == organization_id,
+        WorkspaceJob.state.in_(("pending", "failed", "dead", "blocked", "unknown")),
+    ).group_by(WorkspaceJob.state))).all()
+
     return {
         "unassigned_enquiries": queue[0],
         "overdue_enquiries": queue[1],
         "enquiries_by_stage": stages,
         "new_website_enquiries": new_website_enquiries,
         "matters_by_status": dict(matter_counts.all()),
+        "median_first_response_seconds": round(median(deltas), 1) if deltas else None,
+        "unanswered_conversations": unanswered_conversations,
+        "provider_health": dict(conn_rows),
+        "job_backlog": dict(job_rows),
         "generated_at": now,
     }
