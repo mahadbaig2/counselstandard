@@ -67,3 +67,7 @@ Website intake can route new enquiries and their alerts to an active default ass
 Staff can submit an immutable follow-up draft for an open enquiry. Owners can review any firm draft; intake staff see drafts they authored. The review records the owner and exact decision. Approval requires the enquiry version to match, the author to retain access, and the two-day review window to remain open. Approved drafts are review records and do not send messages.
 
 Knowledge search matches titles, source references and body text within the active firm. Search returns current approved entries with their source, version, effective date and review status. Owners can clear the search to return to their editorial list of drafts and prior versions.
+
+## Follow-up assistant preview
+
+The owner can enable suggestions for the firm. Staff select an open enquiry and search current approved guidance. The model receives the fictional enquiry text and up to three matching sources, with client and source text treated as data. Staff see the guidance supplied to the model, can edit the suggestion, and explicitly submit it through the existing approval workflow. The preview allows up to 20 generation attempts per UTC day per firm and records request and outcome metadata. Model access stays disabled by default for each firm and requires the existing AI_MODEL_API_URL, AI_MODEL_API_KEY and AI_MODEL_NAME backend configuration.

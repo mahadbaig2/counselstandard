@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 
 from apps.api.core import workspace_identity
 from apps.api.main import app
+from apps.api.routers import workspace_ai
 
 TEST_FIRM = {
     "name": "Fictional Cedar", "jurisdiction": "GB", "currency": "GBP",
@@ -192,8 +193,37 @@ def test_workspace_invitations_bind_to_verified_email_and_revoke_access(monkeypa
         matches = client.get(knowledge + "?query=revised", headers=viewer).json()
         assert [(row["source_reference"], row["version"], row["needs_review"]) for row in matches] == [("Handbook v1", 2, False)]
         assert client.get(knowledge + "?query=%25", headers=viewer).json() == []
+        monkeypatch.setenv("AI_MODEL_API_URL", "https://model.example.test/chat")
+        monkeypatch.setenv("AI_MODEL_API_KEY", "fixture-only")
+        monkeypatch.setenv("AI_MODEL_NAME", "fictional-model")
+        model_calls = []
+
+        async def fake_model(state, settings):
+            model_calls.append(state)
+            return {"draft": "Fictional reply for review."}
+
+        monkeypatch.setattr(workspace_ai, "draft_with_model", fake_model)
+        contact = client.post(root + "/contacts", headers=owner, json={"full_name": "Fictional contact"}).json()
+        enquiry = client.post(root + "/enquiries", headers={**owner, "Idempotency-Key": "ai-fixture-1"},
+                              json={"contact_id": contact["id"], "original_request": "Fictional request"}).json()
+        ai = root + "/ai"
+        request = {"enquiry_id": enquiry["id"], "enquiry_version": enquiry["version"], "knowledge_query": "revised"}
+        assert client.post(ai + "/follow-up", headers=owner, json=request).status_code == 403
+        assert client.patch(ai, headers=viewer, json={"enabled": True}).status_code == 403
+        assert client.patch(ai, headers=owner, json={"enabled": True}).json() == {"enabled": True}
+        assert client.post(ai + "/follow-up", headers=viewer, json=request).status_code == 403
+        assert client.post(ai + "/follow-up", headers=owner,
+                           json={**request, "knowledge_query": "Review all"}).status_code == 422
+        suggestion = client.post(ai + "/follow-up", headers=owner, json=request)
+        assert suggestion.status_code == 200, suggestion.text
+        assert suggestion.json()["sources"][0]["version"] == 2
+        assert model_calls[0]["knowledge"] == ["[1] Fictional intake policy: Revised text."]
+        assert client.get(root + "/follow-up-drafts", headers=owner).json() == []
+        monkeypatch.setattr(workspace_ai, "DAILY_LIMIT", 1)
+        assert client.post(ai + "/follow-up", headers=owner, json=request).status_code == 429
+
         assert client.get(root + "/alerts", headers=viewer).status_code == 403
-        assert client.get(root + "/contacts", headers=viewer).json() == []
+        assert client.get(root + "/contacts", headers=viewer).json() == [contact]
         assert client.post(root + "/contacts", headers=viewer, json={"full_name": "Fictional"}).status_code == 403
         assert client.post(root + "/invitations", headers=viewer, json=payload).status_code == 403
         team = client.get(root + "/team", headers=owner).json()

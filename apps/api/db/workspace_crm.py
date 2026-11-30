@@ -196,3 +196,10 @@ class WorkspaceFollowupDraft(Base):
     reviewed_by = Column(String(64), ForeignKey("users.id"))
     reviewed_at = Column(DateTime(timezone=True))
     decision = Column(String(20), nullable=False, default="pending")
+
+
+class WorkspaceAiSettings(Base):
+    __tablename__ = "workspace_ai_settings"
+
+    organization_id = Column(String(64), ForeignKey("organizations.id"), primary_key=True)
+    enabled = Column(Boolean, nullable=False)
