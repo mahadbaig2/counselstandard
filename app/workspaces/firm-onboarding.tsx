@@ -89,7 +89,12 @@ export function FirmOnboarding() {
             <span className="text-base font-semibold tracking-tight text-slate-900">Counsel Standard</span>
             <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">Workspaces</span>
           </div>
-          <NeonSignOut />
+          <div className="flex items-center gap-3">
+            <Link href="/workspaces/demo" className="text-xs font-medium text-slate-600 hover:text-slate-900 underline">
+              Demo workspace
+            </Link>
+            <NeonSignOut />
+          </div>
         </div>
       </header>
 

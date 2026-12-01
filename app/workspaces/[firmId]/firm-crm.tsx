@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { FirmFollowup } from "./firm-followup";
 import { FirmAlerts } from "./firm-alerts";
@@ -348,7 +349,9 @@ export function FirmCrm({ firmId }: { firmId: string }) {
           <h2 className="mb-4 text-lg font-semibold">Contacts</h2>
           {!contacts.length ? <p>No contacts yet.</p> : <ul className="mb-4 divide-y">
             {contacts.map(contact => <li key={contact.id} className="py-2">
-              <strong>{contact.full_name}</strong>
+              <Link href={`/workspaces/${encodeURIComponent(firmId)}/contacts/${encodeURIComponent(contact.id)}`} className="font-semibold text-[#1648D8] hover:underline">
+                {contact.full_name}
+              </Link>
               {(contact.email || contact.phone) && <p>{[contact.email, contact.phone].filter(Boolean).join(" · ")}</p>}
               <p className="text-xs text-slate-600">
                 {contact.preferred_channel ? `Preferred: ${contact.preferred_channel} · ` : ""}
@@ -453,7 +456,12 @@ export function FirmCrm({ firmId }: { firmId: string }) {
           {enquiries.map(enquiry => <li key={enquiry.id} className="space-y-2 py-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-semibold">{contacts.find(contact => contact.id === enquiry.contact_id)?.full_name ?? "Enquiry"}</h3>
-              <Button type="button" onClick={() => void openEnquiry(enquiry.id)}>Timeline</Button>
+              <div className="flex items-center gap-2">
+                <Link href={`/workspaces/${encodeURIComponent(firmId)}/enquiries/${encodeURIComponent(enquiry.id)}`} className="text-xs font-semibold text-[#1648D8] hover:underline">
+                  Open case →
+                </Link>
+                <Button type="button" onClick={() => void openEnquiry(enquiry.id)}>Timeline</Button>
+              </div>
             </div>
             <p>{enquiry.original_request}</p>
             {enquiry.website_submission_id && <details>
